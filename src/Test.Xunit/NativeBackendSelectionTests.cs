@@ -61,7 +61,40 @@ namespace Test.Xunit
             Assert.Equal(previousBackend, NativeBackendInfo.SelectedBackend);
         }
 
+        /// <summary>Supported OS, architecture, and C library combinations map to packaged runtime directories.</summary>
+        [Theory]
+        [InlineData("windows", Architecture.X64, false, "win-x64")]
+        [InlineData("windows", Architecture.Arm64, false, "win-arm64")]
+        [InlineData("linux", Architecture.X64, false, "linux-x64")]
+        [InlineData("linux", Architecture.Arm64, false, "linux-arm64")]
+        [InlineData("linux", Architecture.X64, true, "linux-musl-x64")]
+        [InlineData("osx", Architecture.X64, false, "osx-x64")]
+        [InlineData("osx", Architecture.Arm64, false, "osx-arm64")]
+        public void SupportedPlatformsResolveRuntimeIdentifier(string os, Architecture architecture, bool isMusl, string expected)
+        {
+            Assert.Equal(expected, NativeRuntimeIdentifier.Resolve(ToPlatform(os), architecture, isMusl));
+        }
+
+        /// <summary>Architectures without packaged binaries are never mistaken for ARM64.</summary>
+        [Theory]
+        [InlineData("windows", Architecture.X86, false)]
+        [InlineData("linux", Architecture.X86, false)]
+        [InlineData("linux", Architecture.Arm, false)]
+        [InlineData("linux", Architecture.Arm64, true)]
+        [InlineData("osx", Architecture.X86, false)]
+        public void UnsupportedPlatformsResolveToNull(string os, Architecture architecture, bool isMusl)
+        {
+            Assert.Null(NativeRuntimeIdentifier.Resolve(ToPlatform(os), architecture, isMusl));
+        }
+
         /// <summary>Remove only this test's package fixtures.</summary>
         public void Dispose() { Directory.Delete(_Directory, true); }
+
+        private static OSPlatform ToPlatform(string os)
+        {
+            if (os == "windows") return OSPlatform.Windows;
+            if (os == "osx") return OSPlatform.OSX;
+            return OSPlatform.Linux;
+        }
     }
 }

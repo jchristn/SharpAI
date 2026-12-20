@@ -101,7 +101,7 @@ invalidates the old token and preserves its grants/status/expiry; run that reque
 The replacement is stored in the private environment variable `revealedBearerToken`; do not export it into Git.
 Hash-only legacy tokens return 409 from reveal and require regeneration. Ordinary credential reads remain redacted.
 The live OpenAPI document is authoritative for routes, permission requirements and response codes. Full details
-are in [the deployment guide](../DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens).
+are in [the deployment guide](../docs/DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens).
 
 ## Terminal transport contracts
 

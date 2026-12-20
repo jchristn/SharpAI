@@ -70,7 +70,7 @@ percentage when known, the current file, and a clear completion or error state; 
 for Ollama clients. Closing the dialog leaves the server-side transfer running.
 
 For initial administrator credentials and enabling sign-in, see
-[Dashboard sign-in credentials](../DEPLOYMENT_GUIDE.md#dashboard-sign-in-credentials).
+[Dashboard sign-in credentials](../docs/DEPLOYMENT_GUIDE.md#dashboard-sign-in-credentials).
 
 The server exposes Ollama `/api/chat`, `/api/generate`, `/api/embed`, and model management operations,
 and OpenAI-compatible `/v1/models`, `/v1/chat/completions`, `/v1/completions`, and `/v1/embeddings`.

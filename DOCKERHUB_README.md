@@ -79,7 +79,7 @@ you operate the server. The server exports OTLP metrics/traces/logs and a Promet
 ## Links
 
 - Source, full README, and Compose files: https://github.com/jchristn/SharpAI
-- Deployment guide: https://github.com/jchristn/SharpAI/blob/main/DEPLOYMENT_GUIDE.md
+- Deployment guide: https://github.com/jchristn/SharpAI/blob/main/docs/DEPLOYMENT_GUIDE.md
 - Issues: https://github.com/jchristn/SharpAI/issues
 
 Licensed under the MIT license.

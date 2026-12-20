@@ -1,5 +1,12 @@
 # Changelog
 
+### Unreleased platform compatibility
+
+- Resolve native runtime directories with a shared resolver used by both the backend initializer and the .NET 8 loader. 32-bit (x86/ARM) processes now fail with a `PlatformNotSupportedException` listing supported runtimes instead of being misidentified as ARM64.
+- Detect musl-based Linux (Alpine) and load the packaged `linux-musl-x64` CPU binaries instead of the glibc builds.
+- Use LLamaSharp's dedicated `rosetta2` CPU build for x64 processes translated by Rosetta 2 on Apple Silicon.
+- Add `docs/COMPATIBILITY.md` with native and Docker matrices; move the deployment guide to `docs/DEPLOYMENT_GUIDE.md` (now documenting the .NET 10 SDK build requirement and Windows/Linux ARM64 CPU support) and archive `TUI_PLAN.md`.
+
 ### Unreleased standalone serving
 
 - Standardize all application text records as timestamp, severity, subsystem, and message; label engine/startup/request events consistently, normalize action wording, and apply the same convention to startup errors and JSON subsystem metadata.

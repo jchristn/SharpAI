@@ -85,8 +85,9 @@ Current server/collection evidence is in [api/validation.json](api/validation.js
 
 The parity manifest records every web route, API operation and planned workflow. Catalog/focus coverage
 is not proof of complete workflow parity. `scripts/check-tui.py --release --results <results.json>` fails
-unless every workflow is explicitly complete and its executable evidence passes. See
-[TUI_PLAN.md](../TUI_PLAN.md) and the evidence in [tui](tui/) for remaining release gates.
+unless every workflow is explicitly complete and its executable evidence passes. See the
+evidence in [tui](tui/) for remaining release gates and the archived
+[TUI_PLAN.md](../archive/TUI_PLAN.md) for their history.
 
 ## Packaging
 

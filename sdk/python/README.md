@@ -87,7 +87,7 @@ token = client.reveal_credential_token("default", "crd_...")
 replacement = client.regenerate_credential_token("default", "crd_...")
 ```
 
-See [API contract and encrypted storage](../../DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for authentication, caching, auditing, backup and legacy-token details.
+See [API contract and encrypted storage](../../docs/DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for authentication, caching, auditing, backup and legacy-token details.
 
 ## Verified model pull sources
 

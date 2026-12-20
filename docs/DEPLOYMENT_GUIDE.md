@@ -46,7 +46,7 @@ curl http://localhost:8000/health
 ### Hardware
 
 **Minimum:**
-- CPU: x86_64 (64-bit) or ARM64
+- CPU: x86_64 (64-bit) or ARM64. 32-bit x86 and 32-bit ARM are not supported.
 - RAM: Minimum 8GB of RAM recommended, have enough RAM for running models if using CPU
 - Disk: 20GB+ of disk space recommended, have enough capacity for downloaded models
 
@@ -64,11 +64,16 @@ curl http://localhost:8000/health
 - macOS 13 (Ventura) or later
 - Bare-metal installation only (Docker containers run Linux and cannot access Metal)
 
-**Note:** AMD/Intel GPUs are not supported.
+**Note:** AMD (ROCm), Intel (SYCL), and Vulkan GPU backends are not supported. See the
+[compatibility matrix](COMPATIBILITY.md) for every OS, architecture, and accelerator combination.
 
 ### Software
 
-- **.NET 8 SDK** (bare-metal) or **.NET 8 Runtime** (Docker)
+- **.NET 10 SDK** to build from source. The solution multi-targets `net8.0` and `net10.0`, which
+  requires the .NET 10 SDK; it builds both target frameworks.
+- **.NET 10 Runtime** to run the `net10.0` output, or the **.NET 8 Runtime** for the `net8.0` output.
+  The NuGet library supports applications on either framework.
+- The Docker image already contains the .NET 10 ASP.NET Core runtime; nothing else is needed there.
 - **Docker** (for container deployments)
 - **Git** (for building from source)
 - **HuggingFace API Key** (required for downloading models)
@@ -78,11 +83,19 @@ curl http://localhost:8000/health
 
 | Platform | CPU | GPU |
 |----------|-----|-----|
-| Windows x64 | ✅ | ✅ (CUDA) |
-| Linux x64 | ✅ | ✅ (CUDA) |
-| macOS Apple Silicon (ARM64) | ✅ | ✅ (Metal) |
+| Windows x64 | ✅ | ✅ NVIDIA CUDA 12 |
+| Windows ARM64 | ✅ | ❌ |
+| Linux x64 (glibc) | ✅ | ✅ NVIDIA CUDA 12 |
+| Linux ARM64 (glibc) | ✅ | ❌ |
+| Linux x64 (musl, e.g. Alpine) | ✅ | ❌ |
+| macOS Apple Silicon (ARM64) | ✅ | ✅ Metal |
 | macOS Intel (x64) | ✅ | ❌ |
-| Docker on Apple Silicon | ✅ | ❌ (Metal requires bare-metal macOS) |
+| Docker `linux/amd64` | ✅ | ✅ NVIDIA CUDA 12 (with NVIDIA Container Toolkit) |
+| Docker `linux/arm64` (incl. Apple Silicon hosts) | ✅ | ❌ (Metal requires bare-metal macOS) |
+| Any 32-bit OS or process (x86, ARM) | ❌ | ❌ |
+
+See [COMPATIBILITY.md](COMPATIBILITY.md) for the full matrix, backend auto-selection rules, and
+known limitations.
 
 ---
 
@@ -263,11 +276,11 @@ docker-compose down
 
 ### Windows
 
-1. **Install .NET 8 SDK**
+1. **Install .NET 10 SDK**
    ```powershell
-   # Download: https://dotnet.microsoft.com/download/dotnet/8.0
+   # Download: https://dotnet.microsoft.com/download/dotnet/10.0
    # Or use winget:
-   winget install Microsoft.DotNet.SDK.8
+   winget install Microsoft.DotNet.SDK.10
    ```
 
 2. **Clone and build**
@@ -291,7 +304,7 @@ docker-compose down
 
 4. **Run**
    ```powershell
-   cd bin\Debug\net8.0
+   cd bin\Debug\net10.0
    .\start-windows.bat
    ```
 
@@ -314,10 +327,10 @@ docker-compose down
    xcode-select --install
    ```
 
-2. **Install .NET 8 SDK (ARM64 for Apple Silicon)**
-   - Download: https://dotnet.microsoft.com/download/dotnet/8.0
-   - Choose: **macOS ARM64 Installer** (M1/M2/M3/M4)
-   - Or: `brew install dotnet@8`
+2. **Install .NET 10 SDK (ARM64 for Apple Silicon)**
+   - Download: https://dotnet.microsoft.com/download/dotnet/10.0
+   - Choose: **macOS ARM64 Installer** (M1/M2/M3/M4); an x64 SDK runs under Rosetta 2 and is CPU-only
+   - Or: `brew install dotnet`
 
    **Verify ARM64:**
    ```bash
@@ -348,7 +361,7 @@ docker-compose down
 
 3. **Run**
    ```bash
-   cd bin/Debug/net8.0
+   cd bin/Debug/net10.0
    chmod +x start-mac.sh
    ./start-mac.sh
    ```
@@ -392,14 +405,14 @@ If you get library loading errors:
    sudo apt update && sudo apt upgrade -y
    ```
 
-2. **Install .NET 8 SDK**
+2. **Install .NET 10 SDK**
    ```bash
    wget https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/packages-microsoft-prod.deb -O packages-microsoft-prod.deb
    sudo dpkg -i packages-microsoft-prod.deb
    rm packages-microsoft-prod.deb
 
    sudo apt update
-   sudo apt install -y dotnet-sdk-8.0
+   sudo apt install -y dotnet-sdk-10.0
    ```
 
 3. **Install build essentials**
@@ -407,7 +420,9 @@ If you get library loading errors:
    sudo apt install -y build-essential libgomp1
    ```
 
-4. **GPU Support (Optional)**
+4. **GPU Support (Optional, x64 only)**
+
+   CUDA binaries are published for Linux x64 only; Linux ARM64 (including Jetson and Grace) runs on CPU.
 
    **NVIDIA Drivers:**
    ```bash
@@ -454,7 +469,7 @@ If you get library loading errors:
 
 3. **Run**
    ```bash
-   cd bin/Debug/net8.0
+   cd bin/Debug/net10.0
    chmod +x start-linux.sh
    ./start-linux.sh
    ```
@@ -481,8 +496,8 @@ After=network.target
 [Service]
 Type=simple
 User=yourusername
-WorkingDirectory=/home/yourusername/sharpai/src/SharpAI.Server/bin/Debug/net8.0
-ExecStart=/home/yourusername/sharpai/src/SharpAI.Server/bin/Debug/net8.0/start-linux.sh
+WorkingDirectory=/home/yourusername/sharpai/src/SharpAI.Server/bin/Debug/net10.0
+ExecStart=/home/yourusername/sharpai/src/SharpAI.Server/bin/Debug/net10.0/start-linux.sh
 Restart=on-failure
 RestartSec=10
 KillSignal=SIGINT
@@ -578,7 +593,7 @@ All settings are in `sharpai.json` (auto-created on first run if missing).
   cannot disable authentication or grant access. Set `TokenSigningKey` to a stable secret to keep
   interactive sessions valid across restarts.
 - **`Telemetry`** — OpenTelemetry metrics/traces/logs over OTLP plus a Prometheus `/metrics` exposition.
-  See [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) for the metrics catalog and the bundled Grafana
+  See [`docs/OBSERVABILITY.md`](OBSERVABILITY.md) for the metrics catalog and the bundled Grafana
   stack.
 - **`RequestHistory`** — captures every request for the history API and dashboard; `RetentionDays` controls
   the automatic prune.
@@ -597,7 +612,7 @@ under **Access → Users** after signing in. Passwords are stored as hashes and 
 Leave the dashboard's Tenant field blank for the default tenant. Manage accounts in **Access → Users**,
 tenant organizations in **Tenants**, integration keys in **Credentials**, and RBAC through **Roles**,
 **Permissions**, and **Assignments**. Select the tenant before managing its records. See
-[Dashboard administration](docs/DASHBOARD_ADMINISTRATION.md) for the complete workflow. The API also creates users through
+[Dashboard administration](DASHBOARD_ADMINISTRATION.md) for the complete workflow. The API also creates users through
 `POST /v1.0/tenants/{tenantGuid}/users` (available in API Explorer); tenant IDs are listed by
 `GET /v1.0/tenants`. User creation accepts `Email`, `Password`, `FirstName`, `LastName`, `IsAdmin`, and
 `IsTenantAdmin`. These operations require an authenticated administrator. Accounts persist in the configured
@@ -674,7 +689,7 @@ The server ships a management **dashboard** (served by the `sharpai-ui` containe
 covering model management, an inference playground, request history, an API explorer, live metrics, and
 settings. For a full observability stack (Prometheus, Loki, Tempo, Grafana with provisioned dashboards),
 bring up `docker/compose.yaml`; Grafana is at `http://localhost:9400`. Details in
-[`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md).
+[`docs/OBSERVABILITY.md`](OBSERVABILITY.md).
 
 ### Runtime Backend Options
 
@@ -750,8 +765,8 @@ The Docker image exposes these environment variables. The compose files under `d
 
 At startup, SharpAI:
 
-1. **Detects platform** - Windows/Linux/macOS
-2. **Detects architecture** - x64/ARM64
+1. **Detects platform** - Windows/Linux/macOS, and musl vs. glibc on Linux
+2. **Detects architecture** - x64/ARM64 (32-bit processes fail with `PlatformNotSupportedException`)
 3. **Checks for GPU**:
    - Apple Silicon (macOS ARM64): Checks for `libggml-metal.dylib` → Metal backend
    - NVIDIA driver files
@@ -761,17 +776,13 @@ At startup, SharpAI:
 4. **Selects backend**:
    - Metal: If Apple Silicon detected and Metal library present (macOS bare-metal only)
    - CUDA: If NVIDIA GPU detected (Windows/Linux)
-   - CPU: If no GPU detected, or in Docker on Apple Silicon
+   - CPU: If no GPU detected, or in Docker on Apple Silicon. On x64 the fastest supported
+     AVX512/AVX2/AVX/no-AVX build is chosen; x64 processes under Rosetta 2 use the dedicated
+     `rosetta2` build.
+5. **Falls back to CPU** if an automatically chosen GPU backend fails to load, unless
+   `SHARPAI_REQUIRE_BACKEND=true`.
 
-**Platform Support:**
-
-| Platform | Architecture | CPU | GPU |
-|----------|--------------|-----|-----|
-| Windows | x64 | ✅ | ✅ (CUDA) |
-| Linux | x64 | ✅ | ✅ (CUDA) |
-| macOS | ARM64 (Apple Silicon) | ✅ | ✅ (Metal) |
-| macOS | x64 (Intel) | ✅ | ❌ |
-| Docker on Apple Silicon | ARM64 | ✅ | ❌ (Metal requires bare-metal macOS) |
+See the [compatibility matrix](COMPATIBILITY.md) for every supported platform combination.
 
 ---
 
@@ -968,13 +979,13 @@ sudo systemctl restart docker
 
 **Windows:**
 - Usually works without issues
-- Ensure .NET 8 SDK installed
+- Ensure the .NET 10 SDK is installed
 - Rebuild: `dotnet build SharpAI.sln`
 
 **macOS:**
 ```bash
 # Run diagnostics
-cd bin/Debug/net8.0
+cd bin/Debug/net10.0
 ./diagnose-mac.sh
 
 # Fix dependencies
@@ -987,7 +998,7 @@ cd bin/Debug/net8.0
 **Linux:**
 ```bash
 # Check dependencies
-cd bin/Debug/net8.0/runtimes/linux-x64/native/avx2
+cd bin/Debug/net10.0/runtimes/linux-x64/native/avx2
 ldd libllama.so
 
 # Install missing libraries
@@ -1138,5 +1149,5 @@ The v4.0.1 Compose files default `SHARPAI_CONTEXT_SIZE` to `2048`, rather than t
 ## Terminal client
 
 The terminal dashboard connects to the existing server over HTTP and adds no container service or port.
-See [the terminal guide](docs/TUI.md) for source builds, authentication and remote profiles, and
-[model pull sources](docs/MODEL_PULL_SOURCES.md) for repository and exact GGUF URLs.
+See [the terminal guide](TUI.md) for source builds, authentication and remote profiles, and
+[model pull sources](MODEL_PULL_SOURCES.md) for repository and exact GGUF URLs.

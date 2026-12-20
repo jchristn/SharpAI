@@ -476,7 +476,7 @@ namespace SharpAI.Classes.Runtime
             string libraryName, 
             LoggingModule logging)
         {
-            string rid = GetRuntimeIdentifier(platform);
+            string rid = NativeRuntimeIdentifier.GetCurrent();
             Architecture arch = RuntimeInformation.ProcessArchitecture;
 
             if (backend.Equals("cuda", StringComparison.OrdinalIgnoreCase))
@@ -521,6 +521,17 @@ namespace SharpAI.Classes.Runtime
                 }
                 else
                 {
+                    // x64 processes translated by Rosetta 2 use the build without host-specific instruction sets.
+                    if (platform == OSPlatform.OSX && NativeRuntimeIdentifier.IsRosettaTranslated())
+                    {
+                        string rosettaPath = Path.Combine(baseDirectory, "runtimes", rid, "native", "rosetta2", libraryName);
+                        if (File.Exists(rosettaPath))
+                        {
+                            SharpAI.Logging.JsonLog.Debug(logging, "[NativeBackendInitializer] using Rosetta 2 CPU backend");
+                            return rosettaPath;
+                        }
+                    }
+
                     // For x64, select the fastest variant supported by the current host CPU.
                     string[] avxVariants = GetCpuVariantOrder(logging);
                     foreach (string variant in avxVariants)
@@ -651,26 +662,6 @@ namespace SharpAI.Classes.Runtime
             }
 
             return ordered.ToArray();
-        }
-
-        private static string GetRuntimeIdentifier(OSPlatform platform)
-        {
-            Architecture arch = RuntimeInformation.ProcessArchitecture;
-
-            if (platform == OSPlatform.Windows)
-            {
-                return arch == Architecture.X64 ? "win-x64" : "win-arm64";
-            }
-            else if (platform == OSPlatform.Linux)
-            {
-                return arch == Architecture.X64 ? "linux-x64" : "linux-arm64";
-            }
-            else if (platform == OSPlatform.OSX)
-            {
-                return arch == Architecture.X64 ? "osx-x64" : "osx-arm64";
-            }
-
-            return "unknown";
         }
 
         private static string GetNativeLibraryName(OSPlatform platform)

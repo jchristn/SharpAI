@@ -8,7 +8,8 @@ for Docker, web, and terminal setup.
 | Guide | Purpose |
 | --- | --- |
 | [REST API](../REST_API.md) | All registered operations, fields, permissions, examples, streaming, and compatibility limits |
-| [Deployment](../DEPLOYMENT_GUIDE.md) | Native/Docker installation, configuration, persistence, hardware, and credentials |
+| [Deployment](DEPLOYMENT_GUIDE.md) | Native/Docker installation, configuration, persistence, hardware, and credentials |
+| [Platform compatibility](COMPATIBILITY.md) | Supported OS, architecture, and CPU/CUDA/Metal/ROCm combinations, native and in Docker |
 | [SDK status](SDK_STATUS.md) | Actual C#, JavaScript/TypeScript, and Python coverage, tests, console tools, and known gaps |
 | [Terminal dashboard](TUI.md) | Connection profiles, keyboard controls, chat commands, charts, themes, and packaging |
 | [Dashboard administration](DASHBOARD_ADMINISTRATION.md) | Tenants, users, credentials, roles, permissions, assignments, sessions, and audit |

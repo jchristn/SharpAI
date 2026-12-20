@@ -2,7 +2,7 @@
 
 Sign-in is required before any dashboard page or management data is loaded. Initial credentials are
 `admin@sharpai.local` / `password`, tenant `default`, until changed. See
-[API bearer credentials](../DEPLOYMENT_GUIDE.md#api-bearer-credentials) for bootstrap token provisioning.
+[API bearer credentials](DEPLOYMENT_GUIDE.md#api-bearer-credentials) for bootstrap token provisioning.
 
 The dashboard's **Access** navigation item opens a tabbed workspace for tenant-scoped security management. Its tenant selector
 chooses the target of management requests; it does not impersonate another user or change a session's tenant.
@@ -70,7 +70,7 @@ Dashboard browser coverage is in `dashboard/e2e/administration.spec.ts`, includi
 tablet and mobile sizes, accessibility, tenant switches and stale responses, typed forms, credential secret
 lifetime, readonly controls, role permission mappings, and exact credential resource scopes.
 
-See [reveal and regeneration contracts](../DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for permissions, error codes, legacy credential recovery and encrypted token backups.
+See [reveal and regeneration contracts](DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for permissions, error codes, legacy credential recovery and encrypted token backups.
 
 Playground retains content carried in the final chat frame, including responses without a
 trailing newline. It follows the latest response as Markdown layout changes. A token-limit

@@ -89,7 +89,7 @@ namespace SharpAI.Tui
             AddCommand("chat.configuration", "Model configuration", () => Pick(Scoped("/v1.0/model-configurations"), "Model configuration", row => { _SelectedConfiguration = row.DeepClone(); Playground(); }), isEnabled: () => _Current == "/playground");
             AddCommand("chat.telemetry", "Turn details", TurnHistory, isEnabled: () => _Current == "/playground" && _Turns.Count > 0);
             AddCommand("repository", "Copy repository URL", () => { _CopyText = "https://github.com/jchristn/SharpAI"; Track(CopyAsync()); });
-            AddCommand("documentation", "Copy documentation URL", () => { _CopyText = "https://github.com/jchristn/SharpAI/blob/main/DEPLOYMENT_GUIDE.md"; Track(CopyAsync()); });
+            AddCommand("documentation", "Copy documentation URL", () => { _CopyText = "https://github.com/jchristn/SharpAI/blob/main/docs/DEPLOYMENT_GUIDE.md"; Track(CopyAsync()); });
             AddCommand("language", "Language", () => Track(ChangeLanguageAsync()));
             AddCommand("navigation", "Navigation", _Shell.ToggleNavigation, "F2");
             AddCommand("palette", "Commands", () => Track(PaletteAsync()), "ctrl+p");

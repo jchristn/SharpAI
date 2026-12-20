@@ -6,7 +6,7 @@ Status: implemented and available from source; full acceptance and release gates
 
 The implementation follows the user's decisions: execute all work that can run without a human; target macOS, Windows and Linux; use memory sessions or existing protected assets under `~/.sharpai` without requiring a vault; omit unsupported Arabic/RTL; and carry backend contract fixes through web, SDKs, Postman, documentation and validation. Existing release versions are unchanged.
 
-The executable implementation, public HTTP client, reusable Postman simulations, shared test descriptors, local publisher and CI matrix are present. The model-pull URL contract was corrected across server, web and all SDK documentation and tested with a real pinned GGUF download. See [the operator guide](docs/TUI.md), [validation evidence](docs/tui/README.md) and [the remote-profile example](examples/tui/README.md).
+The executable implementation, public HTTP client, reusable Postman simulations, shared test descriptors, local publisher and CI matrix are present. The model-pull URL contract was corrected across server, web and all SDK documentation and tested with a real pinned GGUF download. See [the operator guide](../docs/TUI.md), [validation evidence](../docs/tui/README.md) and [the remote-profile example](../examples/tui/README.md).
 
 The original acceptance criteria below remain the release standard. Workflow manifest entries remain `implemented` pending the complete parity review; implementation and passing route tests do not automatically check off full workflow acceptance. Local evidence identifies the exercised native platforms, while Windows and remote runner jobs require execution after the branch is made available to CI. External publication, persistent signing identities, package-manager submissions and terminal/translation acceptance remain separate gates.
 
@@ -165,4 +165,4 @@ Replace T07's inline prompt/parameter ownership with the two saved-library selec
 actions. Read-only shared selections open a copy editor. The model configuration editor contains all
 sampling fields, stop sequences, streaming, JSON format and thinking visibility, but no system prompt.
 Test that selection and editing preserve all fields, private records disappear on identity changes,
-and duplicated items leave the source unchanged. See [the contract](docs/SCOPED_LIBRARIES.md).
+and duplicated items leave the source unchanged. See [the contract](../docs/SCOPED_LIBRARIES.md).

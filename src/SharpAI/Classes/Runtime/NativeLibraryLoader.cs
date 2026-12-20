@@ -92,14 +92,17 @@ namespace SharpAI.Classes.Runtime
 
         private static string FindCpuLibrary()
         {
-            string os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
-            string arch = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
-            string root = Path.Combine(AppContext.BaseDirectory, "runtimes", os + "-" + arch, "native");
+            string rid = NativeRuntimeIdentifier.GetCurrent();
+            string root = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native");
             List<string> directories = new List<string>();
-            if (Avx512F.IsSupported && Avx512BW.IsSupported && Avx512Vbmi.IsSupported) directories.Add(Path.Combine(root, "avx512"));
-            if (Avx2.IsSupported) directories.Add(Path.Combine(root, "avx2"));
-            if (Avx.IsSupported) directories.Add(Path.Combine(root, "avx"));
-            directories.Add(Path.Combine(root, "noavx"));
+            if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+            {
+                if (NativeRuntimeIdentifier.IsRosettaTranslated()) directories.Add(Path.Combine(root, "rosetta2"));
+                if (Avx512F.IsSupported && Avx512BW.IsSupported && Avx512Vbmi.IsSupported) directories.Add(Path.Combine(root, "avx512"));
+                if (Avx2.IsSupported) directories.Add(Path.Combine(root, "avx2"));
+                if (Avx.IsSupported) directories.Add(Path.Combine(root, "avx"));
+                directories.Add(Path.Combine(root, "noavx"));
+            }
             directories.Add(root);
             directories.Add(AppContext.BaseDirectory);
             foreach (string directory in directories)

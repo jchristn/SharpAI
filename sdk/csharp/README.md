@@ -553,7 +553,7 @@ JsonElement? token = await sdk.Admin.RevealCredentialTokenAsync("default", "crd_
 JsonElement? replacement = await sdk.Admin.RegenerateCredentialTokenAsync("default", "crd_...");
 ```
 
-See [API contract and encrypted storage](../../DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for authentication, caching, auditing, backup and legacy-token details.
+See [API contract and encrypted storage](../../docs/DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for authentication, caching, auditing, backup and legacy-token details.
 
 Run SDK HTTP transport and secret-log regression tests with `dotnet test tests/SharpAI.Sdk.Tests -c Release` from this directory.
 

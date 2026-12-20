@@ -20,7 +20,8 @@ a hosted AI service or paying a provider for each token.
 [TUI quick start](#tui-quick-start) ·
 [Model server quick start](#model-server-quick-start) ·
 [REST API reference](REST_API.md) ·
-[Deployment guide](DEPLOYMENT_GUIDE.md) ·
+[Deployment guide](docs/DEPLOYMENT_GUIDE.md) ·
+[Platform compatibility](docs/COMPATIBILITY.md) ·
 [Changelog](CHANGELOG.md)
 
 ## What is SharpAI
@@ -80,7 +81,7 @@ API compatibility covers the implemented Ollama and OpenAI operations; see the
 | --- | --- |
 | Inference | Chat, text completion, embeddings, streaming responses, cancellation, and configurable generation parameters |
 | Model management | GGUF downloads, capability detection, model inspection, resident-model visibility, unload, and deletion |
-| Hardware | CPU inference, NVIDIA CUDA on supported Windows/Linux deployments, and Metal on native Apple Silicon macOS |
+| Hardware | CPU inference on x64 and ARM64, NVIDIA CUDA 12 on Windows/Linux x64, and Metal on native Apple Silicon macOS ([compatibility matrix](docs/COMPATIBILITY.md)) |
 | Web dashboard | Overview, models, playground, API explorer, histories, observability, access administration, and settings |
 | Terminal dashboard | Remote HTTP connections, keyboard navigation, Markdown chat, history charts, themes, and localization |
 | Reusable configuration | Scoped system-prompt and model-configuration libraries for shared defaults and personal experimentation |
@@ -91,7 +92,8 @@ API compatibility covers the implemented Ollama and OpenAI operations; see the
 
 Docker runs Linux containers. For Metal acceleration on Apple Silicon, run SharpAI natively on
 macOS; Docker on macOS does not expose Metal to the container. NVIDIA container deployments require
-GPU access configured on the host. See the [deployment guide](DEPLOYMENT_GUIDE.md) for requirements.
+GPU access configured on the host. See the [deployment guide](docs/DEPLOYMENT_GUIDE.md) for requirements
+and the [compatibility matrix](docs/COMPATIBILITY.md) for every OS, architecture, and accelerator.
 
 Explore the component and operational guides:
 
@@ -195,7 +197,7 @@ application needs, then follow your [SDK's connection instructions](#features).
 Compose also provisions a limited model/inference credential at `docker/auth/default-bearer-token`.
 
 The supplied Compose files persist models in a named Docker volume and configuration, database,
-authentication assets, and logs through mounts. See the [deployment guide](DEPLOYMENT_GUIDE.md)
+authentication assets, and logs through mounts. See the [deployment guide](docs/DEPLOYMENT_GUIDE.md)
 for persistence, networking, native installation, and GPU setup. For a smaller CPU deployment or
 an NVIDIA deployment, see `docker/compose-cpu.yaml` and `docker/compose-cuda.yaml`.
 
@@ -285,7 +287,7 @@ Use `win-arm64` for Windows ARM64. Extract the generated archive under `installe
 
 See the [terminal guide](docs/TUI.md) for token-file profiles, themes, localization, packaging,
 and validation, or follow the [remote-server walkthrough](examples/tui/README.md).
-The [implementation plan](TUI_PLAN.md) tracks remaining parity and release gates.
+The archived [implementation plan](archive/TUI_PLAN.md) records the parity and release-gate history.
 
 ## Issues and Enhancements
 

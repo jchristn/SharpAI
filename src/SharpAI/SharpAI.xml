@@ -208,6 +208,37 @@
         <member name="P:SharpAI.Classes.Runtime.NativeLibraryLoader.ConfiguredLibraryPath">
             <summary>Gets the explicit library path, or null before configuration. Access is synchronized.</summary>
         </member>
+        <member name="T:SharpAI.Classes.Runtime.NativeRuntimeIdentifier">
+            <summary>
+            Resolves the LLamaSharp native runtime directory (RID) for the current process.
+            Thread-safe; all members are stateless.
+            </summary>
+        </member>
+        <member name="F:SharpAI.Classes.Runtime.NativeRuntimeIdentifier.SupportedRuntimes">
+            <summary>Runtime identifiers that have packaged LLamaSharp native binaries.</summary>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeRuntimeIdentifier.Resolve(System.Runtime.InteropServices.OSPlatform,System.Runtime.InteropServices.Architecture,System.Boolean)">
+            <summary>
+            Map an operating system, process architecture, and C library to a packaged runtime identifier.
+            </summary>
+            <param name="platform">Operating system.</param>
+            <param name="architecture">Process architecture.</param>
+            <param name="isMusl">True when the Linux host uses musl libc (for example, Alpine).</param>
+            <returns>The runtime identifier, or null when no native binaries exist for the combination.</returns>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeRuntimeIdentifier.GetCurrent">
+            <summary>Resolve the runtime identifier for the current process.</summary>
+            <returns>The runtime identifier.</returns>
+            <exception cref="T:System.PlatformNotSupportedException">No native binaries exist for this operating system and architecture.</exception>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeRuntimeIdentifier.IsMusl">
+            <summary>Determine whether the current Linux host uses musl libc.</summary>
+            <returns>True for musl-based hosts such as Alpine.</returns>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeRuntimeIdentifier.IsRosettaTranslated">
+            <summary>Determine whether the current process is an x64 process translated by Rosetta 2 on Apple Silicon.</summary>
+            <returns>True when running under Rosetta 2.</returns>
+        </member>
         <member name="T:SharpAI.Classes.Runtime.SharpAIEnvironment">
             <summary>
             Environment variable names and parsing helpers for runtime/container controls.

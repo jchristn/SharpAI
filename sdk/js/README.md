@@ -408,7 +408,7 @@ const token = await sdk.admin.revealCredentialToken('default', 'crd_...');
 const replacement = await sdk.admin.regenerateCredentialToken('default', 'crd_...');
 ```
 
-See [API contract and encrypted storage](../../DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for authentication, caching, auditing, backup and legacy-token details.
+See [API contract and encrypted storage](../../docs/DEPLOYMENT_GUIDE.md#reveal-and-regenerate-api-bearer-tokens) for authentication, caching, auditing, backup and legacy-token details.
 
 ## Verified model pull sources
 
