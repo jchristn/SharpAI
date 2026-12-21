@@ -3,7 +3,7 @@ name: Release SDKs and tools
 # Publishes the three SDKs and standalone Serve tool on a version tag. Each job runs its checks first and only publishes on a
 # green result. Publishing is skipped automatically when the corresponding secret is absent, so the
 # workflow is safe to run before credentials are configured. Configure these repository secrets:
-#   NUGET_API_KEY   - nuget.org API key (C# SDK and SharpAI.Serve tool)
+#   NUGET_API_KEY   - nuget.org API key (SharpAI library, C# client and SDK, and SharpAI.Serve tool)
 #   NPM_TOKEN       - npmjs.com automation token (JS SDK)
 #   PYPI_API_TOKEN  - pypi.org API token (Python SDK)
 
@@ -14,7 +14,7 @@ on:
 
 jobs:
   csharp:
-    name: Publish C# SDK to NuGet
+    name: Publish C# library and SDK to NuGet
     runs-on: ubuntu-latest
     env:
       NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
@@ -28,11 +28,13 @@ jobs:
             8.0.x
             10.0.x
 
-      - name: Build (gate)
-        run: dotnet build sdk/csharp/src/SharpAI.Sdk/SharpAI.Sdk.csproj -c Release
-
-      - name: Pack
-        run: dotnet pack sdk/csharp/src/SharpAI.Sdk/SharpAI.Sdk.csproj -c Release --no-build -o artifacts
+      # SharpAI.Sdk depends on the SharpAI and SharpAI.Client packages at the same version. Pack and publish
+      # all three together; an SDK whose dependencies are missing from NuGet cannot be installed.
+      - name: Build and pack (gate)
+        run: |
+          dotnet pack src/SharpAI/SharpAI.csproj -c Release -o artifacts
+          dotnet pack sdk/csharp/src/SharpAI.Client/SharpAI.Client.csproj -c Release -o artifacts
+          dotnet pack sdk/csharp/src/SharpAI.Sdk/SharpAI.Sdk.csproj -c Release -o artifacts -p:RestoreAdditionalProjectSources="$GITHUB_WORKSPACE/artifacts"
 
       - name: Push to NuGet
         if: ${{ env.NUGET_API_KEY != '' }}
@@ -48,8 +50,9 @@ jobs:
     defaults:
       run:
         working-directory: sdk/js
+    # Not NODE_AUTH_TOKEN: setup-node replaces an empty one with a placeholder, which defeats the check below.
     env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,7 +73,9 @@ jobs:
           npm run build
 
       - name: Publish
-        if: ${{ env.NODE_AUTH_TOKEN != '' }}
+        if: ${{ env.NPM_TOKEN != '' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public
 
   python:

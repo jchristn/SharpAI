@@ -110,15 +110,7 @@ namespace Test.Server
 
         private static async Task<Dictionary<string, string>> AdministratorHeaders(HttpClient client, string root, CancellationToken ct)
         {
-            Dictionary<string, string> credentials = new Dictionary<string, string>
-            {
-                { "x-email", Environment.GetEnvironmentVariable("SHARPAI_TEST_ADMIN_EMAIL") ?? "admin@sharpai" },
-                { "x-password", Environment.GetEnvironmentVariable("SHARPAI_TEST_ADMIN_PASSWORD") ?? "password" },
-                { "x-tenant-guid", "default" }
-            };
-            HttpResponseMessage response = await Send(client, HttpMethod.Post, root + "/v1.0/token", credentials, null, ct);
-            Assert.Status(response, 200);
-            string token = ReadStringProperty(await response.Content.ReadAsStringAsync(ct), "token");
+            string token = await AdministratorSession.SignInAsync(client, root, ct).ConfigureAwait(false);
             return new Dictionary<string, string> { { "Authorization", "Bearer " + token } };
         }
 

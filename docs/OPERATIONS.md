@@ -249,7 +249,7 @@ cancellation, queue/reload behavior and all mmap/mlock combinations are exercise
 The C# SDK reads OpenAI SSE through RestWrapper's event reader, while retaining Ollama NDJSON
 chunk handling. The historical operations harness built the SDK and ran seven live consumer contracts on each
 framework against its isolated local server; it does not download additional models. SqlClient's
-transitive PKCS dependency is explicitly pinned to the patched 10.0.13 in both library and SDK.
+transitive PKCS dependency is explicitly pinned to the patched 10.0.16 in both library and SDK.
 
 
 ### Standalone Metal regression probe

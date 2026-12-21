@@ -13,7 +13,8 @@ namespace Test.Server
     /// Watson-native Prometheus endpoint (<c>/metrics</c>) is served, emits valid Prometheus exposition
     /// (0.0.4) with the expected HTTP server series, and that request traffic is actually recorded (the
     /// per-route request counter increases after additional requests). Run with the <c>--telemetry</c> flag
-    /// against a server whose <c>Telemetry.Enable</c> is true. No model is required.
+    /// against a server whose <c>Telemetry.Enable</c> is true, using a client that carries an administrator
+    /// bearer token. No model is required.
     /// </summary>
     public static class ServerTelemetryContractSuite
     {

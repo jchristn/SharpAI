@@ -1,8 +1,9 @@
 name: Server contract
 
 # Builds the server and runs the Test.Server HTTP contract harness against it at runtime (no model needed).
-# Three legs: (1) an auth-off server (SQLite, telemetry off) verifying API shapes, readiness, and error
-# envelopes; (2) an auth-enabled server verifying the 401 challenge, admin-key bypass, login, and RBAC 403
+# Authentication is always required, so the harness signs in as the seeded administrator.
+# Three legs: (1) a server (SQLite, telemetry off) verifying API shapes, readiness, and error
+# envelopes; (2) a server verifying the 401 challenge, legacy admin-key rejection, login, and RBAC 403
 # denial; (3) a telemetry-enabled server verifying the Prometheus /metrics endpoint and live counters.
 # Each server is always stopped afterward.
 
@@ -66,14 +67,13 @@ jobs:
             "Rest": { "Port": 18080, "Host": "localhost" },
             "Logging": { "ConsoleLogging": true, "LogDirectory": "./logs/" },
             "Database": { "Type": "Sqlite", "Filename": "./sharpai.db" },
-            "Auth": { "Enabled": false },
             "Telemetry": { "Enable": false },
             "RequestHistory": { "Enabled": true, "RetentionDays": 7 }
           }
           JSON
 
           DLL="$GITHUB_WORKSPACE/src/SharpAI.Server/bin/Release/net8.0/SharpAI.Server.dll"
-          ( cd run && dotnet "$DLL" ) &
+          ( cd run && exec dotnet "$DLL" ) &
           SRV_PID=$!
           trap 'kill $SRV_PID 2>/dev/null || true' EXIT
 
@@ -103,7 +103,7 @@ jobs:
           JSON
 
           DLL="$GITHUB_WORKSPACE/src/SharpAI.Server/bin/Release/net8.0/SharpAI.Server.dll"
-          ( cd runauth && dotnet "$DLL" ) &
+          ( cd runauth && exec dotnet "$DLL" ) &
           SRV_PID=$!
           trap 'kill $SRV_PID 2>/dev/null || true' EXIT
 
@@ -126,14 +126,13 @@ jobs:
             "Rest": { "Port": 18082, "Host": "localhost" },
             "Logging": { "ConsoleLogging": true, "LogDirectory": "./logs/" },
             "Database": { "Type": "Sqlite", "Filename": "./sharpai.db" },
-            "Auth": { "Enabled": false },
             "Telemetry": { "Enable": true },
             "RequestHistory": { "Enabled": true, "RetentionDays": 7 }
           }
           JSON
 
           DLL="$GITHUB_WORKSPACE/src/SharpAI.Server/bin/Release/net8.0/SharpAI.Server.dll"
-          ( cd runtel && dotnet "$DLL" ) &
+          ( cd runtel && exec dotnet "$DLL" ) &
           SRV_PID=$!
           trap 'kill $SRV_PID 2>/dev/null || true' EXIT
 

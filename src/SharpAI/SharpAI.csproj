@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-		<Version>2.0.1</Version>
+		<Version>4.0.1</Version>
 		<LlamaSharpVersion>0.30.0</LlamaSharpVersion>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Title>SharpAI</Title>
@@ -18,7 +18,7 @@
 		<RepositoryUrl>https://github.com/jchristn/sharpai</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		<PackageTags>ai embedding embeddings completion completions chat assistant agent model models huggingface ollama openai inference llama gguf telemetry</PackageTags>
-		<PackageReleaseNotes>2.0.0: unified enterprise release. GGUF-native chat templates, concurrent inference and model lifecycle management, four-database support, telemetry (Radiant + Watson 7.2, Prometheus/Loki/Grafana/Tempo), tool calling, and vision/llava removed. See CHANGELOG.md.</PackageReleaseNotes>
+		<PackageReleaseNotes>4.0.1: version aligned with the SharpAI platform; adds musl (Alpine) and Rosetta 2 native library selection. Includes the 2.0.0 unified enterprise release. GGUF-native chat templates, concurrent inference and model lifecycle management, four-database support, telemetry (Radiant + Watson 7.2, Prometheus/Loki/Grafana/Tempo), tool calling, and vision/llava removed. See CHANGELOG.md.</PackageReleaseNotes>
 		<PackageLicenseFile>LICENSE.md</PackageLicenseFile>
 		<IncludeSymbols>True</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -53,14 +53,14 @@
 		<PackageReference Include="LLamaSharp" Version="$(LlamaSharpVersion)" />
 		<PackageReference Include="LLamaSharp.Backend.Cpu" Version="$(LlamaSharpVersion)" />
 		<PackageReference Include="LLamaSharp.Backend.Cuda12" Version="$(LlamaSharpVersion)" />
-		<PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
 		<PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
 		<PackageReference Include="MySqlConnector" Version="2.6.2" />
 		<PackageReference Include="Npgsql" Version="10.0.3" />
 		<PackageReference Include="RestWrapper" Version="3.3.2" />
 		<PackageReference Include="SyslogLogging" Version="2.4.1" />
 		<!-- Override the vulnerable PKCS dependency brought in by Microsoft.Data.SqlClient. -->
-		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
-		<PackageReference Include="System.Text.Json" Version="10.0.13" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+		<PackageReference Include="System.Text.Json" Version="10.0.16" />
 	</ItemGroup>
 </Project>

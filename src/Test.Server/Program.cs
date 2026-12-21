@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using Test.Server;
 using Touchstone.Cli;
 using Touchstone.Core;
@@ -25,6 +26,13 @@ for (int i = 0; i < args.Length; i++)
 }
 
 using HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+
+// The server requires authentication. The auth suite manages its own credentials so it can also test anonymous requests.
+if (!authMode)
+{
+    string token = await AdministratorSession.SignInAsync(client, baseUrl.TrimEnd('/')).ConfigureAwait(false);
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+}
 
 TestSuiteDescriptor selected;
 if (authMode) selected = ServerAuthContractSuite.Build(client, baseUrl);

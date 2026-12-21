@@ -5,7 +5,14 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>2.0.0</Version>
+    <PackageId>SharpAI.Client</PackageId>
+    <Version>4.0.1</Version>
+    <Authors>Joel Christner</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/jchristn/SharpAI</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/jchristn/SharpAI</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>ai;sharpai;client;http</PackageTags>
     <Description>Provider-neutral SharpAI HTTP transport without inference or database dependencies.</Description>
   </PropertyGroup>
 </Project>

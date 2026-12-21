@@ -7,7 +7,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 		<PackageId>SharpAI.Sdk</PackageId>
-		<Version>2.0.1</Version>
+		<Version>4.0.1</Version>
 		<Authors>Joel Christner</Authors>
 		<Description>C# SDK for SharpAI - Local AI inference with Ollama and OpenAI compatible APIs</Description>
 		<PackageProjectUrl>https://github.com/jchristn/sharpai-sdk-csharp</PackageProjectUrl>
@@ -21,7 +21,7 @@
 		<PackageIcon>logo.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<RepositoryType>git</RepositoryType>
-		<PackageReleaseNotes>2.0.0: version aligned with the SharpAI 2.0.0 server and library; adds model import and preset methods. See CHANGELOG.md.</PackageReleaseNotes>
+		<PackageReleaseNotes>4.0.1: version aligned with the SharpAI platform; fixes installation by publishing the required SharpAI.Client package. See CHANGELOG.md.</PackageReleaseNotes>
 		<PackageLicenseFile>LICENSE.md</PackageLicenseFile>
 		<IncludeSymbols>True</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -51,11 +51,11 @@
 
 	<ItemGroup>
 		<ProjectReference Include="../SharpAI.Client/SharpAI.Client.csproj" />
-		<PackageReference Include="SharpAI" Version="2.0.0" />
+		<PackageReference Include="SharpAI" Version="4.0.1" />
 		<PackageReference Include="RestWrapper" Version="3.3.2" />
 		<!-- Override the vulnerable PKCS dependency brought in by Microsoft.Data.SqlClient. -->
-		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
-		<PackageReference Include="System.Text.Json" Version="10.0.13" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+		<PackageReference Include="System.Text.Json" Version="10.0.16" />
 	</ItemGroup>
 
 	<ItemGroup>

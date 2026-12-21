@@ -2,6 +2,14 @@
 
 ## Current Version
 
+v4.0.1
+
+- Version aligned with the SharpAI platform
+- Fix installation: the required SharpAI.Client package is now published (SDK 2.0.1 could not be restored)
+- Update System.Text.Json and System.Security.Cryptography.Pkcs to 10.0.16 (CVE-2026-128145, CVE-2026-136570)
+
+## Previous Versions
+
 v1.0.0
 
 - Initial release of SharpAI SDK

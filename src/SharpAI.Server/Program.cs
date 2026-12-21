@@ -551,6 +551,11 @@ namespace SharpAI.Server
                 _Settings.Rest.Telemetry.Prometheus.Enable = false;
                 _Settings.Rest.Telemetry.Prometheus.Path = "/metrics";
             }
+            else
+            {
+                // Watson enables its own telemetry by default; without this, /metrics would still be served.
+                _Settings.Rest.Telemetry.Enable = false;
+            }
 
             // Watson's built-in scrape handler runs before PreRouting. Collect the same meter locally
             // and expose it through a normal authenticated route instead.
