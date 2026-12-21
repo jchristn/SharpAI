@@ -12,7 +12,8 @@ namespace Test.Server
     /// Live HTTP contract suite for a running SharpAI server. These assert the API shapes and error
     /// envelopes over the wire (no model required), formalizing the manual live smoke into a repeatable,
     /// CI-runnable check. The client must carry an administrator bearer token, and the server must already be
-    /// running at the supplied base URL with telemetry disabled (the suite asserts <c>/metrics</c> → 404, the telemetry-disabled no-op).
+    /// running at the supplied base URL with both <c>Telemetry.Enable</c> and
+    /// <c>Rest.Telemetry.Enable</c> set to false (the suite asserts <c>/metrics</c> → 404, the telemetry-disabled no-op).
     /// </summary>
     public static class ServerContractSuite
     {

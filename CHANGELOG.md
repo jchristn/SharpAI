@@ -5,7 +5,6 @@
 - Version the NuGet, npm, and PyPI packages with the platform: `SharpAI`, `SharpAI.Client`, `SharpAI.Sdk`, `SharpAI.Serve`, `@sharpai/sdk`, and Python `sharpai` are all 4.0.1.
 - Publish `SharpAI.Client`, which `SharpAI.Sdk` requires; `SharpAI.Sdk` 2.0.1 could not be installed without it.
 - Update .NET package dependencies to 10.0.16, which fixes CVE-2026-128145 and CVE-2026-136570.
-- Return 404 from `/metrics` when telemetry is disabled, as documented. This fix is not in the v4.0.1 Docker images.
 
 ### v4.0.1 default administrator
 

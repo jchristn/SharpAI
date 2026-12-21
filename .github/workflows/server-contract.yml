@@ -2,7 +2,7 @@ name: Server contract
 
 # Builds the server and runs the Test.Server HTTP contract harness against it at runtime (no model needed).
 # Authentication is always required, so the harness signs in as the seeded administrator.
-# Three legs: (1) a server (SQLite, telemetry off) verifying API shapes, readiness, and error
+# Three legs: (1) a server (SQLite; Telemetry and the web server's own Rest.Telemetry both off) verifying API shapes, readiness, and error
 # envelopes; (2) a server verifying the 401 challenge, legacy admin-key rejection, login, and RBAC 403
 # denial; (3) a telemetry-enabled server verifying the Prometheus /metrics endpoint and live counters.
 # Each server is always stopped afterward.
@@ -64,7 +64,7 @@ jobs:
             "SchemaVersion": "2.0.0",
             "SoftwareVersion": "2.0.0",
             "Storage": { "ModelsDirectory": "./models/" },
-            "Rest": { "Port": 18080, "Host": "localhost" },
+            "Rest": { "Port": 18080, "Host": "localhost", "Telemetry": { "Enable": false } },
             "Logging": { "ConsoleLogging": true, "LogDirectory": "./logs/" },
             "Database": { "Type": "Sqlite", "Filename": "./sharpai.db" },
             "Telemetry": { "Enable": false },
