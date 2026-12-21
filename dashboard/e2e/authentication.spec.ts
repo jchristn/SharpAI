@@ -16,7 +16,7 @@ for (const path of ['/', '/settings', '/access/users', '/playground']) {
     await expect(page).toHaveURL(/\/sign-in$/);
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('admin@sharpai.local', {exact:true})).toBeVisible();
+    await expect(dialog.getByText('admin@sharpai', {exact:true})).toBeVisible();
     const footer = dialog.locator('.sa-login-footer');
     const actions = await footer.locator('.sa-login-actions').boundingBox();
     const credentials = await footer.locator('.sa-login-defaults').boundingBox();

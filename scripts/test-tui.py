@@ -87,7 +87,7 @@ def main():
             server = subprocess.Popen(command, cwd=runtime, env=env, stdout=server_log, stderr=subprocess.STDOUT)
             base = f'http://127.0.0.1:{server_port}'
             wait(base + '/health', server)
-            request = urllib.request.Request(base + '/v1.0/token', method='POST', headers={'x-email': 'admin@sharpai.local', 'x-password': 'password'})
+            request = urllib.request.Request(base + '/v1.0/token', method='POST', headers={'x-email': 'admin@sharpai', 'x-password': 'password'})
             with urllib.request.urlopen(request) as response:
                 token = json.load(response)['token']
             # Validate the production starter before choosing an explicit small-fixture budget.
@@ -126,7 +126,7 @@ def main():
             server.wait(timeout=15)
             server = subprocess.Popen(command, cwd=runtime, env=env, stdout=server_log, stderr=subprocess.STDOUT)
             wait(base + '/health', server)
-            request = urllib.request.Request(base + '/v1.0/token', method='POST', headers={'x-email': 'admin@sharpai.local', 'x-password': 'password'})
+            request = urllib.request.Request(base + '/v1.0/token', method='POST', headers={'x-email': 'admin@sharpai', 'x-password': 'password'})
             with urllib.request.urlopen(request) as response:
                 token = json.load(response)['token']
             token_file.write_text(token)

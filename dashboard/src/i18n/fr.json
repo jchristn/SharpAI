@@ -238,7 +238,7 @@
     "invalid": "Identifiants invalides.",
     "failed": "La connexion a échoué.",
     "setupTitle": "Où puis-je obtenir mes informations d'identification ?",
-    "setupHelp": "Nouvelle installation : admin@sharpai.local, mot de passe password. Le tenant est default ; le champ peut rester vide. Modifiez le mot de passe dans Accès → Utilisateurs. Les comptes existants conservent leur mot de passe.",
+    "setupHelp": "Nouvelle installation : admin@sharpai, mot de passe password. Le tenant est default ; le champ peut rester vide. Modifiez le mot de passe dans Accès → Utilisateurs. Les comptes existants conservent leur mot de passe.",
     "setupConfig": "La connexion et l’authentification Bearer sont obligatoires. Configurez une clé de signature persistante pour conserver les sessions après redémarrage. Les comptes et empreintes des mots de passe sont stockés en base.",
     "initialCredentials": "Identifiants initiaux (avant modification) :"
   },

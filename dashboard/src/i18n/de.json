@@ -238,7 +238,7 @@
     "invalid": "Ungültige Anmeldeinformationen.",
     "failed": "Die Anmeldung ist fehlgeschlagen.",
     "setupTitle": "Woher bekomme ich meine Anmeldeinformationen?",
-    "setupHelp": "Neue Installation: admin@sharpai.local, Passwort password. Die Mandanten-ID ist default; das Feld darf leer bleiben. Passwort unter Zugriff → Benutzer ändern. Bestehende Konten behalten ihr Passwort.",
+    "setupHelp": "Neue Installation: admin@sharpai, Passwort password. Die Mandanten-ID ist default; das Feld darf leer bleiben. Passwort unter Zugriff → Benutzer ändern. Bestehende Konten behalten ihr Passwort.",
     "setupConfig": "Anmeldung und Bearer-Authentifizierung sind erforderlich. Ein beständiger Signaturschlüssel erhält Sitzungen nach Neustarts. Konten und Passwort-Hashes werden in der Datenbank gespeichert.",
     "initialCredentials": "Anfängliche Anmeldedaten (bis zur Änderung):"
   },

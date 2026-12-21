@@ -238,7 +238,7 @@
     "invalid": "Bukti kelayakan tidak sah.",
     "failed": "Log masuk gagal.",
     "setupTitle": "Di manakah saya boleh mendapatkan kelayakan saya?",
-    "setupHelp": "Pemasangan baharu: admin@sharpai.local dengan kata laluan password. ID penyewa default; medan boleh kosong. Tukar kata laluan di Akses → Pengguna. Akaun sedia ada mengekalkan kata laluan.",
+    "setupHelp": "Pemasangan baharu: admin@sharpai dengan kata laluan password. ID penyewa default; medan boleh kosong. Tukar kata laluan di Akses → Pengguna. Akaun sedia ada mengekalkan kata laluan.",
     "setupConfig": "Log masuk dan pengesahan Bearer diperlukan. Tetapkan kunci tandatangan kekal untuk mengekalkan sesi selepas mula semula. Akaun dan cincangan kata laluan disimpan dalam pangkalan data.",
     "initialCredentials": "Kelayakan log masuk awal (sehingga diubah):"
   },

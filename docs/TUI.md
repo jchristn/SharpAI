@@ -31,7 +31,7 @@ Ctrl+Y copies the selected result using the local clipboard; if unavailable, the
 text. Credential tokens use a masked modal with an explicit Copy action and Ctrl+R reveal.
 
 Use Commands > Sign in for an interactive session, or Use bearer token for an API credential. The
-current server requires authentication. Initial isolated installations seed `admin@sharpai.local`
+current server requires authentication. Initial isolated installations seed `admin@sharpai`
 with password `password` in tenant `default`; existing accounts retain their passwords. The server's
 bootstrap API credential has limited model/inference rights and cannot administer settings or accounts.
 Sessions can be invalidated by a server restart and must be validated again.

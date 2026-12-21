@@ -521,7 +521,7 @@ using SharpAI.Sdk;
 SharpAISdk sdk = new SharpAISdk("http://127.0.0.1:8000", token: "eyJ...");        // bearer token
 
 // Or interactive login -> stores the token on the client
-await sdk.Admin.LoginAsync("admin@sharpai.local", "password", "default");
+await sdk.Admin.LoginAsync("admin@sharpai", "password", "default");
 ```
 
 All requests then carry the appropriate auth headers automatically. The `Admin` group covers the v4

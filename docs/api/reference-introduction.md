@@ -57,7 +57,7 @@ curl -X POST "${SHARPAI_URL}/v1.0/token" \
 The response contains `token`, `sessionId`, `tenantId`, `userId`, and `expiresUtc`.
 Store the token privately as `SHARPAI_BEARER_TOKEN` for the examples below. The default tenant is
 used when `x-tenant-guid` is omitted. Fresh installations seed tenant `default`, email
-`admin@sharpai.local`, password `password`; existing accounts retain their passwords.
+`admin@sharpai`, password `password`; existing accounts retain their passwords.
 Use HTTPS when credentials travel beyond a trusted local connection.
 
 `GET /v1.0/token` reads the current user session; `DELETE /v1.0/token` revokes it. A credential bearer

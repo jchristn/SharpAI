@@ -5,7 +5,7 @@ import { Modal } from '../components/ui';
 import { ApiError } from '../api/ApiClient';
 import { useAuth } from './AuthProvider';
 
-const INITIAL_ACCOUNT = {email:'admin@sharpai.local', password:'password', tenant:'default'};
+const INITIAL_ACCOUNT = {email:'admin@sharpai', password:'password', tenant:'default'};
 
 export interface LoginModalProps {
   open: boolean;

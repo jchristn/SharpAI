@@ -41,7 +41,7 @@ describe('AuthProvider', () => {
   it('an old request cannot clear a newer sign-in session',async()=>{
     localStorage.setItem('sharpai.session',JSON.stringify({token:'old',userId:'user-old',tenantId:'default'}));
     const {result}=renderHook(()=>({auth:useAuth(),api:useApi()}),{wrapper});const old=result.current.api;
-    await act(async()=>{await result.current.auth.login('admin@sharpai.local','pw');});
+    await act(async()=>{await result.current.auth.login('admin@sharpai','pw');});
     globalThis.fetch=vi.fn().mockResolvedValue({ok:false,status:401,statusText:'Unauthorized',text:async()=>JSON.stringify({Message:'Expired'})}) as unknown as typeof fetch;
     await act(async()=>{await expect(old.libraryContext()).rejects.toThrow();});
     expect(result.current.auth.session?.token).toBe('tok123');
@@ -62,7 +62,7 @@ describe('AuthProvider', () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {
-      await result.current.login('admin@sharpai.local', 'pw', 'ten_1');
+      await result.current.login('admin@sharpai', 'pw', 'ten_1');
     });
     expect(result.current.isAuthenticated).toBe(true);
     expect(result.current.session?.token).toBe('tok123');

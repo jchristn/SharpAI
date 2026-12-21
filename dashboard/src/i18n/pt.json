@@ -238,7 +238,7 @@
     "invalid": "Credenciais inválidas.",
     "failed": "Falha no login.",
     "setupTitle": "Onde posso obter minhas credenciais?",
-    "setupHelp": "Nova instalação: admin@sharpai.local, senha password. O ID do tenant é default; o campo pode ficar vazio. Altere a senha em Acesso → Usuários. Contas existentes mantêm a senha.",
+    "setupHelp": "Nova instalação: admin@sharpai, senha password. O ID do tenant é default; o campo pode ficar vazio. Altere a senha em Acesso → Usuários. Contas existentes mantêm a senha.",
     "setupConfig": "O início de sessão e a autenticação Bearer são obrigatórios. Configure uma chave de assinatura persistente para manter sessões após reinícios. Contas e hashes de senhas ficam no banco de dados.",
     "initialCredentials": "Credenciais iniciais (até serem alteradas):"
   },

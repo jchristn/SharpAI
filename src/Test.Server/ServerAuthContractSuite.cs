@@ -112,7 +112,7 @@ namespace Test.Server
         {
             Dictionary<string, string> credentials = new Dictionary<string, string>
             {
-                { "x-email", Environment.GetEnvironmentVariable("SHARPAI_TEST_ADMIN_EMAIL") ?? "admin@sharpai.local" },
+                { "x-email", Environment.GetEnvironmentVariable("SHARPAI_TEST_ADMIN_EMAIL") ?? "admin@sharpai" },
                 { "x-password", Environment.GetEnvironmentVariable("SHARPAI_TEST_ADMIN_PASSWORD") ?? "password" },
                 { "x-tenant-guid", "default" }
             };

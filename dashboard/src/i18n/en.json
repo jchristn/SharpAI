@@ -238,7 +238,7 @@
     "invalid": "Invalid credentials.",
     "failed": "Sign-in failed.",
     "setupTitle": "Where do I get my credentials?",
-    "setupHelp": "For a new installation, sign in as admin@sharpai.local with password password. The default tenant ID is default; you may leave Tenant blank. Change the password under Access → Users after signing in. Existing accounts retain their saved password.",
+    "setupHelp": "For a new installation, sign in as admin@sharpai with password password. The default tenant ID is default; you may leave Tenant blank. Change the password under Access → Users after signing in. Existing accounts retain their saved password.",
     "setupConfig": "Sign-in and bearer authentication are required. Configure a persistent token signing key to keep sessions valid across restarts. Accounts and password hashes are stored in the database.",
     "initialCredentials": "Initial sign-in credentials (until changed):"
   },

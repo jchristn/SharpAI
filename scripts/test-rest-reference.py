@@ -74,7 +74,7 @@ def main():
                 log.flush()
                 (output/'startup.log').write_text((runtime/'server.log').read_text())
                 raise RuntimeError('Server readiness timed out; see startup.log')
-            session = call('POST','/v1.0/token',headers={'x-email':'admin@sharpai.local','x-password':'password'})
+            session = call('POST','/v1.0/token',headers={'x-email':'admin@sharpai','x-password':'password'})
             token = session['token']
             roundtrip_settings = call('GET','/api/settings')
             assert roundtrip_settings['Rest']['AccessControl']['Mode'] == 'DefaultPermit'

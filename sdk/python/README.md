@@ -45,7 +45,7 @@ Use an API bearer credential or sign in to obtain a bearer session:
 ```python
 # Interactive login -> stores a bearer session token on the client
 client = SharpAIClient()
-client.login("admin@sharpai.local", "password", tenant_guid="default")
+client.login("admin@sharpai", "password", tenant_guid="default")
 
 # Or supply credentials up front
 client = SharpAIClient(token="eyJ...")                       # bearer session token

@@ -1,6 +1,10 @@
 # Changelog
 
-### Unreleased platform compatibility
+### v4.0.1 default administrator
+
+- Seed new installations with `admin@sharpai` (password `password`) instead of `admin@sharpai.local`, and show it on the dashboard sign-in page in every language. Existing `admin@sharpai.local` accounts keep their email and password, and upgrading does not add a second administrator. The `v4.0.1` and `latest` Docker images were rebuilt with this change; pull them again if you already have `v4.0.1`.
+
+### v4.0.1 platform compatibility
 
 - Resolve native runtime directories with a shared resolver used by both the backend initializer and the .NET 8 loader. 32-bit (x86/ARM) processes now fail with a `PlatformNotSupportedException` listing supported runtimes instead of being misidentified as ARM64.
 - Detect musl-based Linux (Alpine) and load the packaged `linux-musl-x64` CPU binaries instead of the glibc builds.
@@ -24,7 +28,7 @@
 - Bundle CPU/Metal native support in the portable tool; support an explicit external CUDA library to keep the NuGet package within feed size limits.
 
 
-### Unreleased REST documentation and contract fixes
+### v4.0.1 REST documentation and contract fixes
 
 - Rewrite the README around local GGUF inference, familiar APIs, and infrastructure control, with authentication and multitenancy guidance.
 - Add an exhaustive REST reference and generated Postman collection for all 97 registered operations; consolidate the collection, mocks, and simulations under `postman/`.
@@ -32,7 +36,7 @@
 - Serve the bundled ICO favicon as binary content from the application directory, independent of the working directory.
 - Validate real remote model pulls, Ollama/OpenAI embeddings and streaming, HTTP metrics, tenant boundaries, credential owner ceilings, and settings round trips on .NET 8 and .NET 10.
 
-### Unreleased dashboard fixes
+### v4.0.1 dashboard fixes
 
 - Keep required sign-in visible until authentication succeeds; remove its close and Cancel controls and ignore Escape/backdrop dismissal.
 

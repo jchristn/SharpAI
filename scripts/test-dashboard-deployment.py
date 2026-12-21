@@ -42,7 +42,7 @@ for protected in ['/api/settings','/api/tags','/v1/models','/openapi.json','/met
     verify(request(protected, anonymous=True)['status'] == 401, protected + ' rejects anonymous access')
 if not bearer_token:
     login = request('/v1.0/token', b'', headers={
-        'x-email': os.environ.get('SHARPAI_EMAIL', 'admin@sharpai.local'),
+        'x-email': os.environ.get('SHARPAI_EMAIL', 'admin@sharpai'),
         'x-password': os.environ.get('SHARPAI_PASSWORD', 'password'),
         'x-tenant-guid': os.environ.get('SHARPAI_TENANT', 'default'),
     }, anonymous=True)

@@ -223,6 +223,25 @@ namespace Test.Shared
                         return Task.CompletedTask;
                     }),
 
+                new TestCaseDescriptor("Database", "Auth_DefaultAdministrator", "Default administrator lookup recognizes accounts from earlier releases",
+                    ct =>
+                    {
+                        Tenant tenant = new Tenant { Name = "tenant-" + Guid.NewGuid().ToString("N") };
+                        Db().Tenants.Create(tenant);
+                        TestAssert.True(DefaultAdministrator.Find(Db(), tenant.Guid) == null, "a new tenant should have no administrator");
+
+                        User legacy = new User { TenantGuid = tenant.Guid, Email = "admin@sharpai.local", PasswordSha256 = PasswordHasher.Hash("changed"), IsAdmin = true };
+                        Db().Users.Create(legacy);
+                        User found = DefaultAdministrator.Find(Db(), tenant.Guid);
+                        TestAssert.True(found != null && found.Guid == legacy.Guid, "an earlier administrator should be reused, not duplicated");
+                        TestAssert.True(PasswordHasher.Verify("changed", found.PasswordSha256), "the existing password should be kept");
+
+                        User current = new User { TenantGuid = tenant.Guid, Email = "admin@sharpai", PasswordSha256 = PasswordHasher.Hash("password"), IsAdmin = true };
+                        Db().Users.Create(current);
+                        TestAssert.Equal(current.Guid, DefaultAdministrator.Find(Db(), tenant.Guid).Guid);
+                        return Task.CompletedTask;
+                    }),
+
                 new TestCaseDescriptor("Database", "Auth_Credential", "Credential create + lookup by access key",
                     ct =>
                     {

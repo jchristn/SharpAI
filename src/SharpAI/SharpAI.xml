@@ -9390,6 +9390,31 @@
             Instantiate.
             </summary>
         </member>
+        <member name="T:SharpAI.Security.DefaultAdministrator">
+            <summary>
+            Identity of the administrator seeded on the first start of a new installation. Thread-safe; holds no state.
+            </summary>
+        </member>
+        <member name="F:SharpAI.Security.DefaultAdministrator.Email">
+            <summary>Email address seeded for new installations.</summary>
+        </member>
+        <member name="F:SharpAI.Security.DefaultAdministrator.LegacyEmail">
+            <summary>Email address seeded by earlier releases. Existing accounts keep it.</summary>
+        </member>
+        <member name="F:SharpAI.Security.DefaultAdministrator.InitialPassword">
+            <summary>Initial password seeded for new installations. Change it after the first sign-in.</summary>
+        </member>
+        <member name="M:SharpAI.Security.DefaultAdministrator.Find(SharpAI.Database.DatabaseDriverBase,System.String)">
+            <summary>
+            Find the seeded administrator, including one created by an earlier release. Recognizing the earlier
+            address prevents an upgrade from adding a second administrator with the well-known initial password.
+            </summary>
+            <param name="database">Initialized account database.</param>
+            <param name="tenantGuid">Tenant identifier.</param>
+            <returns>The administrator, or null when none has been seeded.</returns>
+            <exception cref="T:System.ArgumentNullException">The database or tenant identifier is null.</exception>
+            <exception cref="T:System.ArgumentException">The tenant identifier is empty.</exception>
+        </member>
         <member name="T:SharpAI.Security.EffectivePermission">
             <summary>
             A single expanded, scoped grant that applies to a principal: the atomic unit the authorization

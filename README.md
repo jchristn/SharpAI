@@ -178,10 +178,11 @@ Open the web dashboard and sign in. A fresh installation seeds these credentials
 | Field | Value |
 | --- | --- |
 | Tenant | `default` |
-| Email | `admin@sharpai.local` |
+| Email | `admin@sharpai` |
 | Password | `password` |
 
-Existing installations retain their configured accounts. Change the initial password before
+Existing installations retain their configured accounts, including `admin@sharpai.local` from earlier
+releases. Change the initial password before
 sharing the deployment.
 
 To run your first inference:

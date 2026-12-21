@@ -49,7 +49,7 @@
     },
     {
       "key": "loginEmail",
-      "value": "admin@sharpai.local",
+      "value": "admin@sharpai",
       "type": "string"
     },
     {

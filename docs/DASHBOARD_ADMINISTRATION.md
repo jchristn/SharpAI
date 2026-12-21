@@ -1,7 +1,7 @@
 # Dashboard administration
 
 Sign-in is required before any dashboard page or management data is loaded. Initial credentials are
-`admin@sharpai.local` / `password`, tenant `default`, until changed. See
+`admin@sharpai` / `password`, tenant `default`, until changed. See
 [API bearer credentials](DEPLOYMENT_GUIDE.md#api-bearer-credentials) for bootstrap token provisioning.
 
 The dashboard's **Access** navigation item opens a tabbed workspace for tenant-scoped security management. Its tenant selector

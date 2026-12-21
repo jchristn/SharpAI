@@ -236,25 +236,24 @@ namespace SharpAI.Server
                     SharpAI.Logging.JsonLog.Info(_Logging, _Header + "seeded default tenant " + tenant.Guid);
                 }
 
-                SharpAI.Security.User admin = _Database.Users.GetByEmail(tenant.Guid, "admin@sharpai.local");
+                SharpAI.Security.User admin = SharpAI.Security.DefaultAdministrator.Find(_Database, tenant.Guid);
                 if (admin == null)
                 {
-                    string initialPassword = "password";
                     admin = _Database.Users.Create(new SharpAI.Security.User
                     {
                         TenantGuid = tenant.Guid,
                         FirstName = "Administrator",
                         LastName = "Account",
-                        Email = "admin@sharpai.local",
-                        PasswordSha256 = SharpAI.Security.PasswordHasher.Hash(initialPassword),
+                        Email = SharpAI.Security.DefaultAdministrator.Email,
+                        PasswordSha256 = SharpAI.Security.PasswordHasher.Hash(SharpAI.Security.DefaultAdministrator.InitialPassword),
                         IsAdmin = true,
                         IsTenantAdmin = true,
                         IsProtected = true
                     });
 
                     SharpAI.Logging.JsonLog.Warn(_Logging,
-                        _Header + "seeded default administrator 'admin@sharpai.local' with initial password '" +
-                        initialPassword + "' - change it after first login (this is shown only once)");
+                        _Header + "seeded default administrator '" + SharpAI.Security.DefaultAdministrator.Email + "' with initial password '" +
+                        SharpAI.Security.DefaultAdministrator.InitialPassword + "' - change it after first login (this is shown only once)");
                 }
                 SharpAI.Server.Classes.Runtime.BootstrapCredential.Ensure(_Database, admin);
 

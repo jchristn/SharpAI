@@ -238,7 +238,7 @@
     "invalid": "Credenziali non valide.",
     "failed": "Accesso non riuscito.",
     "setupTitle": "Dove trovo le mie credenziali?",
-    "setupHelp": "Nuova installazione: admin@sharpai.local, password password. ID tenant default; il campo può restare vuoto. Cambia password in Accesso → Utenti. Gli account esistenti mantengono la password.",
+    "setupHelp": "Nuova installazione: admin@sharpai, password password. ID tenant default; il campo può restare vuoto. Cambia password in Accesso → Utenti. Gli account esistenti mantengono la password.",
     "setupConfig": "L’accesso e l’autenticazione Bearer sono obbligatori. Configura una chiave di firma persistente per mantenere le sessioni dopo i riavvii. Account e hash delle password sono nel database.",
     "initialCredentials": "Credenziali iniziali (fino alla modifica):"
   },

@@ -103,10 +103,10 @@ def main():
             request('GET','/v1/models',headers={'x-token':bootstrap_token},expected=401)
             request('GET','/v1/models',headers={'Authorization':'Bearer '+bootstrap_token+'invalid'},expected=401)
             request('GET', '/v1.0/auth/context', headers=admin, expected=401)
-            admin = login('default', 'admin@sharpai.local', 'password')['headers']
+            admin = login('default', 'admin@sharpai', 'password')['headers']
             context = request('GET', '/v1.0/auth/context')
             check(context['isAdmin'], 'Bearer session receives platform administration context')
-            login_session = login('default', 'admin@sharpai.local', 'password')
+            login_session = login('default', 'admin@sharpai', 'password')
             seeded = login_session['headers']
             seeded_context = request('GET', '/v1.0/auth/context', headers=seeded)
             check(seeded_context['isAdmin'], 'initial password signs in to the default tenant as platform administrator')

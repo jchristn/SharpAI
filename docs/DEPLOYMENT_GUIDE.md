@@ -605,8 +605,9 @@ are additional tunables; the defaults are safe for a single-GPU or CPU host.
 
 Authentication is mandatory. The dashboard shows only the sign-in screen until a session is validated.
 On the first start with an initialized metadata database, SharpAI creates the `default` tenant and
-`admin@sharpai.local` with the initial password `password`. The seeded tenant ID is `default`.
-Existing accounts keep their saved password; startup does not reset credentials. Change the initial password
+`admin@sharpai` with the initial password `password`. The seeded tenant ID is `default`.
+Existing accounts keep their saved password; startup does not reset credentials. Installations created by an earlier release keep their existing
+`admin@sharpai.local` account and its password; upgrading does not add a second administrator. Change the initial password
 under **Access → Users** after signing in. Passwords are stored as hashes and cannot be recovered.
 
 Leave the dashboard's Tenant field blank for the default tenant. Manage accounts in **Access → Users**,
