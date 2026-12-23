@@ -37,7 +37,7 @@ export function ModelsView(): JSX.Element {
 
   const [pullOpen, setPullOpen] = useState<boolean>(false);
   const [pullName, setPullName] = useState<string>('');
-  const [progress, setProgress] = useState<{status?: string; downloaded?: number; percent?: number; file?: string}>({});
+  const [progress, setProgress] = useState<{status?: string; downloaded?: number; total?: number; percent?: number; file?: string; fileIndex?: number; fileCount?: number}>({});
   const [pullError, setPullError] = useState<string | null>(null);
   const [pulling, setPulling] = useState<boolean>(false);
 
@@ -200,8 +200,9 @@ export function ModelsView(): JSX.Element {
         {(pulling || progress.status) && <section className="sa-pull-progress" aria-live="polite">
           <strong>{t(progress.status === 'success' ? 'pull.complete' : progress.status === 'pulling manifest' ? 'pull.preparing' : 'pull.downloading')}</strong>
           <progress aria-label={t('pull.progress')} max={1} value={progress.percent} />
-          <div className="sa-pull-stats"><span>{progress.percent !== undefined ? new Intl.NumberFormat(i18n.language,{style:'percent',maximumFractionDigits:1}).format(progress.percent) : t('pull.waiting')}</span><span>{formatBytes(progress.downloaded ?? 0,i18n.language)}</span></div>
+          <div className="sa-pull-stats"><span>{progress.percent !== undefined ? new Intl.NumberFormat(i18n.language,{style:'percent',maximumFractionDigits:1}).format(progress.percent) : t('pull.waiting')}</span><span>{progress.total ? t('pull.sizeOf',{downloaded:formatBytes(progress.downloaded ?? 0,i18n.language),total:formatBytes(progress.total,i18n.language)}) : formatBytes(progress.downloaded ?? 0,i18n.language)}</span></div>
           {progress.file && <small dir="ltr">{progress.file}</small>}
+          {(progress.fileCount ?? 1) > 1 && progress.status !== 'success' && <small>{t('pull.fileOf',{index:progress.fileIndex ?? 1,count:progress.fileCount})}</small>}
           <p>{t(progress.status === 'success' ? 'pull.ready' : 'pull.keepOpen')}</p>
         </section>}
         {pullError && <p role="alert" className="sa-error">{pullError}</p>}

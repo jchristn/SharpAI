@@ -190,22 +190,39 @@ export class ApiClient {
 
   /**
    * Execute an arbitrary request (for the API Explorer). Carries inherited auth, never throws on non-2xx —
-   * the caller renders the status and body itself.
+   * the caller renders the status, headers, timing, and body itself. Cross-origin servers expose only the
+   * headers named in Access-Control-Expose-Headers.
    */
-  async execute(
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<{ status: number; ok: boolean; body: unknown }> {
+  async execute(method: string, path: string, body?: unknown): Promise<ExecuteResult> {
     const headers: Record<string, string> = { ...this.localeHeader(), ...this.authHeaders() };
     let payload: string | undefined;
     if (body !== undefined && body !== null && body !== '') {
       headers['content-type'] = 'application/json';
       payload = typeof body === 'string' ? body : JSON.stringify(body);
     }
-    const response = await fetch(this.buildUrl(path), { method, headers, body: payload });
+    const url = this.buildUrl(path);
+    const started = performance.now();
+    const response = await fetch(url, { method, headers, body: payload });
+    const firstByteMs = performance.now() - started;
     const text = await response.text();
-    return { status: response.status, ok: response.ok, body: text.length > 0 ? safeJsonParse(text) : null };
+    const durationMs = performance.now() - started;
+    const responseHeaders: ExecuteHeader[] = [];
+    response.headers?.forEach((value, name) => { responseHeaders.push({ name, value }); });
+    responseHeaders.sort((a, b) => a.name.localeCompare(b.name));
+    return {
+      status: response.status,
+      statusText: response.statusText,
+      ok: response.ok,
+      body: text.length > 0 ? safeJsonParse(text) : null,
+      text,
+      headers: responseHeaders,
+      durationMs,
+      firstByteMs,
+      sizeBytes: new TextEncoder().encode(text).length,
+      receivedAt: new Date().toISOString(),
+      url,
+      method,
+    };
   }
 
   /** Fetch the Prometheus text exposition from /metrics (raw text, not JSON). */
@@ -399,4 +416,33 @@ function extractError(parsed: unknown): string | undefined {
     if (typeof record.Message === 'string') return record.Message;
   }
   return undefined;
+}
+
+/** One response header returned by {@link ApiClient.execute}. */
+export interface ExecuteHeader {
+  name: string;
+  value: string;
+}
+
+/** The full outcome of an API Explorer request. */
+export interface ExecuteResult {
+  status: number;
+  statusText: string;
+  ok: boolean;
+  /** Parsed JSON when the body is JSON, the raw text otherwise, or null when empty. */
+  body: unknown;
+  /** The raw response text. */
+  text: string;
+  /** Headers readable by the page, sorted by name. */
+  headers: ExecuteHeader[];
+  /** Milliseconds from sending the request until the body was fully read. */
+  durationMs: number;
+  /** Milliseconds from sending the request until response headers arrived. */
+  firstByteMs: number;
+  /** Size of the response body in UTF-8 bytes. */
+  sizeBytes: number;
+  /** ISO 8601 time at which the response finished. */
+  receivedAt: string;
+  url: string;
+  method: string;
 }

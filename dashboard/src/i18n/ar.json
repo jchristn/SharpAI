@@ -158,7 +158,29 @@
     "requestError": "غير قادر على الوصول إلى الخادم.",
     "invalidPath": "قم بتوفير مسار API نسبي وقم بتعبئة كافة معلمات المسار.",
     "invalidBody": "أدخل نص طلب JSON صالحًا.",
-    "pathParameter": "معلمة المسار: {{name}}"
+    "pathParameter": "معلمة المسار: {{name}}",
+    "responseTab": "الاستجابة",
+    "headersTab": "الترويسات",
+    "responseTabs": "طرق عرض الاستجابة",
+    "copyResponse": "نسخ الاستجابة",
+    "copyHeaders": "نسخ الترويسات",
+    "emptyBody": "لا يحتوي الرد على نص.",
+    "noHeaders": "تعذّر على المتصفح قراءة أي ترويسات للاستجابة. يجب على الخادم ذي الأصل المختلف إدراجها في Access-Control-Expose-Headers.",
+    "headerName": "الاسم",
+    "headerValue": "القيمة",
+    "meta": {
+      "time": "الوقت",
+      "timeHelp": "الوقت الإجمالي؛ وصلت الترويسات بعد {{firstByte}}",
+      "size": "الحجم",
+      "sizeHelp": "{{bytes}} بايت",
+      "type": "نوع المحتوى",
+      "items": "العناصر",
+      "lines": "الأسطر",
+      "headers": "الترويسات",
+      "received": "وقت الاستلام",
+      "requestId": "معرّف الطلب",
+      "none": "لا يوجد"
+    }
   },
   "observability": {
     "title": "إمكانية الملاحظة",
@@ -590,7 +612,9 @@
     "progress": "تقدم التحميل",
     "waiting": "في انتظار حجم التنزيل",
     "ready": "النموذج متوفر الآن في \"النماذج\" و\"ساحة اللعب\".",
-    "keepOpen": "يمكنك إغلاق مربع الحوار هذا. يستمر التنزيل على الخادم."
+    "keepOpen": "يمكنك إغلاق مربع الحوار هذا. يستمر التنزيل على الخادم.",
+    "sizeOf": "{{downloaded}} من {{total}}",
+    "fileOf": "الملف {{index}} من {{count}}"
   },
   "quick": {
     "models": "إدارة النماذج",

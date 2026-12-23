@@ -28,8 +28,24 @@ namespace SharpAI.Operations
         /// <param name="storage">Storage directory.</param><param name="name">Repository name.</param>
         /// <param name="priority">Optional quantization preferences.</param><param name="progress">Optional progress.</param>
         /// <param name="token">Cancellation token.</param><returns>Registered model.</returns>
-        public static async Task<ModelFile> PullAsync(HuggingFaceClient client, ModelFileService registry, string storage,
+        public static Task<ModelFile> PullAsync(HuggingFaceClient client, ModelFileService registry, string storage,
             string name, Dictionary<string, int> priority = null, Action<string, long, decimal> progress = null, CancellationToken token = default)
+        {
+            Action<ModelPullProgress> detailed = progress == null ? null : report => progress(report.Path, report.Downloaded, report.Fraction);
+            return PullAsync(client, registry, storage, name, priority, detailed, token);
+        }
+
+        /// <summary>Pull an immutable, complete, verified model set and register it only after publication, reporting
+        /// the total model size and the current file of split sets. Missing upstream hashes fail closed.
+        /// Cancellation preserves resumable staging files.</summary>
+        /// <param name="client">Repository client.</param><param name="registry">Registry facade.</param>
+        /// <param name="storage">Storage directory.</param><param name="name">Repository name.</param>
+        /// <param name="priority">Quantization preferences; null uses the default order.</param>
+        /// <param name="progress">Progress callback; null disables reporting. A first report with zero bytes
+        /// downloaded is sent before any data is transferred so callers can show the total size.</param>
+        /// <param name="token">Cancellation token.</param><returns>Registered model.</returns>
+        public static async Task<ModelFile> PullAsync(HuggingFaceClient client, ModelFileService registry, string storage,
+            string name, Dictionary<string, int> priority, Action<ModelPullProgress> progress, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(registry);
@@ -60,7 +76,10 @@ namespace SharpAI.Operations
                 if (files == null || files.Count == 0) throw new KeyNotFoundException("Repository contains no GGUF models.");
                 files = files.Where(f => !Path.GetFileName(f.Path).StartsWith("mmproj", StringComparison.OrdinalIgnoreCase)).ToList();
                 if (files.Count == 0) throw new InvalidDataException("Vision projectors are not supported.");
-                GgufFileInfo selected = source.FilePath != null ? files.FirstOrDefault(file => file.Path == source.FilePath) ?? throw new InvalidDataException("The requested GGUF file is absent from the resolved revision.") : (priority == null || priority.Count == 0 ? GgufSelector.SortByOllamaPreference(files) : GgufSelector.SortByPreference(files, priority)).First();
+                // Automatic selection never picks a speculative-decoding draft; an explicit file path is honored.
+                List<GgufFileInfo> candidates = files.Where(f => !GgufSelector.IsAuxiliaryFile(f.Path)).ToList();
+                if (source.FilePath == null && candidates.Count == 0) throw new InvalidDataException("Repository contains only draft or projector GGUF files; name a model file explicitly.");
+                GgufFileInfo selected = source.FilePath != null ? files.FirstOrDefault(file => file.Path == source.FilePath) ?? throw new InvalidDataException("The requested GGUF file is absent from the resolved revision.") : (priority == null || priority.Count == 0 ? GgufSelector.SortByOllamaPreference(candidates) : GgufSelector.SortByPreference(candidates, priority)).First();
                 List<GgufFileInfo> shards = GgufShards.Select(files, selected);
                 string stage = Path.Combine(storage, ".pull-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name.ToLowerInvariant() + "|" + metadata.Sha + "|" + selected.Path))));
                 Directory.CreateDirectory(stage);
@@ -73,13 +92,22 @@ namespace SharpAI.Operations
                 }
                 long completed = 0;
                 List<string> hashes = new List<string>();
-                foreach (GgufFileInfo file in shards)
+                for (int index = 0; index < shards.Count; index++)
                 {
-                    string local = Path.Combine(stage, Path.GetFileName(file.Path));
+                    GgufFileInfo file = shards[index];
+                    string fileName = Path.GetFileName(file.Path);
+                    string local = Path.Combine(stage, fileName);
+                    int fileIndex = index + 1;
+                    if (index == 0)
+                        progress?.Invoke(new ModelPullProgress { Path = local, FileName = fileName, FileIndex = 1, FileCount = shards.Count, Downloaded = 0, Total = total, Fraction = 0m });
                     string url = client.GetRevisionDownloadUrl(source.Repository, metadata.Sha, file.Path);
                     using HttpClient http = client.CreateDownloadClient();
                     string hash = await VerifiedDownload.DownloadAsync(http, url, local, file.Lfs, file.Size.Value,
-                        (p, bytes, fraction) => progress?.Invoke(p, completed + bytes, Math.Min(0.99m, (decimal)(completed + bytes) / total)), token).ConfigureAwait(false);
+                        (p, bytes, fraction) => progress?.Invoke(new ModelPullProgress
+                        {
+                            Path = p, FileName = fileName, FileIndex = fileIndex, FileCount = shards.Count,
+                            Downloaded = completed + bytes, Total = total, Fraction = Math.Min(0.99m, (decimal)(completed + bytes) / total)
+                        }), token).ConfigureAwait(false);
                     hashes.Add(hash);
                     completed += file.Size.Value;
                 }
@@ -118,7 +146,7 @@ namespace SharpAI.Operations
                 if (result.GUID != model.GUID) GgufShards.Delete(storage, model.GUID);
                 published = null;
                 File.Delete(journal);
-                progress?.Invoke(name, total, 1m);
+                progress?.Invoke(new ModelPullProgress { Path = name, FileIndex = shards.Count, FileCount = shards.Count, Downloaded = total, Total = total, Fraction = 1m });
                 return result;
             }
             finally

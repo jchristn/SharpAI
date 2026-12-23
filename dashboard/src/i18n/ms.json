@@ -158,7 +158,29 @@
     "requestError": "Tidak dapat mencapai pelayan.",
     "invalidPath": "Sediakan laluan API relatif dan isi semua parameter laluan.",
     "invalidBody": "Masukkan badan permintaan JSON yang sah.",
-    "pathParameter": "Parameter laluan: {{name}}"
+    "pathParameter": "Parameter laluan: {{name}}",
+    "responseTab": "Respons",
+    "headersTab": "Pengepala",
+    "responseTabs": "Paparan respons",
+    "copyResponse": "Salin respons",
+    "copyHeaders": "Salin pengepala",
+    "emptyBody": "Respons tidak mempunyai kandungan.",
+    "noHeaders": "Pelayar tidak dapat membaca sebarang pengepala respons. Pelayan dari asal berbeza mesti menyenaraikannya dalam Access-Control-Expose-Headers.",
+    "headerName": "Nama",
+    "headerValue": "Nilai",
+    "meta": {
+      "time": "Masa",
+      "timeHelp": "Jumlah masa; pengepala diterima selepas {{firstByte}}",
+      "size": "Saiz",
+      "sizeHelp": "{{bytes}} bait",
+      "type": "Jenis kandungan",
+      "items": "Item",
+      "lines": "Baris",
+      "headers": "Pengepala",
+      "received": "Diterima",
+      "requestId": "ID permintaan",
+      "none": "tiada"
+    }
   },
   "observability": {
     "title": "Kebolehlihatan",
@@ -590,7 +612,9 @@
     "progress": "Muat turun kemajuan",
     "waiting": "Menunggu saiz muat turun",
     "ready": "Model ini kini tersedia dalam Model dan Taman Permainan.",
-    "keepOpen": "Anda boleh menutup dialog ini. Muat turun diteruskan pada pelayan."
+    "keepOpen": "Anda boleh menutup dialog ini. Muat turun diteruskan pada pelayan.",
+    "sizeOf": "{{downloaded}} daripada {{total}}",
+    "fileOf": "Fail {{index}} daripada {{count}}"
   },
   "quick": {
     "models": "Urus model",

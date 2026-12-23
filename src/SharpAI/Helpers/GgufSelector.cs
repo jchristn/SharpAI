@@ -12,6 +12,25 @@
     public static class GgufSelector
     {
         /// <summary>
+        /// Determines whether a GGUF file is a companion to a model rather than a model to run on its own:
+        /// a vision projector (<c>mmproj-*</c>) or a speculative-decoding draft (<c>mtp-*</c>, <c>dflash-*</c>,
+        /// <c>draft-*</c>, or any file inside an <c>MTP</c> or <c>draft</c> folder).
+        /// </summary>
+        /// <param name="path">Repository-relative file path. Null or empty returns false.</param>
+        /// <returns>True when the file should not be chosen automatically.</returns>
+        public static bool IsAuxiliaryFile(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            string[] segments = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length == 0) return false;
+            string fileName = segments[segments.Length - 1];
+            string[] prefixes = new[] { "mmproj", "mtp-", "dflash-", "draft-" };
+            if (prefixes.Any(prefix => fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))) return true;
+            return segments.Take(segments.Length - 1).Any(folder =>
+                folder.Equals("mtp", StringComparison.OrdinalIgnoreCase) || folder.Equals("draft", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
         /// Sorts a list of GGUF files based on Ollama's quantization preference order.
         /// </summary>
         /// <param name="files">The list of GGUF files to sort.</param>

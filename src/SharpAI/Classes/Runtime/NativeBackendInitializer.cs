@@ -233,6 +233,7 @@ namespace SharpAI.Classes.Runtime
                         switch (level)
                         {
                             case LLamaLogLevel.Error:
+                                NativeErrorLog.Record(trimmed);
                                 SharpAI.Logging.JsonLog.Warn(logging, "[llama.cpp] " + trimmed);
                                 break;
                             case LLamaLogLevel.Warning:
@@ -252,10 +253,11 @@ namespace SharpAI.Classes.Runtime
                 }
                 else
                 {
-                    // Disable native logging by setting a no-op callback that discards all messages
+                    // Native logging is disabled: discard everything except errors, which are kept in memory
+                    // so a failed model load can report the native reason.
                     NativeLogConfig.LLamaLogCallback noOpCallback = (LLamaLogLevel level, string message) =>
                     {
-                        // Discard all log messages by doing nothing
+                        if (level == LLamaLogLevel.Error) NativeErrorLog.Record(message);
                     };
 
                     NativeLogConfig.llama_log_set(noOpCallback);

@@ -90,7 +90,7 @@
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "OPTIONS, HEAD, GET, PUT, POST, DELETE, PATCH",
         "Access-Control-Allow-Headers": "*",
-        "Access-Control-Expose-Headers": "",
+        "Access-Control-Expose-Headers": "*",
         "Accept": "*/*",
         "Accept-Language": "en-US, en",
         "Accept-Charset": "ISO-8859-1, utf-8",

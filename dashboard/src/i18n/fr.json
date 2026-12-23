@@ -158,7 +158,29 @@
     "requestError": "Impossible d'atteindre le serveur.",
     "invalidPath": "Fournissez un chemin API relatif et remplissez tous les paramètres de chemin.",
     "invalidBody": "Entrez un corps de requête JSON valide.",
-    "pathParameter": "Paramètre de chemin : {{name}}"
+    "pathParameter": "Paramètre de chemin : {{name}}",
+    "responseTab": "Réponse",
+    "headersTab": "En-têtes",
+    "responseTabs": "Vues de la réponse",
+    "copyResponse": "Copier la réponse",
+    "copyHeaders": "Copier les en-têtes",
+    "emptyBody": "La réponse n'a pas de corps.",
+    "noHeaders": "Le navigateur n'a pu lire aucun en-tête de réponse. Un serveur d'une autre origine doit les lister dans Access-Control-Expose-Headers.",
+    "headerName": "Nom",
+    "headerValue": "Valeur",
+    "meta": {
+      "time": "Durée",
+      "timeHelp": "Durée totale ; en-têtes reçus après {{firstByte}}",
+      "size": "Taille",
+      "sizeHelp": "{{bytes}} octets",
+      "type": "Type de contenu",
+      "items": "Éléments",
+      "lines": "Lignes",
+      "headers": "En-têtes",
+      "received": "Reçu",
+      "requestId": "ID de requête",
+      "none": "aucun"
+    }
   },
   "observability": {
     "title": "Observabilité",
@@ -590,7 +612,9 @@
     "progress": "Progression du téléchargement",
     "waiting": "En attente de la taille du téléchargement",
     "ready": "Le modèle est désormais disponible dans Modèles et Playground.",
-    "keepOpen": "Vous pouvez fermer cette boîte de dialogue. Le téléchargement continue sur le serveur."
+    "keepOpen": "Vous pouvez fermer cette boîte de dialogue. Le téléchargement continue sur le serveur.",
+    "sizeOf": "{{downloaded}} sur {{total}}",
+    "fileOf": "Fichier {{index}} sur {{count}}"
   },
   "quick": {
     "models": "Gérer les modèles",

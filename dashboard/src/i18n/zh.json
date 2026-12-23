@@ -158,7 +158,29 @@
     "requestError": "无法到达服务器。",
     "invalidPath": "提供相对API路径并填写所有路径参数。",
     "invalidBody": "输入有效的JSON请求主体。",
-    "pathParameter": "路径参数：{{name}}"
+    "pathParameter": "路径参数：{{name}}",
+    "responseTab": "响应",
+    "headersTab": "标头",
+    "responseTabs": "响应视图",
+    "copyResponse": "复制响应",
+    "copyHeaders": "复制标头",
+    "emptyBody": "响应没有正文。",
+    "noHeaders": "浏览器无法读取任何响应标头。跨源服务器必须在 Access-Control-Expose-Headers 中列出这些标头。",
+    "headerName": "名称",
+    "headerValue": "值",
+    "meta": {
+      "time": "耗时",
+      "timeHelp": "总耗时；标头在 {{firstByte}} 后到达",
+      "size": "大小",
+      "sizeHelp": "{{bytes}} 字节",
+      "type": "内容类型",
+      "items": "条目",
+      "lines": "行数",
+      "headers": "标头",
+      "received": "接收时间",
+      "requestId": "请求 ID",
+      "none": "无"
+    }
   },
   "observability": {
     "title": "可观测性",
@@ -590,7 +612,9 @@
     "progress": "下载进度",
     "waiting": "等待下载大小",
     "ready": "该模型现在可在模型和游乐场中使用。",
-    "keepOpen": "您可以关闭该对话框。下载在服务器上继续。"
+    "keepOpen": "您可以关闭该对话框。下载在服务器上继续。",
+    "sizeOf": "{{downloaded}} / {{total}}",
+    "fileOf": "第 {{index}} 个文件，共 {{count}} 个"
   },
   "quick": {
     "models": "管理模型",

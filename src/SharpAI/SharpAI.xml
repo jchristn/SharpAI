@@ -185,6 +185,60 @@
             Instantiate.
             </summary>
         </member>
+        <member name="T:SharpAI.Classes.Runtime.NativeErrorEntry">
+            <summary>
+            One native error message retained by <see cref="T:SharpAI.Classes.Runtime.NativeErrorLog"/>. Immutable and thread safe.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Classes.Runtime.NativeErrorEntry.Sequence">
+            <summary>
+            Order in which the message was recorded; starts at 1.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Classes.Runtime.NativeErrorEntry.Message">
+            <summary>
+            Trimmed message text. Never null.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeErrorEntry.#ctor(System.Int64,System.String)">
+            <summary>
+            Creates an entry.
+            </summary>
+            <param name="sequence">Order in which the message was recorded.</param>
+            <param name="message">Trimmed message text; null is stored as empty.</param>
+        </member>
+        <member name="T:SharpAI.Classes.Runtime.NativeErrorLog">
+            <summary>
+            Keeps the most recent error messages written by llama.cpp, whether or not native logging is enabled,
+            so a failed model load can report the native reason (for example, an unknown model architecture).
+            </summary>
+            <remarks>Thread safe. Holds at most <see cref="F:SharpAI.Classes.Runtime.NativeErrorLog.Capacity"/> messages; older messages are discarded.</remarks>
+        </member>
+        <member name="F:SharpAI.Classes.Runtime.NativeErrorLog.Capacity">
+            <summary>
+            Maximum number of messages retained. Fixed at 32.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Classes.Runtime.NativeErrorLog.Current">
+            <summary>
+            Sequence number of the most recently recorded message; 0 before any message. Use it as a marker
+            with <see cref="M:SharpAI.Classes.Runtime.NativeErrorLog.Since(System.Int64)"/> to read only the messages written after an operation started.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeErrorLog.Record(System.String)">
+            <summary>
+            Records one native error message. Null, empty or whitespace messages are ignored.
+            </summary>
+            <param name="message">Message text from llama.cpp; trailing whitespace is removed.</param>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeErrorLog.Since(System.Int64)">
+            <summary>
+            Returns the messages recorded after the given marker, oldest first. Messages from concurrent native
+            operations may be included. Never null.
+            </summary>
+            <param name="marker">A value previously read from <see cref="P:SharpAI.Classes.Runtime.NativeErrorLog.Current"/>.</param>
+            <returns>Messages newer than the marker.</returns>
+        </member>
         <member name="T:SharpAI.Classes.Runtime.NativeLibraryLoader">
             <summary>Configures LLamaSharp native loading consistently on .NET 8 and .NET 10.</summary>
         </member>
@@ -2259,6 +2313,15 @@
             GGUF selector.
             </summary>
         </member>
+        <member name="M:SharpAI.Helpers.GgufSelector.IsAuxiliaryFile(System.String)">
+            <summary>
+            Determines whether a GGUF file is a companion to a model rather than a model to run on its own:
+            a vision projector (<c>mmproj-*</c>) or a speculative-decoding draft (<c>mtp-*</c>, <c>dflash-*</c>,
+            <c>draft-*</c>, or any file inside an <c>MTP</c> or <c>draft</c> folder).
+            </summary>
+            <param name="path">Repository-relative file path. Null or empty returns false.</param>
+            <returns>True when the file should not be chosen automatically.</returns>
+        </member>
         <member name="M:SharpAI.Helpers.GgufSelector.SortByOllamaPreference(System.Collections.Generic.IEnumerable{SharpAI.Hosting.HuggingFace.GgufFileInfo})">
             <summary>
             Sorts a list of GGUF files based on Ollama's quantization preference order.
@@ -2740,6 +2803,7 @@
         <member name="P:SharpAI.Hosting.CardData.BaseModel">
             <summary>
             Gets or sets the base model that this model was derived from.
+            Model cards may list several base models; only the first is kept. Null when absent.
             </summary>
         </member>
         <member name="P:SharpAI.Hosting.CardData.ModelCreator">
@@ -2776,6 +2840,22 @@
             <summary>
             Gets or sets the task IDs for the model.
             </summary>
+        </member>
+        <member name="T:SharpAI.Hosting.CardDataStringConverter">
+            <summary>
+            Reads a Hugging Face model card value that may be written either as a single string
+            or as a list of strings, such as <c>base_model</c>. A list yields its first string entry.
+            Numbers and booleans yield their text; objects yield null.
+            </summary>
+            <remarks>Stateless and thread safe.</remarks>
+        </member>
+        <member name="T:SharpAI.Hosting.CardDataStringListConverter">
+            <summary>
+            Reads a Hugging Face model card value that may be written either as a list of strings
+            or as a single string, such as <c>tags</c> or <c>datasets</c>. A single string yields a one-item list.
+            Non-string list entries are skipped; objects yield null.
+            </summary>
+            <remarks>Stateless and thread safe.</remarks>
         </member>
         <member name="T:SharpAI.Hosting.GatedRequest">
             <summary>
@@ -3036,6 +3116,14 @@
             </summary>
             <param name="md">Model metadata.</param>
             <returns>True if the model can be used for completions.</returns>
+        </member>
+        <member name="M:SharpAI.Hosting.HuggingFaceClient.IsModelEntryFile(System.String)">
+            <summary>
+            Determines whether a file is a model's entry point: an unsplit GGUF, or the first file of a
+            split set ("-00001-of-00003.gguf"). Later parts of a split set return false.
+            </summary>
+            <param name="filePath">Repository-relative path. Null or empty returns false.</param>
+            <returns>True for a model entry file.</returns>
         </member>
         <member name="T:SharpAI.Hosting.HuggingFaceModelFile">
             <summary>
@@ -8165,6 +8253,52 @@
             <summary>Inspect a complete GGUF set using the runtime configuration currently in effect.</summary>
             <param name="path">Entry file.</param><returns>Inspection and allocation assumptions.</returns>
         </member>
+        <member name="T:SharpAI.Operations.ModelPullProgress">
+            <summary>
+            A progress report from <see cref="T:SharpAI.Operations.ModelPullService"/>, including the size of the complete model being pulled.
+            Instances are created per report and are not shared between threads.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.Path">
+            <summary>
+            Local path of the file being written, or the model name for the final report. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.FileName">
+            <summary>
+            Repository file name currently downloading, or null for the final report.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.FileIndex">
+            <summary>
+            One-based position of the current file within the model's files. Minimum 1; default 1.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.FileCount">
+            <summary>
+            Number of files making up the model; greater than 1 for split GGUF sets. Minimum 1; default 1.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.Downloaded">
+            <summary>
+            Bytes received so far across all files. Minimum 0.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.Total">
+            <summary>
+            Total bytes of the complete model across all files. Minimum 0.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.Fraction">
+            <summary>
+            Completed fraction from 0 to 1. Downloads report at most 0.99; 1 means the model is registered.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Operations.ModelPullProgress.#ctor">
+            <summary>
+            Initializes an empty progress report.
+            </summary>
+        </member>
         <member name="T:SharpAI.Operations.ModelPullService">
             <summary>Shared verified pull pipeline for the library and server. Serializes pulls per storage/name.</summary>
         </member>
@@ -8174,6 +8308,17 @@
             <param name="client">Repository client.</param><param name="registry">Registry facade.</param>
             <param name="storage">Storage directory.</param><param name="name">Repository name.</param>
             <param name="priority">Optional quantization preferences.</param><param name="progress">Optional progress.</param>
+            <param name="token">Cancellation token.</param><returns>Registered model.</returns>
+        </member>
+        <member name="M:SharpAI.Operations.ModelPullService.PullAsync(SharpAI.Hosting.HuggingFaceClient,SharpAI.Services.ModelFileService,System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.Int32},System.Action{SharpAI.Operations.ModelPullProgress},System.Threading.CancellationToken)">
+            <summary>Pull an immutable, complete, verified model set and register it only after publication, reporting
+            the total model size and the current file of split sets. Missing upstream hashes fail closed.
+            Cancellation preserves resumable staging files.</summary>
+            <param name="client">Repository client.</param><param name="registry">Registry facade.</param>
+            <param name="storage">Storage directory.</param><param name="name">Repository name.</param>
+            <param name="priority">Quantization preferences; null uses the default order.</param>
+            <param name="progress">Progress callback; null disables reporting. A first report with zero bytes
+            downloaded is sent before any data is transferred so callers can show the total size.</param>
             <param name="token">Cancellation token.</param><returns>Registered model.</returns>
         </member>
         <member name="T:SharpAI.Operations.ModelPullSource">

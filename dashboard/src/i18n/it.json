@@ -158,7 +158,29 @@
     "requestError": "Impossibile raggiungere il server.",
     "invalidPath": "Fornire un percorso API relativo e compilare tutti i parametri del percorso.",
     "invalidBody": "Immettere un corpo della richiesta JSON valido.",
-    "pathParameter": "Parametro del percorso: {{name}}"
+    "pathParameter": "Parametro del percorso: {{name}}",
+    "responseTab": "Risposta",
+    "headersTab": "Intestazioni",
+    "responseTabs": "Viste della risposta",
+    "copyResponse": "Copia risposta",
+    "copyHeaders": "Copia intestazioni",
+    "emptyBody": "La risposta non ha corpo.",
+    "noHeaders": "Il browser non ha potuto leggere alcuna intestazione di risposta. Un server di origine diversa deve elencarle in Access-Control-Expose-Headers.",
+    "headerName": "Nome",
+    "headerValue": "Valore",
+    "meta": {
+      "time": "Tempo",
+      "timeHelp": "Tempo totale; intestazioni ricevute dopo {{firstByte}}",
+      "size": "Dimensione",
+      "sizeHelp": "{{bytes}} byte",
+      "type": "Tipo di contenuto",
+      "items": "Elementi",
+      "lines": "Righe",
+      "headers": "Intestazioni",
+      "received": "Ricevuto",
+      "requestId": "ID richiesta",
+      "none": "nessuno"
+    }
   },
   "observability": {
     "title": "Osservabilità",
@@ -590,7 +612,9 @@
     "progress": "Scarica l'avanzamento",
     "waiting": "In attesa della dimensione del download",
     "ready": "Il modello è ora disponibile in Modelli e Parco giochi.",
-    "keepOpen": "È possibile chiudere questa finestra di dialogo. Il download continua sul server."
+    "keepOpen": "È possibile chiudere questa finestra di dialogo. Il download continua sul server.",
+    "sizeOf": "{{downloaded}} di {{total}}",
+    "fileOf": "File {{index}} di {{count}}"
   },
   "quick": {
     "models": "Gestire i modelli",

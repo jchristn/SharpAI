@@ -158,7 +158,29 @@
     "requestError": "No se puede llegar al servidor.",
     "invalidPath": "Proporcione una ruta API relativa y complete todos los parámetros de ruta.",
     "invalidBody": "Introduzca un cuerpo de solicitud JSON válido.",
-    "pathParameter": "Parámetro de ruta: {{name}}"
+    "pathParameter": "Parámetro de ruta: {{name}}",
+    "responseTab": "Respuesta",
+    "headersTab": "Encabezados",
+    "responseTabs": "Vistas de la respuesta",
+    "copyResponse": "Copiar respuesta",
+    "copyHeaders": "Copiar encabezados",
+    "emptyBody": "La respuesta no tiene cuerpo.",
+    "noHeaders": "El navegador no pudo leer ningún encabezado de respuesta. Un servidor de otro origen debe incluirlos en Access-Control-Expose-Headers.",
+    "headerName": "Nombre",
+    "headerValue": "Valor",
+    "meta": {
+      "time": "Tiempo",
+      "timeHelp": "Tiempo total; encabezados recibidos tras {{firstByte}}",
+      "size": "Tamaño",
+      "sizeHelp": "{{bytes}} bytes",
+      "type": "Tipo de contenido",
+      "items": "Elementos",
+      "lines": "Líneas",
+      "headers": "Encabezados",
+      "received": "Recibido",
+      "requestId": "ID de solicitud",
+      "none": "ninguno"
+    }
   },
   "observability": {
     "title": "Observabilidad",
@@ -590,7 +612,9 @@
     "progress": "Progreso de la descarga",
     "waiting": "Esperando el tamaño de descarga",
     "ready": "El modelo ahora está disponible en Models y Playground.",
-    "keepOpen": "Puede cerrar este cuadro de diálogo. La descarga continúa en el servidor."
+    "keepOpen": "Puede cerrar este cuadro de diálogo. La descarga continúa en el servidor.",
+    "sizeOf": "{{downloaded}} de {{total}}",
+    "fileOf": "Archivo {{index}} de {{count}}"
   },
   "quick": {
     "models": "Gestionar modelos",

@@ -158,7 +158,29 @@
     "requestError": "Unable to reach the server.",
     "invalidPath": "Provide a relative API path and fill all path parameters.",
     "invalidBody": "Enter a valid JSON request body.",
-    "pathParameter": "Path parameter: {{name}}"
+    "pathParameter": "Path parameter: {{name}}",
+    "responseTab": "Response",
+    "headersTab": "Headers",
+    "responseTabs": "Response views",
+    "copyResponse": "Copy response",
+    "copyHeaders": "Copy headers",
+    "emptyBody": "The response has no body.",
+    "noHeaders": "The browser could not read any response headers. A cross-origin server must list them in Access-Control-Expose-Headers.",
+    "headerName": "Name",
+    "headerValue": "Value",
+    "meta": {
+      "time": "Time",
+      "timeHelp": "Total time; headers arrived after {{firstByte}}",
+      "size": "Size",
+      "sizeHelp": "{{bytes}} bytes",
+      "type": "Content type",
+      "items": "Items",
+      "lines": "Lines",
+      "headers": "Headers",
+      "received": "Received",
+      "requestId": "Request ID",
+      "none": "none"
+    }
   },
   "observability": {
     "title": "Observability",
@@ -590,7 +612,9 @@
     "progress": "Download progress",
     "waiting": "Waiting for download size",
     "ready": "The model is now available in Models and Playground.",
-    "keepOpen": "You can close this dialog. The download continues on the server."
+    "keepOpen": "You can close this dialog. The download continues on the server.",
+    "sizeOf": "{{downloaded}} of {{total}}",
+    "fileOf": "File {{index}} of {{count}}"
   },
   "quick": {
     "models": "Manage models",

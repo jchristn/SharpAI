@@ -342,6 +342,7 @@ namespace SharpAI.Engines
 
             await Task.Run(() =>
             {
+                long nativeErrorMarker = SharpAI.Classes.Runtime.NativeErrorLog.Current;
                 try
                 {
                     int gpuLayers = GetOptimalGpuLayers();
@@ -391,7 +392,10 @@ namespace SharpAI.Engines
                 catch (Exception ex)
                 {
                     loadActivity?.SetStatus(ActivityStatusCode.Error);
-                    throw new Exception("failed to initialize LlamaSharp:" + Environment.NewLine + ex.ToString());
+                    List<string> nativeErrors = SharpAI.Classes.Runtime.NativeErrorLog.Since(nativeErrorMarker);
+                    string reason = nativeErrors.Count > 0 ? String.Join("; ", nativeErrors) : ex.Message;
+                    SharpAI.Logging.JsonLog.Warn(_Logging, _Header + "model load failed for " + Path.GetFileName(modelPath) + ": " + reason + Environment.NewLine + ex.ToString());
+                    throw new Exception("failed to initialize LlamaSharp: " + reason, ex);
                 }
             });
         }

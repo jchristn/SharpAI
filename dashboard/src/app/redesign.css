@@ -376,3 +376,23 @@ input:not([type='checkbox']),select,textarea {min-height:30px;padding:5px 8px;bo
 
 .sa-chat-command-notice {color:var(--sa-text-muted);padding:8px 0;}
 .sa-chat-command-notice pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0;}
+
+/* API Explorer response: metadata strip, tabs, and header table. */
+.sa-api-response { margin-top: 24px; }
+.sa-api-response__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 12px; border: 1px solid var(--sa-border); border-radius: var(--sa-radius-md); background: var(--sa-surface-2); }
+.sa-api-response__status { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sa-api-response__status-text { margin-inline-start: 6px; }
+.sa-api-response__facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+.sa-api-response__fact { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.sa-api-response__fact dt { color: var(--sa-text-muted); font-size: 12px; }
+.sa-api-response__fact dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sa-api-response__bar { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; border-bottom: 1px solid var(--sa-border); }
+.sa-api-response__tabs { flex: 1 1 auto; margin-bottom: 0; border-bottom: 0; }
+.sa-api-response__tabs .sa-access-tab { background: none; border-top: 0; border-inline: 0; cursor: pointer; }
+.sa-api-response__count { margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: var(--sa-surface-2); color: var(--sa-text-muted); font-size: 12px; }
+.sa-api-response__bar .sa-copy-button { margin-bottom: 4px; }
+.sa-api-response [role="tabpanel"] { margin-top: 12px; }
+.sa-api-response__headers { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sa-api-response__headers th, .sa-api-response__headers td { text-align: start; padding: 6px 8px; border-bottom: 1px solid var(--sa-border); vertical-align: top; overflow-wrap: anywhere; }
+.sa-api-response__headers thead th { color: var(--sa-text-muted); font-weight: 500; }
+.sa-api-response__headers tbody th { font-weight: 500; width: 30%; }

@@ -158,7 +158,29 @@
     "requestError": "サーバーにアクセスできません。",
     "invalidPath": "相対ＡＰＩパスを提供し、すべてのパスパラメータを埋める。",
     "invalidBody": "有効なＪＳＯＮリクエストボディを入力する。",
-    "pathParameter": "パスパラメータ：{{name}}"
+    "pathParameter": "パスパラメータ：{{name}}",
+    "responseTab": "レスポンス",
+    "headersTab": "ヘッダー",
+    "responseTabs": "レスポンス表示",
+    "copyResponse": "レスポンスをコピー",
+    "copyHeaders": "ヘッダーをコピー",
+    "emptyBody": "レスポンスに本文がありません。",
+    "noHeaders": "ブラウザーはレスポンスヘッダーを読み取れませんでした。別オリジンのサーバーは Access-Control-Expose-Headers にヘッダーを列挙する必要があります。",
+    "headerName": "名前",
+    "headerValue": "値",
+    "meta": {
+      "time": "時間",
+      "timeHelp": "合計時間。ヘッダーは {{firstByte}} 後に受信",
+      "size": "サイズ",
+      "sizeHelp": "{{bytes}} バイト",
+      "type": "コンテンツタイプ",
+      "items": "項目数",
+      "lines": "行数",
+      "headers": "ヘッダー",
+      "received": "受信日時",
+      "requestId": "リクエスト ID",
+      "none": "なし"
+    }
   },
   "observability": {
     "title": "可観測性",
@@ -590,7 +612,9 @@
     "progress": "ダウンロードの進行状況",
     "waiting": "ダウンロード待ちのサイズ",
     "ready": "このモデルは現在、モデルおよびプレイグラウンドで利用可能である。",
-    "keepOpen": "このダイアログは閉じて構いません。ダウンロードはサーバー上で続行されます。"
+    "keepOpen": "このダイアログは閉じて構いません。ダウンロードはサーバー上で続行されます。",
+    "sizeOf": "{{downloaded}} / {{total}}",
+    "fileOf": "ファイル {{index}} / {{count}}"
   },
   "quick": {
     "models": "モデルの管理",

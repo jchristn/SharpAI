@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmModal, CopyButton, JsonViewer, StatusBadge, toneForHttpStatus } from '../../components/ui';
+import { ConfirmModal, CopyButton, StatusBadge } from '../../components/ui';
+import type { ExecuteResult } from '../../api/ApiClient';
 import operations from '../../api/operations.json';
 import { useApi } from '../ApiProvider';
+import { ApiExplorerResponse } from './ApiExplorerResponse';
 
 /** A request workbench backed by the checked-in server operation catalog. */
 export function ApiExplorerView(): JSX.Element {
@@ -15,7 +17,7 @@ export function ApiExplorerView(): JSX.Element {
   const [parameters, setParameters] = useState<Record<string,string>>({});
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<{status:number;body:unknown} | null>(null);
+  const [result, setResult] = useState<ExecuteResult | null>(null);
   const [confirm, setConfirm] = useState(false);
   const resolvedPath = path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(parameters[key] ?? ''));
   const parameterNames = Array.from(path.matchAll(/\{([^}]+)\}/g), match => match[1]);
@@ -49,7 +51,7 @@ export function ApiExplorerView(): JSX.Element {
       {selected.method !== 'GET' && <label className="sa-filterbar__field" style={{ marginTop:16 }}><span>{t('apiExplorer.requestBody')}</span><textarea className="sa-json" rows={8} value={body} onChange={event => setBody(event.target.value)} disabled={running} /></label>}
       <div className="sa-request-actions"><button className="sa-btn sa-btn--primary" disabled={running}>{running ? t('apiExplorer.sending') : t('apiExplorer.send')}</button><code className="sa-json">{curl}</code><CopyButton value={curl} label={t('apiExplorer.copyCurl')} /></div>
       {error && <p role="alert" style={{color:'var(--sa-danger)'}}>{error}</p>}
-      {result && <section style={{marginTop:24}} aria-label={t('apiExplorer.response')}><StatusBadge tone={toneForHttpStatus(result.status)}>{result.status}</StatusBadge><JsonViewer value={result.body} /></section>}
+      {result && <ApiExplorerResponse result={result} />}
     </form>
     <ConfirmModal open={confirm} title={t('apiExplorer.confirmTitle')} message={t('apiExplorer.confirmMessage')} danger confirmLabel={t('apiExplorer.send')} onConfirm={() => {setConfirm(false);void run();}} onCancel={() => setConfirm(false)} />
   </div>;

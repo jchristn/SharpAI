@@ -125,8 +125,16 @@ test('API explorer selects and executes a request', async ({ page }) => {
   await page.goto('/api-explorer');
   await page.getByRole('combobox', {name:'API operation'}).selectOption({label:'GET /health'});
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText('200', { exact: true })).toBeVisible();
-  await expect(page.locator('pre').filter({ hasText: '4.0.1' })).toBeVisible();
+  const response = page.getByRole('region', { name: 'Response' });
+  await expect(response.getByText('200', { exact: true })).toBeVisible();
+  await expect(response.getByText('Content type')).toBeVisible();
+  await expect(response.getByText('Time')).toBeVisible();
+  await expect(response.getByRole('tab', { name: 'Response' })).toHaveAttribute('aria-selected', 'true');
+  await expect(response.locator('pre').filter({ hasText: '4.0.1' })).toBeVisible();
+  await expect(response.getByRole('button', { name: 'Copy response' })).toBeVisible();
+  await response.getByRole('tab', { name: /Headers/ }).click();
+  await expect(response.getByRole('cell', { name: 'application/json' })).toBeVisible();
+  await expect(response.getByRole('button', { name: 'Copy headers' })).toBeVisible();
 });
 
 test('model actions open confirmation and report server errors', async ({ page }) => {
@@ -139,6 +147,17 @@ test('model actions open confirmation and report server errors', async ({ page }
   await expect(page.getByRole('dialog', { name: 'Delete model' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText(/500:/).first()).toBeVisible();
+});
+
+test('model pull shows the total size and current file of a split model', async ({ page }) => {
+  const update = { status: 'downloading', file: 'Model-Q4_K_M-00001-of-00002.gguf', downloaded: 1073741824, total: 35218731008, percent: 0.0305, fileIndex: 1, fileCount: 2 };
+  await page.route('**/api/pull', route => route.fulfill({ contentType: 'application/x-ndjson', body: JSON.stringify(update) + '\n' }));
+  await page.goto('/models');
+  await page.getByRole('button', { name: 'Pull model' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Model name or full URL' }).fill('org/split-model');
+  await page.getByRole('dialog').getByRole('button', { name: 'Pull model' }).click();
+  await expect(page.getByRole('dialog').getByText('1 GB of 32.8 GB', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('File 1 of 2', { exact: true })).toBeVisible();
 });
 
 test('model pull shows progress', async ({ page }) => {

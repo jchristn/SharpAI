@@ -119,15 +119,20 @@ namespace SharpAI.Server.API.REST.Ollama
                 {
                     model = await SharpAI.Operations.ModelPullService.PullAsync(_HuggingFaceClient, _ModelFileService,
                         _Settings.Storage.ModelsDirectory, modelName, _Settings.QuantizationPriority,
-                        (path, downloaded, percent) =>
+                        (SharpAI.Operations.ModelPullProgress report) =>
                         {
                             long now = Environment.TickCount64;
-                            if (now - lastUpdate < 250 && percent < 1) return;
+                            if (now - lastUpdate < 250 && report.Fraction < 1 && report.Downloaded > 0) return;
                             lastUpdate = now;
                             updates.Writer.TryWrite(_Serializer.SerializeJson(new
                             {
-                                status = percent >= 1 ? "verifying" : "downloading",
-                                file = Path.GetFileName(path), downloaded, percent
+                                status = report.Fraction >= 1 ? "verifying" : "downloading",
+                                file = report.FileName ?? Path.GetFileName(report.Path),
+                                downloaded = report.Downloaded,
+                                total = report.Total,
+                                percent = report.Fraction,
+                                fileIndex = report.FileIndex,
+                                fileCount = report.FileCount
                             }, false));
                         }, token).ConfigureAwait(false);
                 }
@@ -136,7 +141,7 @@ namespace SharpAI.Server.API.REST.Ollama
                     updates.Writer.TryComplete();
                     await sending.ConfigureAwait(false);
                 }
-                await SharpAI.Server.Classes.Runtime.RequestDiagnostics.SendChunk(req, Encoding.UTF8.GetBytes(_Serializer.SerializeJson(new { status = "success", downloaded = model.ContentLength, percent = 1 }, false) + "\n"), true, token).ConfigureAwait(false);
+                await SharpAI.Server.Classes.Runtime.RequestDiagnostics.SendChunk(req, Encoding.UTF8.GetBytes(_Serializer.SerializeJson(new { status = "success", downloaded = model.ContentLength, total = model.ContentLength, percent = 1 }, false) + "\n"), true, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)

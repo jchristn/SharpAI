@@ -158,7 +158,29 @@
     "requestError": "Não é possível acessar o servidor.",
     "invalidPath": "Forneça um caminho de API relativo e preencha todos os parâmetros do caminho.",
     "invalidBody": "Insira um corpo de solicitação JSON válido.",
-    "pathParameter": "Parâmetro de caminho: {{name}}"
+    "pathParameter": "Parâmetro de caminho: {{name}}",
+    "responseTab": "Resposta",
+    "headersTab": "Cabeçalhos",
+    "responseTabs": "Visualizações da resposta",
+    "copyResponse": "Copiar resposta",
+    "copyHeaders": "Copiar cabeçalhos",
+    "emptyBody": "A resposta não tem corpo.",
+    "noHeaders": "O navegador não conseguiu ler nenhum cabeçalho de resposta. Um servidor de outra origem deve listá-los em Access-Control-Expose-Headers.",
+    "headerName": "Nome",
+    "headerValue": "Valor",
+    "meta": {
+      "time": "Tempo",
+      "timeHelp": "Tempo total; cabeçalhos recebidos após {{firstByte}}",
+      "size": "Tamanho",
+      "sizeHelp": "{{bytes}} bytes",
+      "type": "Tipo de conteúdo",
+      "items": "Itens",
+      "lines": "Linhas",
+      "headers": "Cabeçalhos",
+      "received": "Recebido",
+      "requestId": "ID da solicitação",
+      "none": "nenhum"
+    }
   },
   "observability": {
     "title": "Observabilidade",
@@ -590,7 +612,9 @@
     "progress": "Progresso do download",
     "waiting": "Aguardando tamanho de download",
     "ready": "O modelo agora está disponível em Modelos e Playground.",
-    "keepOpen": "Você pode fechar esta caixa de diálogo. O download continua no servidor."
+    "keepOpen": "Você pode fechar esta caixa de diálogo. O download continua no servidor.",
+    "sizeOf": "{{downloaded}} de {{total}}",
+    "fileOf": "Arquivo {{index}} de {{count}}"
   },
   "quick": {
     "models": "Gerenciar modelos",

@@ -158,7 +158,29 @@
     "requestError": "Der Server kann nicht erreicht werden.",
     "invalidPath": "Geben Sie einen relativen API-Pfad an und füllen Sie alle Pfadparameter aus.",
     "invalidBody": "Geben Sie einen gültigen JSON-Anfragetext ein.",
-    "pathParameter": "Pfadparameter: {{name}}"
+    "pathParameter": "Pfadparameter: {{name}}",
+    "responseTab": "Antwort",
+    "headersTab": "Header",
+    "responseTabs": "Antwortansichten",
+    "copyResponse": "Antwort kopieren",
+    "copyHeaders": "Header kopieren",
+    "emptyBody": "Die Antwort hat keinen Inhalt.",
+    "noHeaders": "Der Browser konnte keine Antwort-Header lesen. Ein Server mit anderem Ursprung muss sie in Access-Control-Expose-Headers angeben.",
+    "headerName": "Name",
+    "headerValue": "Wert",
+    "meta": {
+      "time": "Zeit",
+      "timeHelp": "Gesamtzeit; Header nach {{firstByte}} empfangen",
+      "size": "Größe",
+      "sizeHelp": "{{bytes}} Byte",
+      "type": "Inhaltstyp",
+      "items": "Einträge",
+      "lines": "Zeilen",
+      "headers": "Header",
+      "received": "Empfangen",
+      "requestId": "Anfrage-ID",
+      "none": "keiner"
+    }
   },
   "observability": {
     "title": "Beobachtbarkeit",
@@ -590,7 +612,9 @@
     "progress": "Download-Fortschritt",
     "waiting": "Warten auf Downloadgröße",
     "ready": "Das Modell ist jetzt in Models und Playground verfügbar.",
-    "keepOpen": "Sie können diesen Dialog schließen. Der Download wird auf dem Server fortgesetzt."
+    "keepOpen": "Sie können diesen Dialog schließen. Der Download wird auf dem Server fortgesetzt.",
+    "sizeOf": "{{downloaded}} von {{total}}",
+    "fileOf": "Datei {{index}} von {{count}}"
   },
   "quick": {
     "models": "Modelle verwalten",

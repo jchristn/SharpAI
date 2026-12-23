@@ -2,11 +2,13 @@ namespace SharpAI.Hosting
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.IO;
     using System.Linq;
     using System.Net.Http;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
     using RestWrapper;
@@ -33,6 +35,7 @@ namespace SharpAI.Hosting
 
         #region Private-Members
 
+        private static readonly Regex _SplitPattern = new Regex(@"-(\d{5})-of-\d{5}\.gguf$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private readonly string _Header = "[HuggingFace] ";
         private string _ApiKey;
         private readonly string _BaseUrl;
@@ -876,15 +879,25 @@ namespace SharpAI.Hosting
             if (string.IsNullOrEmpty(filePath))
                 return false;
 
-            string fileName = Path.GetFileName(filePath).ToLowerInvariant();
-
-            // Check if it's likely the main model file (not a shard)
-            bool isMain = !fileName.Contains("-of-") &&
-                          !fileName.Contains("shard") &&
-                          !fileName.Contains("part");
+            bool isMain = IsModelEntryFile(filePath);
 
             SharpAI.Logging.JsonLog.Debug(_Logging, _Header + $"file {filePath} is {(isMain ? "main model" : "shard/part")}");
             return isMain;
+        }
+
+        /// <summary>
+        /// Determines whether a file is a model's entry point: an unsplit GGUF, or the first file of a
+        /// split set ("-00001-of-00003.gguf"). Later parts of a split set return false.
+        /// </summary>
+        /// <param name="filePath">Repository-relative path. Null or empty returns false.</param>
+        /// <returns>True for a model entry file.</returns>
+        internal static bool IsModelEntryFile(string filePath)
+        {
+            if (string.IsNullOrEmpty(filePath)) return false;
+            string fileName = Path.GetFileName(filePath).ToLowerInvariant();
+            Match split = _SplitPattern.Match(fileName);
+            if (split.Success) return Int32.Parse(split.Groups[1].Value, CultureInfo.InvariantCulture) == 1;
+            return !fileName.Contains("-of-") && !fileName.Contains("shard") && !fileName.Contains("part");
         }
 
         private string FormatFileSize(long? bytes)
