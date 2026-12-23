@@ -272,8 +272,9 @@
         public List<string> Stop { get; set; }
 
         /// <summary>
-        /// When true, include model thinking/reasoning tokens (e.g. &lt;think&gt;...&lt;/think&gt;) in the response.
-        /// When false (default), thinking tokens are stripped from the output.
+        /// When true and the request sets no <c>think</c>, return the model's raw output, including reasoning
+        /// tags (e.g. &lt;think&gt;...&lt;/think&gt;), in the answer text. When false (default), reasoning is returned
+        /// separately in <c>thinking</c> and kept out of the answer text.
         /// </summary>
         [JsonPropertyName("display_thinking")]
         public bool? DisplayThinking { get; set; }

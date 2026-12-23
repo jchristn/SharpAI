@@ -218,7 +218,7 @@ namespace SharpAI.Http
                     if (!String.IsNullOrEmpty(gcr.System)) messages.Add(new ChatMessage { Role = "system", Content = gcr.System, Timestamp = DateTime.UtcNow });
                     messages.Add(new ChatMessage { Role = "user", Content = prompt, Media = media.Count > 0 ? media : null, Timestamp = DateTime.UtcNow });
                     ChatTemplateResult templated = _Models.FormatChat(engine, modelFile, messages);
-                    prompt = PrepareReasoningPrompt(templated.Prompt, reasoningMode, engine);
+                    prompt = ChatGeneration.PrepareReasoningPrompt(templated.Prompt, reasoningMode, engine.UsesThinkingTags);
                     if (stopSequences == null || stopSequences.Length == 0) stopSequences = templated.StopSequences;
                 }
 
@@ -369,7 +369,7 @@ namespace SharpAI.Http
 
             // Prefer the model's embedded GGUF chat template; fall back to the family template.
             ChatTemplateResult templateResult = _Models.FormatChat(engine, modelFile, messages);
-            string prompt = messages.Count > 0 ? PrepareReasoningPrompt(templateResult.Prompt, reasoningMode, engine) : String.Empty;
+            string prompt = messages.Count > 0 ? ChatGeneration.PrepareReasoningPrompt(templateResult.Prompt, reasoningMode, engine.UsesThinkingTags) : String.Empty;
             bool startInside = ReasoningSplitter.PromptOpensReasoning(prompt);
 
             // Use client-provided stop sequences, or those the resolver derived (empty for embedded
@@ -506,11 +506,6 @@ namespace SharpAI.Http
             return ReasoningModeEnum.Split;
         }
 
-        private static string PrepareReasoningPrompt(string prompt, ReasoningModeEnum mode, LlamaSharpEngine engine)
-        {
-            if (mode == ReasoningModeEnum.Suppress) return ReasoningSplitter.SuppressReasoning(prompt, engine.UsesThinkingTags);
-            return prompt;
-        }
 
         private static string DoneReason(InferenceStatistics statistics, int maxTokens, bool calledTools)
         {

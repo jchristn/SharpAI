@@ -140,7 +140,7 @@ namespace SharpAI.Server.Classes.Runtime
                 entry.Cancelled = stats.Cancelled;
                 entry.PhaseTimingsApproximate = stats.PhaseTimingsApproximate;
             }
-            string response = diagnostics?.ResponseBytes > 0 ? diagnostics.ResponseBody : ctx.Response.DataAsString;
+            string response = diagnostics?.ResponseBytes > 0 ? diagnostics.ResponseBody : IsTextual(ctx.Response.ContentType) ? ctx.Response.DataAsString : null;
             if (!String.IsNullOrEmpty(response))
             {
                 entry.ResponseBodyBytes = diagnostics?.ResponseBytes > 0 ? diagnostics.ResponseBytes : Encoding.UTF8.GetByteCount(response);
@@ -152,11 +152,26 @@ namespace SharpAI.Server.Classes.Runtime
             return entry;
         }
 
+        // Binary responses (for example /v1/files/{id}/content) are not decoded into history as text.
+        private static bool IsTextual(string contentType)
+        {
+            if (String.IsNullOrEmpty(contentType)) return true;
+            string type = contentType.ToLowerInvariant();
+            return type.StartsWith("text/") || type.Contains("json") || type.Contains("xml") || type.Contains("event-stream") || type.Contains("x-ndjson");
+        }
+
         private void CaptureRequestBody(HttpContextBase ctx, RequestHistoryEntry entry)
         {
             try
             {
                 if (ctx.Request.ChunkedTransfer) return;
+                if (SharpAI.Http.Multipart.MultipartFormParser.IsMultipart(ctx.Request.ContentType))
+                {
+                    // Uploads (files, audio) are binary and can be large; record their size only.
+                    entry.RequestBodyBytes = ctx.Request.ContentLength;
+                    entry.RequestBody = "[multipart/form-data body not captured]";
+                    return;
+                }
 
                 string body = ctx.Request.DataAsString;
                 if (String.IsNullOrEmpty(body)) return;

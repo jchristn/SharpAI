@@ -4979,8 +4979,9 @@
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaCompletionOptions.DisplayThinking">
             <summary>
-            When true, include model thinking/reasoning tokens (e.g. &lt;think&gt;...&lt;/think&gt;) in the response.
-            When false (default), thinking tokens are stripped from the output.
+            When true and the request sets no <c>think</c>, return the model's raw output, including reasoning
+            tags (e.g. &lt;think&gt;...&lt;/think&gt;), in the answer text. When false (default), reasoning is returned
+            separately in <c>thinking</c> and kept out of the answer text.
             </summary>
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaCompletionOptions.Numa">
@@ -7401,18 +7402,18 @@
         </member>
         <member name="T:SharpAI.Models.OpenAI.OpenAIContentMedia">
             <summary>
-            An image or audio part taken from an OpenAI chat message's content array.
+            An image, audio, or file part taken from an OpenAI chat message's content array.
             </summary>
         </member>
         <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Kind">
             <summary>
-            Part kind: <c>image</c> or <c>audio</c>. Never null.
+            Part kind: <c>image</c>, <c>audio</c>, or <c>file</c>. Never null.
             </summary>
             <exception cref="T:System.ArgumentException">Thrown for any other value.</exception>
         </member>
         <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Url">
             <summary>
-            Image URL as sent: a <c>data:</c> URL or a remote URL. Null for audio parts.
+            Image URL as sent: a <c>data:</c> URL or a remote URL. Null for audio parts and for images sent by file id.
             </summary>
         </member>
         <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Data">
@@ -7425,6 +7426,26 @@
             Audio format as sent (for example <c>wav</c> or <c>mp3</c>). Null when not given.
             </summary>
         </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.FileId">
+            <summary>
+            Uploaded file id (<c>file-...</c>) for an image or file part that references a stored file. Null otherwise.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.FileData">
+            <summary>
+            Inline file content for a file part: base64 or a <c>data:</c> URL. Null when the part references a file id.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Filename">
+            <summary>
+            File name sent with a file part. Null when not given.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.FileUrl">
+            <summary>
+            Remote file URL sent with a file part (<c>file_url</c>). Null when not given.
+            </summary>
+        </member>
         <member name="M:SharpAI.Models.OpenAI.OpenAIContentMedia.#ctor">
             <summary>
             Create an empty media part.
@@ -7433,8 +7454,9 @@
         <member name="T:SharpAI.Models.OpenAI.OpenAIContentParser">
             <summary>
             Parses OpenAI chat message <c>content</c>, which is a string, null, or an array of parts: <c>text</c>,
-            <c>image_url</c>, and <c>input_audio</c> (Chat Completions), plus <c>input_text</c> and <c>input_image</c>
-            (Responses style). Stateless and thread-safe.
+            <c>image_url</c>, <c>input_audio</c>, and <c>file</c> (Chat Completions), plus <c>input_text</c>, <c>input_image</c>,
+            <c>input_file</c>, and <c>output_text</c> (Responses style). File and file-id parts are returned as media for the
+            caller to resolve. Stateless and thread-safe.
             </summary>
         </member>
         <member name="M:SharpAI.Models.OpenAI.OpenAIContentParser.Parse(System.Object)">

@@ -546,7 +546,9 @@ All settings are in `sharpai.json` (auto-created on first run if missing).
     "EnableNativeLogging": false
   },
   "Storage": {
-    "ModelsDirectory": "./models/"
+    "ModelsDirectory": "./models/",
+    "FilesDirectory": "./files/",
+    "MaxUploadBytes": 104857600
   },
   "Rest": {
     "Port": 8000,
@@ -595,6 +597,7 @@ All settings are in `sharpai.json` (auto-created on first run if missing).
 - **`Telemetry`** — OpenTelemetry metrics/traces/logs over OTLP plus a Prometheus `/metrics` exposition.
   See [`docs/OBSERVABILITY.md`](OBSERVABILITY.md) for the metrics catalog and the bundled Grafana
   stack.
+- **`Storage`** — `ModelsDirectory` holds pulled models. `FilesDirectory` holds uploads to the OpenAI-compatible `/v1/files` API, one folder per tenant; the Compose files mount it as the `sharpai-files` volume. `MaxUploadBytes` caps one upload (default 104857600, 100 MiB); larger uploads get 413.
 - **`RequestHistory`** — captures every request for the history API and dashboard; `RetentionDays` controls
   the automatic prune.
 

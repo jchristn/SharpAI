@@ -71,6 +71,18 @@ namespace SharpAI.Server.API.REST.Routes
         }
 
         /// <summary>
+        /// The caller's tenant id, used to partition stored responses and uploaded files; <c>default</c> when the request
+        /// carries no tenant (for example when authentication is disabled).
+        /// </summary>
+        /// <param name="req">API request.</param>
+        /// <returns>Tenant scope. Never null.</returns>
+        public static string TenantScope(ApiRequest req)
+        {
+            SharpAI.Security.RequestContext context = req?.Http?.Metadata as SharpAI.Security.RequestContext;
+            return String.IsNullOrEmpty(context?.TenantGuid) ? "default" : context.TenantGuid;
+        }
+
+        /// <summary>
         /// Return a URL route parameter value by name, or null.
         /// </summary>
         /// <param name="req">API request.</param>

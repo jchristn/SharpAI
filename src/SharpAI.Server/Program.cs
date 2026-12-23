@@ -601,6 +601,9 @@ namespace SharpAI.Server
                 openApi.Tags.Add(new OpenApiTag { Name = "Ollama - Models", Description = "Ollama-compatible model management" });
                 openApi.Tags.Add(new OpenApiTag { Name = "Ollama - Inference", Description = "Ollama-compatible inference endpoints" });
                 openApi.Tags.Add(new OpenApiTag { Name = "OpenAI - Inference", Description = "OpenAI-compatible inference endpoints" });
+                openApi.Tags.Add(new OpenApiTag { Name = "OpenAI - Responses", Description = "OpenAI Responses API: create, stream, store, continue, count, and compact responses" });
+                openApi.Tags.Add(new OpenApiTag { Name = "OpenAI - Files", Description = "OpenAI Files API: per-tenant uploads usable as model input" });
+                openApi.Tags.Add(new OpenApiTag { Name = "OpenAI - Audio", Description = "OpenAI-compatible speech to text on audio-capable models" });
             });
 
             #endregion
@@ -697,6 +700,7 @@ namespace SharpAI.Server
             SharpAI.Server.API.REST.Routes.LibraryRoutes.Register(_RouteContext);
             SharpAI.Server.API.REST.Routes.OllamaInferenceRoutes.Register(_RouteContext, _OllamaApiHandler, _TokenSource.Token);
             SharpAI.Server.API.REST.Routes.OpenAIInferenceRoutes.Register(_RouteContext, _OpenAIApiHandler, _TokenSource.Token);
+            SharpAI.Server.API.REST.Routes.OpenAIResponsesRoutes.Register(_RouteContext, _OpenAIApiHandler, _TokenSource.Token);
 
             #endregion
 

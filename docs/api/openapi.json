@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SharpAI Server API",
-    "version": "4.0.1",
+    "version": "4.1.0",
     "description": "Local AI inference server with Ollama- and OpenAI-compatible REST endpoints. Provides model management, embeddings, completions, and chat completions against locally hosted GGUF models via LlamaSharp. The OpenAPI document at /openapi.json and the Swagger UI at /swagger require bearer authentication.",
     "contact": {
       "name": "SharpAI",
@@ -1540,7 +1540,7 @@
     "/v1/chat/completions": {
       "post": {
         "summary": "Generate chat completion (OpenAI-compatible)",
-        "description": "OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.",
+        "description": "OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:\"file\", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.",
         "tags": [
           "OpenAI - Inference"
         ],
@@ -1568,6 +1568,545 @@
           },
           "429": {
             "description": "Server busy or at capacity \u2014 retry later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/responses": {
+      "post": {
+        "summary": "Create a model response (OpenAI Responses API)",
+        "description": "OpenAI Responses API. input is a string or an array of items (message, function_call, function_call_output, reasoning, compaction); instructions, function tools (flat {type:\"function\", name, description, parameters, strict}), tool_choice, parallel_tool_calls, max_output_tokens, temperature, top_p, reasoning.effort (none disables thinking), text.format (text, json_object, json_schema), store (default true), previous_response_id, metadata, and seed are honored; other fields are accepted and ignored. Hosted tools and background=true return 400. stream=true sends typed server-sent events (event: response.created ... response.completed, each with an increasing sequence_number). input_image and input_file parts may reference files uploaded to /v1/files by file_id.",
+        "tags": [
+          "OpenAI - Responses"
+        ],
+        "requestBody": {
+          "description": "Responses request",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response object, or an event stream when stream is true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "429": {
+            "description": "Server busy or at capacity \u2014 retry later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/responses/input_tokens": {
+      "post": {
+        "summary": "Count input tokens (OpenAI Responses API)",
+        "description": "Renders a Responses request (instructions, input, previous_response_id history, and the tool instruction) with the model's chat template and returns {object:\"response.input_tokens\", input_tokens}. Loads the model. Images and audio count as their placeholder text.",
+        "tags": [
+          "OpenAI - Responses"
+        ],
+        "requestBody": {
+          "description": "Responses request",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Input token count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/responses/compact": {
+      "post": {
+        "summary": "Compact a conversation (OpenAI Responses API)",
+        "description": "Summarizes the conversation (input after any previous_response_id history) with the model and returns {id, object:\"response.compaction\", created_at, model, output:[{type:\"compaction\", id, encrypted_content}], usage}. Send output verbatim as the next request's input, followed by new messages.",
+        "tags": [
+          "OpenAI - Responses"
+        ],
+        "requestBody": {
+          "description": "Compaction request",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compaction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/responses/{id}": {
+      "get": {
+        "summary": "Retrieve a stored response (OpenAI Responses API)",
+        "description": "Returns a response created with store=true by the caller's tenant. Stored responses are kept in memory (at most 1000, for 24 hours, least recently used evicted first) and are lost on restart. Unknown ids return 404.",
+        "tags": [
+          "OpenAI - Responses"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete a stored response (OpenAI Responses API)",
+        "description": "Deletes a stored response and returns {id, object:\"response\", deleted:true}. Unknown ids return 404.",
+        "tags": [
+          "OpenAI - Responses"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/responses/{id}/input_items": {
+      "get": {
+        "summary": "List a stored response's input items (OpenAI Responses API)",
+        "description": "Returns {object:\"list\", data, first_id, last_id, has_more} over the input items of a stored response. Query: limit (1-100, default 20), order (asc or desc, default desc), after and before (item ids).",
+        "tags": [
+          "OpenAI - Responses"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Input item list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/responses/{id}/cancel": {
+      "post": {
+        "summary": "Cancel a background response (OpenAI Responses API)",
+        "description": "SharpAI has no background mode, so a stored response answers 400 invalid_request_error (\"Only background responses can be cancelled.\") and an unknown id answers 404.",
+        "tags": [
+          "OpenAI - Responses"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Not a background response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/files": {
+      "post": {
+        "summary": "Upload a file (OpenAI Files API)",
+        "description": "multipart/form-data with file (required) and purpose (required, any non-empty string such as vision or user_data). Returns {id:\"file-...\", object:\"file\", bytes, created_at, filename, purpose, status:\"processed\", expires_at:null}. Files are stored per tenant under Storage.FilesDirectory; uploads larger than Storage.MaxUploadBytes (default 100 MiB) return 413. Reference the id in chat (file parts) or Responses (input_image/input_file) content.",
+        "tags": [
+          "OpenAI - Files"
+        ],
+        "requestBody": {
+          "description": "file and purpose",
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Upload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "summary": "List files (OpenAI Files API)",
+        "description": "Lists the caller tenant's files as {object:\"list\", data, first_id, last_id, has_more}. Query: purpose, limit (1-10000, default 10000), order (asc or desc by created_at, default desc), after (file id).",
+        "tags": [
+          "OpenAI - Files"
+        ],
+        "responses": {
+          "200": {
+            "description": "File list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/files/{id}": {
+      "get": {
+        "summary": "Retrieve file metadata (OpenAI Files API)",
+        "description": "Returns the file object. Unknown ids, or ids of another tenant, return 404.",
+        "tags": [
+          "OpenAI - Files"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete a file (OpenAI Files API)",
+        "description": "Deletes the file and returns {id, object:\"file\", deleted:true}. Unknown ids return 404.",
+        "tags": [
+          "OpenAI - Files"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/files/{id}/content": {
+      "get": {
+        "summary": "Download file content (OpenAI Files API)",
+        "description": "Returns the stored bytes with the content type recorded at upload.",
+        "tags": [
+          "OpenAI - Files"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/audio/transcriptions": {
+      "post": {
+        "summary": "Transcribe speech (OpenAI-compatible)",
+        "description": "Transcribes speech with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional language, prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).",
+        "tags": [
+          "OpenAI - Audio"
+        ],
+        "requestBody": {
+          "description": "file, model, and options",
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transcript",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/audio/translations": {
+      "post": {
+        "summary": "Translate speech to English (OpenAI-compatible)",
+        "description": "Translates speech into English text with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).",
+        "tags": [
+          "OpenAI - Audio"
+        ],
+        "requestBody": {
+          "description": "file, model, and options",
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transcript",
             "content": {
               "application/json": {
                 "schema": {
@@ -4242,6 +4781,18 @@
     {
       "name": "OpenAI - Inference",
       "description": "OpenAI-compatible inference endpoints"
+    },
+    {
+      "name": "OpenAI - Responses",
+      "description": "OpenAI Responses API: create, stream, store, continue, count, and compact responses"
+    },
+    {
+      "name": "OpenAI - Files",
+      "description": "OpenAI Files API: per-tenant uploads usable as model input"
+    },
+    {
+      "name": "OpenAI - Audio",
+      "description": "OpenAI-compatible speech to text on audio-capable models"
     }
   ],
   "components": {

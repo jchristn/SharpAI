@@ -240,6 +240,14 @@ permissions, model lifecycle, and management endpoints do **not** apply to this 
 | POST | `/v1/completions` | OpenAI text generation |
 | POST | `/v1/chat/completions` | OpenAI chat; nonempty `messages` required |
 | POST | `/v1/embeddings` | OpenAI embeddings; string or nonempty string-array `input` |
+| POST | `/v1/responses` | OpenAI Responses; streaming events, function tools, `previous_response_id` (stored in memory) |
+| GET, DELETE | `/v1/responses/{id}` | Retrieve or delete a stored response |
+| GET | `/v1/responses/{id}/input_items` | Input items of a stored response (`limit`, `order`, `after`, `before`) |
+| POST | `/v1/responses/input_tokens` | Count the input tokens a Responses request would use |
+| POST | `/v1/responses/compact` | Summarize a conversation into items reusable as the next input |
+| POST | `/v1/responses/{id}/cancel` | Always 400; there is no background mode |
+| POST | `/v1/audio/transcriptions` | Multipart speech-to-text for audio-capable models (`json`, `text`, `verbose_json`, `srt`, `vtt`) |
+| POST | `/v1/audio/translations` | As transcriptions, translating the speech into English |
 
 Ollama generation defaults to streaming NDJSON; OpenAI defaults to a single JSON response.
 Set `stream` explicitly to choose behavior. OpenAI streams finish with `data: [DONE]`; optional
@@ -248,6 +256,12 @@ generation-only models reject embeddings. `/api/show` and `/api/tags` return Oll
 such as `["completion","tools","thinking"]` (from GGUF metadata and the chat template). `keep_alive`
 is validated (seconds or a duration such as `"5m"`) but the single model stays resident for the process
 lifetime, so `keep_alive: 0` with an empty prompt still answers `done_reason: "load"`.
+
+Reasoning models return their reasoning separately (`thinking` on Ollama, `reasoning_content` on OpenAI
+chat, `reasoning` items on Responses); `think: false` or `reasoning_effort: "none"` skips it. With an
+mmproj projector (`--mmproj`, or a sibling `mmproj*.gguf`), chat accepts images (Ollama `images`, OpenAI
+`image_url` data URLs) and audio (`input_audio`), and capabilities include `vision` / `audio`. The
+`/v1/files` API is server-only, so `file_id` inputs return 400 here.
 
 Invalid JSON/request/context is 400, unknown model or disabled/absent route is 404, incompatible
 model capability is 403, saturated generation capacity is 429, and unexpected inference failures

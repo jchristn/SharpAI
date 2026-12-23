@@ -81,7 +81,7 @@ namespace SharpAI.Http
         /// <returns>What can be sent now, before any tool calls.</returns>
         public ChatDelta Finish()
         {
-            if (_Finished) return new ChatDelta(String.Empty, String.Empty);
+            if (_Finished) return new ChatDelta(null, null) { IsFinal = true };
             ChatDelta last = Route(_Splitter != null ? _Splitter.Flush() : new ReasoningSegment());
             _Finished = true;
             string content = last.Content;
@@ -105,7 +105,7 @@ namespace SharpAI.Http
                 _Content.Append(content.Substring(last.Content.Length));
             }
 
-            return new ChatDelta(content, last.Reasoning);
+            return new ChatDelta(content, last.Reasoning) { IsFinal = true };
         }
 
         private ChatDelta Route(ReasoningSegment segment)

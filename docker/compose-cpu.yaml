@@ -25,6 +25,7 @@ services:
       - ./auth/:/app/auth/
       - ./logs/:/app/logs/
       - sharpai-models:/app/models/
+      - sharpai-files:/app/files/
     environment:
       DOTNET_GC_SERVER: "1"
       SHARPAI_FORCE_BACKEND: "cpu"
@@ -65,3 +66,4 @@ services:
 
 volumes:
   sharpai-models:
+  sharpai-files:

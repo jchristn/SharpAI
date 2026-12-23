@@ -1,7 +1,7 @@
 <!-- Generator fragment: relative links resolve from the root REST_API.md output. -->
 # SharpAI REST API
 
-Complete reference for the SharpAI v4.0.1 server's registered HTTP operations. The server hosts
+Complete reference for the SharpAI v4.1.0 server's registered HTTP operations. The server hosts
 GGUF inference and administration on one origin, normally `http://localhost:8000`.
 Ollama-compatible operations use `/api/`, OpenAI-compatible operations use `/v1/`, and
 SharpAI management operations generally use `/v1.0/` (with settings and diagnostics under `/api/`).
@@ -198,27 +198,39 @@ cannot reliably replace the response with a new HTTP status or error body.
 ## Compatibility limits
 
 This is the implemented SharpAI surface, not every endpoint or feature in upstream Ollama or OpenAI.
-There are no Responses API, image/audio generation, hosted assistants, fine-tuning, or file-upload routes.
-GGUF text/embedding capability is model-dependent. Tool definitions and tool-call messages are supported
-for chat; the caller executes tools and supplies their results. Tool-mode output may be buffered before
-structured calls are emitted. JSON output uses supported grammar constraints and model capability.
+There are no image/audio generation, hosted assistants, vector stores, batch, or fine-tuning routes, and
+the Responses API has no hosted tools (web search, file search, code interpreter) or background mode.
+Text, embedding, image, and audio support depend on the model: images and audio need an mmproj projector
+next to the model. Tool definitions and tool-call messages are supported for chat and Responses; the
+caller executes tools and supplies their results. Text streams as it is generated, and tool calls are sent
+once complete. JSON output uses grammar constraints and depends on the model.
 
-Some compatibility DTO fields are accepted without corresponding behavior:
+Behavior and limits of compatibility fields:
 
-- OpenAI generation uses one completion per input prompt; `n` does not request multiple candidates.
-  `best_of`, `echo`, `suffix`, log-probability controls, `logit_bias`, and the end-user `user` tag do not
-  implement the full upstream behavior. `parallel_tool_calls` does not create a tool execution service.
-- Embedding inputs accept text or text arrays, not token-ID arrays. Output is floating-point vectors
-  at the model's dimensions; do not rely on `encoding_format` or `dimensions` to transform them.
+- OpenAI `n` (up to 16), `best_of`, `echo`, `suffix` (fill-in-the-middle; requires the model's FIM tokens),
+  `logprobs` / `top_logprobs` (up to 20), `logit_bias`, `max_completion_tokens`, `tool_choice`, and
+  `parallel_tool_calls` are implemented. `best_of` cannot be combined with `stream`. With a `seed`, each
+  choice uses `seed + index`. The end-user `user` tag is accepted and not used.
+- Reasoning is returned separately: Ollama `message.thinking` / `thinking`, OpenAI `reasoning_content`, and
+  Responses `reasoning` items. Ollama `think: false`, OpenAI `reasoning_effort: "none"`, and Responses
+  `reasoning.effort: "none"` suppress it; other effort levels are accepted but do not change how much the
+  model reasons.
+- Embedding inputs accept text or text arrays, not token-ID arrays. `encoding_format: "base64"` returns
+  little-endian float32 vectors; `dimensions` truncates and L2-renormalizes them.
+- Ollama `/api/chat` and `/api/generate` stream unless `stream` is false. `/api/generate` applies the chat
+  template unless `raw` is true.
 - Ollama request-level `keep_alive` (seconds or a duration such as `"5m"`) sets a per-model idle-eviction
   override on the server: `0` unloads after the request, negative never evicts, positive evicts after that
   idle time. An empty prompt/messages request only loads the model (`done_reason: "load"`), or unloads it with
-  `keep_alive: 0` (`done_reason: "unload"`). Raw/template/context compatibility fields and hardware tuning
+  `keep_alive: 0` (`done_reason: "unload"`). Template/context compatibility fields and hardware tuning
   options do not replace the server's chat-template resolver or runtime configuration.
   Chat rendering uses model metadata and configured presets. Configure residency and hardware on the server.
 - The generation engine honors the implemented temperature, token budget, top-p, top-k, min-p,
-  repeat/presence/frequency penalty, repeat window, seed, and stop-sequence paths. Other compatibility
-  option fields in DTO tables are not a guarantee of an active sampler or per-request runtime override.
+  repeat/presence/frequency penalty, repeat window, seed, logit-bias, and stop-sequence paths. Other
+  compatibility option fields in DTO tables are not a guarantee of an active sampler or per-request runtime
+  override.
+- Stored Responses live in memory per tenant (at most 1000 for 24 hours) and are lost on restart. Uploaded
+  files persist under `Storage.FilesDirectory`. Audio transcription returns one segment for the whole clip.
 
 For model downloads, source validation, immutable revisions, shard handling and verification, see
 [model pull sources](docs/MODEL_PULL_SOURCES.md). For capacity, context and timing details, see

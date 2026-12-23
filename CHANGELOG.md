@@ -9,8 +9,26 @@ Ollama and OpenAI compatibility release. Every NuGet package (`SharpAI`, `SharpA
 - `capabilities` in `/api/show`, `/api/tags`, and the import response is now an Ollama string array (`completion`, `embedding`, `tools`, `insert`, `vision`, `audio`, `thinking`) instead of `{embeddings, completions}`. The dashboard, TUI, and SDKs read both shapes.
 - `/api/chat` and `/api/generate` stream unless the request sets `"stream": false`, as Ollama does. Before this, omitting `stream` returned a single response.
 - `/api/generate` applies the model's chat template to `system` and `prompt` unless `"raw": true`, as Ollama does. Before this, the prompt was sent to the model untemplated.
-- Reasoning models no longer put `<think>…</think>` text in the answer. Ollama responses carry it in `message.thinking` / `thinking`; OpenAI responses carry it in `reasoning_content`. Set `"think": false` (Ollama) or `"reasoning_effort": "none"` (OpenAI) to skip reasoning, or `display_thinking` with no `think` on Ollama to get the raw text.
+- Reasoning models no longer put `<think>…</think>` text in the answer. Ollama responses carry it in `message.thinking` / `thinking`; OpenAI responses carry it in `reasoning_content`. Set `"think": false` (Ollama) or `"reasoning_effort": "none"` (OpenAI) to skip reasoning, or `display_thinking` with no `think` on Ollama to get the raw text. Suppressing reasoning pre-fills an empty reasoning block for templates that use `<think>` tags (Qwen3, DeepSeek-R1), so the model answers directly instead of spending its budget on hidden reasoning.
 - Tool call ids are `call_` plus 24 random hex characters instead of `call_0`, `call_1`, …
+
+### New OpenAI APIs
+
+- **Responses API**, on the server and `sharpai serve`. `POST /v1/responses` supports streaming with OpenAI's event sequence, function tools, `function_call_output` round trips, `instructions`, `reasoning.effort`, `text.format`, `max_output_tokens`, image and audio input, and `previous_response_id`.
+  - Also added: `GET` / `DELETE /v1/responses/{id}`, `GET /v1/responses/{id}/input_items`, `POST /v1/responses/input_tokens`, and `POST /v1/responses/compact`.
+  - `POST /v1/responses/{id}/cancel` always returns 400, because there is no background mode.
+  - Stored responses are kept in memory per tenant: at most 1000 entries for 24 hours, and they are lost on restart.
+  - Hosted tools (web search, file search, and so on) and `background: true` return 400.
+- **Files API**, on the server only. `POST /v1/files` (multipart), `GET /v1/files`, `GET /v1/files/{id}`, `GET /v1/files/{id}/content`, and `DELETE /v1/files/{id}`, stored per tenant under the new `Storage.FilesDirectory` setting.
+  - Uploads are limited by `Storage.MaxUploadBytes` (default 100 MiB; larger uploads return 413).
+  - An uploaded file can be used as `file_id` in chat `file` parts and in Responses `input_image` / `input_file`: images and audio become media input, and UTF-8 text is inlined. On `sharpai serve`, `file_id` returns 400.
+  - The Compose files mount the files directory as a new `sharpai-files` volume.
+- **Audio**, on the server and `sharpai serve`. `POST /v1/audio/transcriptions` and `POST /v1/audio/translations` work with audio-capable models (an mmproj projector with audio support, such as Ultravox).
+  - Output formats: `json`, `text`, `verbose_json`, `srt`, and `vtt`, plus `stream`.
+  - The result has one segment covering the whole clip, and its duration is read from WAV, MP3, and FLAC headers. Accuracy depends on the model.
+- Permissions reuse the Inference resource: generating, counting, compacting, and cancelling need Execute; reading and listing need Read; uploading and deleting need Write.
+- Request history records multipart uploads by size only and doesn't capture binary response bodies.
+- The `sharpai serve` CORS preflight allows `DELETE`.
 
 ### Images and audio
 

@@ -20,7 +20,9 @@
   },
   "Storage": {
     "TempDirectory": "./temp/",
-    "ModelsDirectory": "./models/"
+    "ModelsDirectory": "./models/",
+    "FilesDirectory": "./files/",
+    "MaxUploadBytes": 104857600
   },
   "Database": {
     "Type": "Sqlite",

@@ -171,6 +171,22 @@
             <param name="handler">OpenAI API handler.</param>
             <param name="token">Server cancellation token.</param>
         </member>
+        <member name="T:SharpAI.Server.API.REST.Routes.OpenAIResponsesRoutes">
+            <summary>
+            Registrar for the OpenAI Responses (<c>/v1/responses*</c>), Files (<c>/v1/files*</c>), and audio
+            (<c>/v1/audio/*</c>) endpoints. Stored responses and files are partitioned by the caller's tenant. Inference runs
+            through <see cref="M:SharpAI.Server.API.REST.Routes.InferenceErrors.RunInference(WatsonWebserver.Core.ApiRequest,System.Func{System.Threading.Tasks.Task{System.Object}})"/> for error-envelope parity. RBAC reuses the Inference resource
+            type: Execute to generate, Read to retrieve or list, Write to upload or delete.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Server.API.REST.Routes.OpenAIResponsesRoutes.Register(SharpAI.Server.API.REST.Routes.RouteContext,SharpAI.Server.API.REST.OpenAI.OpenAIApiHandler,System.Threading.CancellationToken)">
+            <summary>
+            Register the routes.
+            </summary>
+            <param name="ctx">Route context (control-plane configured).</param>
+            <param name="handler">OpenAI API handler.</param>
+            <param name="token">Server cancellation token.</param>
+        </member>
         <member name="T:SharpAI.Server.API.REST.Routes.RequestHistoryRoutes">
             <summary>
             Registrar for the request-history endpoints under <c>/v1.0/api/request-history</c> (list, summary,
@@ -299,6 +315,14 @@
             </summary>
             <param name="directory">Directory to test. Null/empty returns false.</param>
             <returns>True when the directory exists and a probe file could be written and deleted.</returns>
+        </member>
+        <member name="M:SharpAI.Server.API.REST.Routes.RouteHelpers.TenantScope(WatsonWebserver.Core.ApiRequest)">
+            <summary>
+            The caller's tenant id, used to partition stored responses and uploaded files; <c>default</c> when the request
+            carries no tenant (for example when authentication is disabled).
+            </summary>
+            <param name="req">API request.</param>
+            <returns>Tenant scope. Never null.</returns>
         </member>
         <member name="M:SharpAI.Server.API.REST.Routes.RouteHelpers.RouteParam(WatsonWebserver.Core.ApiRequest,System.String)">
             <summary>
@@ -992,6 +1016,18 @@
             <summary>
             Models directory.
             </summary>
+        </member>
+        <member name="P:SharpAI.Server.Classes.Settings.StorageSettings.FilesDirectory">
+            <summary>
+            Directory for files uploaded through <c>/v1/files</c>; each tenant gets a subdirectory. Default <c>./files/</c>.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Server.Classes.Settings.StorageSettings.MaxUploadBytes">
+            <summary>
+            Largest file accepted by <c>/v1/files</c>, in bytes. Minimum 1; maximum 2147483647 (2 GiB);
+            default 104857600 (100 MiB). Audio uploads to <c>/v1/audio/*</c> are limited to 25 MiB independently.
+            </summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when outside 1 to 2147483647.</exception>
         </member>
         <member name="M:SharpAI.Server.Classes.Settings.StorageSettings.#ctor">
             <summary>
