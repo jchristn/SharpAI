@@ -56,12 +56,12 @@ curl http://localhost:8000/health
 - NVIDIA GPU with Compute Capability 6.0+ (Pascal or newer)
 - 8GB+ VRAM (16GB+ for larger models)
 - NVIDIA proprietary drivers
-- CUDA Toolkit 12.x (bare-metal only)
+- CUDA 12.9 runtime and cuBLAS (bare-metal only), and a driver that supports CUDA 12.9 (R575 or newer)
 - NVIDIA Container Toolkit (Docker only)
 
 *Apple Metal (macOS Apple Silicon):*
 - Apple M1, M2, M3, or M4 chip
-- macOS 13 (Ventura) or later
+- macOS 15 (Sequoia) or later for .NET 10 hosts (LLamaSharp 1.1.2 native libraries); macOS 14 or later for .NET 8 hosts (LLamaSharp 0.30.0)
 - Bare-metal installation only (Docker containers run Linux and cannot access Metal)
 
 **Note:** AMD (ROCm), Intel (SYCL), and Vulkan GPU backends are not supported. See the

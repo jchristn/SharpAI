@@ -67,14 +67,17 @@ RUN apt-get update && apt-get install -y \
 # Docker containers on Apple Silicon run Linux and cannot access the Metal framework.
 # Use bare-metal deployment on macOS for GPU acceleration.
 # Using Ubuntu 22.04 repository for stable CUDA 12 packages
+# LLamaSharp 1.1.2 builds its CUDA 12 backend with the CUDA 12.9 toolkit, so ship the matching
+# 12.9 runtime and cuBLAS. Only sm_86 ships as native code; other GPUs JIT-compile PTX on first
+# use, which needs a host driver that supports CUDA 12.9 (R575 or newer).
 RUN if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
         apt-get update && apt-get install -y --no-install-recommends \
         gnupg2 ca-certificates && \
         curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/3bf863cc.pub | gpg --dearmor -o /usr/share/keyrings/cuda-archive-keyring.gpg && \
         echo "deb [signed-by=/usr/share/keyrings/cuda-archive-keyring.gpg] https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/ /" > /etc/apt/sources.list.d/cuda.list && \
         apt-get update && apt-get install -y --no-install-recommends \
-        cuda-cudart-12-6 \
-        libcublas-12-6 && \
+        cuda-cudart-12-9 \
+        libcublas-12-9 && \
         rm -rf /var/lib/apt/lists/*; \
     fi
 

@@ -348,6 +348,7 @@ namespace SharpAI.Engines
         private string _ProjectorPath = null;
         private bool _SupportsVision = false;
         private bool _SupportsAudio = false;
+        private bool _DecodeControlMarkup = false;
         private string _MediaMarker = MediaInput.DefaultMarker;
         // The MTMD context (vision/audio encoder) keeps per-encode scratch state and is not thread-safe.
         // Every tokenize/encode against it is serialized here; token decoding afterwards runs unlocked
@@ -445,6 +446,7 @@ namespace SharpAI.Engines
                     _Executor = new InteractiveExecutor(_Context); // text generation
                     _StatelessExecutor = new StatelessExecutor(_Model, parameters); // text generation
                     _ChatSession = new ChatSession(_Executor);
+                    _DecodeControlMarkup = DetectControlMarkupTokens();
 
                     // Embeddings load lazily on first use (see EnsureEmbedderAsync). A generation-only
                     // model never allocates the second copy of the weights that a dedicated embedding
@@ -999,8 +1001,19 @@ namespace SharpAI.Engines
                 template.Add(role, message.GetContentWithMediaMarkers(_MediaMarker));
             }
 
-            ReadOnlySpan<byte> rendered = template.Apply();
-            return Encoding.UTF8.GetString(rendered);
+            string rendered = Encoding.UTF8.GetString(template.Apply());
+
+            // llama.cpp's built-in formatter renders templates such as Qwen4's as plain ChatML and drops the
+            // reasoning block that their generation prompt opens. Restore it so output parses as reasoning.
+            if (addGenerationPrompt
+                && _Model.Metadata.TryGetValue("tokenizer.chat_template", out string source)
+                && SharpAI.Helpers.ReasoningSplitter.TemplateGenerationOpensReasoning(source)
+                && !SharpAI.Helpers.ReasoningSplitter.PromptOpensReasoning(rendered))
+            {
+                rendered += "<think>\n";
+            }
+
+            return rendered;
         }
 
         #endregion
@@ -1008,6 +1021,20 @@ namespace SharpAI.Engines
         #endregion
 
         #region Private-Methods
+
+        // Some vocabularies (Qwen3.5 and Qwen4) mark the reasoning and tool-call tags as control tokens, which
+        // the token decoder drops by default. Their text is needed to split reasoning and to parse tool calls,
+        // so such models decode special tokens. End-of-generation tokens still stop before they are decoded.
+        private bool DetectControlMarkupTokens()
+        {
+            foreach (string tag in new[] { "<think>", "</think>", "<tool_call>", "</tool_call>" })
+            {
+                LLamaToken[] tokens = _Context.Tokenize(tag, false, true);
+                if (tokens.Length == 1 && tokens[0].IsControl(_Model.Vocab)) return true;
+            }
+
+            return false;
+        }
 
         private bool DetectSupportsEmbeddings()
         {
@@ -1273,6 +1300,10 @@ namespace SharpAI.Engines
             {
                 ValidateContext(prompt, maxTokens);
                 measured.PromptTokens = _Context.Tokenize(prompt ?? String.Empty, true, true).Length;
+                // llama.cpp aborts the whole process (GGML_ASSERT in llama_sampler_sample) when it is asked to
+                // sample after decoding no tokens, so reject a prompt that tokenizes to nothing.
+                if (measured.PromptTokens == 0)
+                    throw new ArgumentException("The prompt produced no tokens for model " + ModelDisplayName() + ".", nameof(prompt));
             }
             using Activity activity = SharpAITelemetry.StartInference(operation, TelemetryModelLabel());
             measured.CaptureTrace(activity);
@@ -1302,7 +1333,8 @@ namespace SharpAI.Engines
                     MaxTokens = EffectiveMaxTokens(maxTokens),
                     AntiPrompts = stopSequences?.ToList() ?? (operation == "chat" ? new List<string> { "user:", "User:", "human:", "Human:" } : new List<string>()),
                     SamplingPipeline = pipeline,
-                    OverflowStrategy = ContextOverflowStrategy.ThrowException
+                    OverflowStrategy = ContextOverflowStrategy.ThrowException,
+                    DecodeSpecialTokens = _DecodeControlMarkup
                 };
                 IAsyncEnumerable<string> inference = hasMedia
                     ? InferWithMediaAsync(mediaChunks, parameters, token)

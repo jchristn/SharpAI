@@ -3125,6 +3125,18 @@
             <param name="prompt">Rendered prompt.</param>
             <returns>True when the prompt ends with <c>&lt;think&gt;</c> (ignoring trailing whitespace).</returns>
         </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.TemplateGenerationOpensReasoning(System.String)">
+            <summary>
+            True when a Jinja chat template's generation prompt opens a reasoning block, as Qwen3.5, Qwen4 and
+            DeepSeek-R1 templates do by emitting <c>&lt;think&gt;</c> after the assistant header. llama.cpp's built-in
+            template formatter renders such templates as their base format without the opening tag, so callers
+            append it to keep the prompt faithful to the template. Only string literals after the last
+            <c>add_generation_prompt</c> reference are inspected; a literal that both opens and closes the block
+            (Qwen3's disabled-thinking prefill) does not count.
+            </summary>
+            <param name="chatTemplate">The GGUF <c>tokenizer.chat_template</c> text; null or empty returns false.</param>
+            <returns>True when the generation prompt opens a reasoning block.</returns>
+        </member>
         <member name="M:SharpAI.Helpers.ReasoningSplitter.SuppressReasoning(System.String,System.Boolean)">
             <summary>
             Prepare a rendered prompt so the model answers without reasoning. When the prompt already opens a
@@ -12096,7 +12108,8 @@
             <summary>
             Extracts tool/function calls from a model's raw text output. Handles the common formats emitted by
             tool-capable GGUF models: one or more <c>&lt;tool_call&gt;{...}&lt;/tool_call&gt;</c> blocks
-            (Qwen/Hermes style), a bare JSON object, or a JSON array of calls. Each call may use either
+            (Qwen/Hermes style, with a JSON body or the Qwen3-Coder/Qwen4 <c>&lt;function=name&gt;</c> XML body),
+            a bare JSON object, or a JSON array of calls. Each call may use either
             <c>{"name","arguments"}</c> or a nested <c>{"function":{"name",...}}</c> shape. Output that
             contains no recognizable tool call yields an empty list, so ordinary text responses are unaffected.
             </summary>

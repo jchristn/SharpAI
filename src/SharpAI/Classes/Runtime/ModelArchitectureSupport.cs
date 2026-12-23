@@ -92,9 +92,15 @@ namespace SharpAI.Classes.Runtime
         public static string UnsupportedMessage(string architecture, string modelName)
         {
             string subject = String.IsNullOrEmpty(modelName) ? "This model" : "Model '" + modelName + "'";
+#if NET10_0_OR_GREATER
+            const string remedy = "Use a model with a supported architecture, or upgrade SharpAI to a release with a newer LLamaSharp.";
+#else
+            // The .NET 8 build stays on an older LLamaSharp because newer releases require .NET 11 libraries.
+            const string remedy = "Use a model with a supported architecture, run SharpAI on .NET 10 (which uses a newer LLamaSharp), "
+                + "or upgrade SharpAI to a release with a newer LLamaSharp.";
+#endif
             return subject + " uses the '" + architecture + "' architecture, which this SharpAI build cannot run: its llama.cpp "
-                + "(LLamaSharp " + NativeBackendInfo.LlamaSharpVersion + ") does not include that architecture. "
-                + "Use a model with a supported architecture, or upgrade SharpAI to a release with a newer LLamaSharp.";
+                + "(LLamaSharp " + NativeBackendInfo.LlamaSharpVersion + ") does not include that architecture. " + remedy;
         }
 
         private static byte[] ReadLibrary()

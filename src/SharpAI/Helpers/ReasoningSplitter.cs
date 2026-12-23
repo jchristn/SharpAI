@@ -77,6 +77,49 @@ namespace SharpAI.Helpers
         }
 
         /// <summary>
+        /// True when a Jinja chat template's generation prompt opens a reasoning block, as Qwen3.5, Qwen4 and
+        /// DeepSeek-R1 templates do by emitting <c>&lt;think&gt;</c> after the assistant header. llama.cpp's built-in
+        /// template formatter renders such templates as their base format without the opening tag, so callers
+        /// append it to keep the prompt faithful to the template. Only string literals after the last
+        /// <c>add_generation_prompt</c> reference are inspected; a literal that both opens and closes the block
+        /// (Qwen3's disabled-thinking prefill) does not count.
+        /// </summary>
+        /// <param name="chatTemplate">The GGUF <c>tokenizer.chat_template</c> text; null or empty returns false.</param>
+        /// <returns>True when the generation prompt opens a reasoning block.</returns>
+        public static bool TemplateGenerationOpensReasoning(string chatTemplate)
+        {
+            if (String.IsNullOrEmpty(chatTemplate)) return false;
+            int start = chatTemplate.LastIndexOf("add_generation_prompt", StringComparison.Ordinal);
+            if (start < 0) return false;
+
+            int index = start;
+            while (index < chatTemplate.Length)
+            {
+                char quote = chatTemplate[index];
+                if (quote != '\'' && quote != '"')
+                {
+                    index++;
+                    continue;
+                }
+
+                int end = index + 1;
+                while (end < chatTemplate.Length && chatTemplate[end] != quote)
+                {
+                    if (chatTemplate[end] == '\\') end++;
+                    end++;
+                }
+                if (end >= chatTemplate.Length) return false;
+
+                string literal = chatTemplate.Substring(index + 1, end - index - 1);
+                if (literal.Contains("<think>", StringComparison.Ordinal) && !literal.Contains("</think>", StringComparison.Ordinal))
+                    return true;
+                index = end + 1;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Prepare a rendered prompt so the model answers without reasoning. When the prompt already opens a
         /// <c>&lt;think&gt;</c> block, the block is closed; otherwise, when the model's template uses
         /// <c>&lt;think&gt;</c> tags, an empty reasoning block is appended (as Qwen3's <c>enable_thinking=false</c>

@@ -48,9 +48,9 @@ have separate timed spans. Completion/load log records contain matching trace/sp
 the existing filelog-to-Loki pipeline. The provisioned **SharpAI ; Engine operations** Grafana dashboard
 covers every new metric and links logs to Tempo. See [stack verification](../docker/telemetry/README.md).
 
-LlamaSharp 0.30 creates and disposes an inference context for each `StatelessExecutor` call. No bounded
+LlamaSharp 1.1 creates and disposes an inference context for each `StatelessExecutor` call. No bounded
 cross-request prefix cache is claimed or implemented. See the pinned
-[executor source](https://github.com/SciSharp/LLamaSharp/blob/v0.30.0/LLama/LLamaStatelessExecutor.cs).
+[executor source](https://github.com/SciSharp/LLamaSharp/blob/v1.1.2/LLama/LLamaStatelessExecutor.cs).
 
 ## Preflight, context, and memory
 
@@ -231,6 +231,39 @@ been exercised locally; Metal logs confirmed native offload. Hosted CI remains u
 - In-process quantization/conversion, Anthropic Messages, vision projectors and parallel downloads remain deferred until demand.
 - Broader architectures, larger contexts/models, CUDA, SDK/database coverage and long-duration hardware soak
   runs need additional environments and fixtures; the new harnesses support continued validation.
+
+## LLamaSharp 1.1.2 update (2026-12-22)
+
+On net10.0, `LlamaSharpVersion` is now 1.1.2 for LLamaSharp and both native backends. Its llama.cpp
+adds newer architectures, including Qwen4 (`qwen4exp` and `qwen4`). net8.0 stays on 0.30.0 (see
+below). The package layout
+(`LLamaSharpRuntimes/<rid>/native[/<variant>]`) is unchanged, so backend selection, preloading,
+and the architecture scan work without changes.
+
+- The 1.1.2 native binaries need macOS 15 or later (`minos 15.0`; 0.30 needed macOS 14). The macOS
+  install names moved from `*.0.dylib` to `*.1.dylib`. SharpAI preloads by path, so this doesn't
+  affect it.
+- The CUDA 12 backend is built with CUDA 12.9 and ships native code only for `sm_86`. Other GPUs
+  JIT-compile PTX on first use. This needs a CUDA 12.9 driver (R575 or later). Keep a persistent,
+  large `CUDA_CACHE_PATH` so that work isn't repeated on every start. The Docker image installs
+  the 12.9 runtime and cuBLAS.
+- LLamaSharp 1.x depends on the .NET 11 servicing packages (`System.Text.Json` 11.0.1, which
+  SharpAI now pins on net10.0, plus `Microsoft.Bcl.*` and `Microsoft.Extensions.*` 11.x). On
+  .NET 8 those packages resolve to their netstandard2.0 builds, and these break code compiled
+  against the in-box .NET 8 libraries. The test host fails with `MissingMethodException`
+  (`JsonObjectInfoValues.set_ObjectCreator`), and the server fails in the
+  `SyslogLogging.TelemetryInstruments` type initializer. net8.0 therefore keeps LLamaSharp 0.30.0
+  and `System.Text.Json` 10.0.16, so .NET 8 hosts can't run Qwen4. Their unsupported-architecture
+  error now suggests running on .NET 10.
+- Vocabularies that mark `<think>`/`</think>`/`<tool_call>` as control tokens (Qwen3.5 and Qwen4)
+  now decode special tokens, so reasoning and tool calls stay visible. Templates whose generation
+  prompt opens `<think>` get that tag appended after llama.cpp renders them. Tool calls that use
+  the `<function=...><parameter=...>` XML body are parsed.
+- A prompt that tokenizes to zero tokens is rejected with a 400 error. Before, llama.cpp aborted
+  the process.
+- Known regression: in this llama.cpp build, Whisper-style audio shorter than 30 seconds becomes
+  a single chunk, and `ultravox-v0_5-llama-3_2-1b` returns garbage for single-chunk input.
+  Voxtral-Mini-3B transcribes the same clip correctly.
 
 ## NuGet compatibility update (2026-10-21)
 

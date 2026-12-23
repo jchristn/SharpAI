@@ -200,7 +200,7 @@ equivalents in the process environment.
 
 CPU native libraries and macOS Metal support ship with the portable tool. CUDA binaries are
 excluded from the NuGet package to keep it within feed size limits. For CUDA, obtain the matching
-LLamaSharp 0.30.0 CUDA12 native library and its companion dependencies, then supply
+LLamaSharp CUDA12 native library (1.1.2 when the tool runs on .NET 10, 0.30.0 on .NET 8) and its companion dependencies, then supply
 `--backend cuda --native-library /absolute/path/to/libllama.so` (Windows: `llama.dll`).
 Keep companion native libraries beside it and satisfy the platform's CUDA runtime requirements.
 Explicit unavailable backends fail startup. Auto selection can fall back to CPU. Native support

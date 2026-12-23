@@ -3,7 +3,8 @@
 	<PropertyGroup>
 		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 		<Version>4.1.1</Version>
-		<LlamaSharpVersion>0.30.0</LlamaSharpVersion>
+		<LlamaSharpVersion>1.1.2</LlamaSharpVersion>
+		<SystemTextJsonVersion>11.0.1</SystemTextJsonVersion>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Title>SharpAI</Title>
 		<Authors>Joel Christner</Authors>
@@ -25,6 +26,17 @@
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
 		<ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+	</PropertyGroup>
+
+	<!--
+		LLamaSharp 1.x depends on the .NET 11 servicing packages (System.Text.Json, Microsoft.Bcl.*,
+		Microsoft.Extensions.*), whose netstandard2.0 assets break .NET 8 at run time: assemblies compiled
+		against the in-box .NET 8 libraries fail with MissingMethodException and type initializer errors.
+		net8.0 therefore stays on LLamaSharp 0.30.0; net10.0 uses 1.1.2 (Qwen4 and other newer architectures).
+	-->
+	<PropertyGroup Condition="'$(TargetFramework)' == 'net8.0'">
+		<LlamaSharpVersion>0.30.0</LlamaSharpVersion>
+		<SystemTextJsonVersion>10.0.16</SystemTextJsonVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -61,6 +73,6 @@
 		<PackageReference Include="SyslogLogging" Version="2.4.1" />
 		<!-- Override the vulnerable PKCS dependency brought in by Microsoft.Data.SqlClient. -->
 		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
-		<PackageReference Include="System.Text.Json" Version="10.0.16" />
+		<PackageReference Include="System.Text.Json" Version="$(SystemTextJsonVersion)" />
 	</ItemGroup>
 </Project>

@@ -2,12 +2,15 @@ namespace SharpAI.Tools
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
+    using System.Text;
     using System.Text.Json;
 
     /// <summary>
     /// Extracts tool/function calls from a model's raw text output. Handles the common formats emitted by
     /// tool-capable GGUF models: one or more <c>&lt;tool_call&gt;{...}&lt;/tool_call&gt;</c> blocks
-    /// (Qwen/Hermes style), a bare JSON object, or a JSON array of calls. Each call may use either
+    /// (Qwen/Hermes style, with a JSON body or the Qwen3-Coder/Qwen4 <c>&lt;function=name&gt;</c> XML body),
+    /// a bare JSON object, or a JSON array of calls. Each call may use either
     /// <c>{"name","arguments"}</c> or a nested <c>{"function":{"name",...}}</c> shape. Output that
     /// contains no recognizable tool call yields an empty list, so ordinary text responses are unaffected.
     /// </summary>
@@ -37,6 +40,14 @@ namespace SharpAI.Tools
                     if (tagIndex < 0) break;
 
                     int jsonStart = tagIndex + "<tool_call>".Length;
+                    ParsedToolCall xmlCall = TryParseXmlFunction(modelOutput, jsonStart, out int xmlEnd);
+                    if (xmlCall != null)
+                    {
+                        results.Add(xmlCall);
+                        searchFrom = xmlEnd;
+                        continue;
+                    }
+
                     string extracted = ExtractBalancedJson(modelOutput, jsonStart, out int consumedTo);
                     if (extracted != null)
                     {
@@ -122,6 +133,93 @@ namespace SharpAI.Tools
         #endregion
 
         #region Private-Methods
+
+        // Qwen3-Coder, Qwen3.5 and Qwen4 templates teach an XML body inside the tool-call tags:
+        // <function=name>\n<parameter=key>\nvalue\n</parameter>\n</function>. Parameter values that are valid
+        // JSON (numbers, booleans, objects, arrays, null) keep their type; anything else becomes a string.
+        private static ParsedToolCall TryParseXmlFunction(string text, int startIndex, out int endIndex)
+        {
+            endIndex = startIndex;
+            int i = startIndex;
+            while (i < text.Length && Char.IsWhiteSpace(text[i])) i++;
+            const string functionTag = "<function=";
+            if (String.CompareOrdinal(text, i, functionTag, 0, functionTag.Length) != 0) return null;
+
+            int nameStart = i + functionTag.Length;
+            int nameEnd = text.IndexOf('>', nameStart);
+            if (nameEnd < 0) return null;
+            string name = text.Substring(nameStart, nameEnd - nameStart).Trim();
+            if (name.Length == 0) return null;
+
+            int bodyEnd = text.IndexOf("</function>", nameEnd, StringComparison.Ordinal);
+            int nextCall = text.IndexOf("<tool_call>", nameEnd, StringComparison.Ordinal);
+            if (bodyEnd < 0 || (nextCall >= 0 && nextCall < bodyEnd)) bodyEnd = nextCall >= 0 ? nextCall : text.Length;
+            string body = text.Substring(nameEnd + 1, bodyEnd - nameEnd - 1);
+            endIndex = Math.Min(text.Length, bodyEnd + (String.CompareOrdinal(text, bodyEnd, "</function>", 0, 11) == 0 ? 11 : 0));
+
+            using (MemoryStream stream = new MemoryStream())
+            {
+                using (Utf8JsonWriter writer = new Utf8JsonWriter(stream))
+                {
+                    writer.WriteStartObject();
+                    const string parameterTag = "<parameter=";
+                    int cursor = 0;
+                    while (true)
+                    {
+                        int open = body.IndexOf(parameterTag, cursor, StringComparison.Ordinal);
+                        if (open < 0) break;
+                        int keyEnd = body.IndexOf('>', open + parameterTag.Length);
+                        if (keyEnd < 0) break;
+                        string key = body.Substring(open + parameterTag.Length, keyEnd - open - parameterTag.Length).Trim();
+                        int close = body.IndexOf("</parameter>", keyEnd, StringComparison.Ordinal);
+                        int valueEnd = close >= 0 ? close : body.IndexOf(parameterTag, keyEnd, StringComparison.Ordinal);
+                        if (valueEnd < 0) valueEnd = body.Length;
+                        string value = TrimOneNewline(body.Substring(keyEnd + 1, valueEnd - keyEnd - 1));
+                        if (key.Length > 0)
+                        {
+                            writer.WritePropertyName(key);
+                            WriteParameterValue(writer, value);
+                        }
+                        cursor = close >= 0 ? close + "</parameter>".Length : valueEnd;
+                    }
+                    writer.WriteEndObject();
+                }
+
+                return new ParsedToolCall { Name = name, ArgumentsJson = Encoding.UTF8.GetString(stream.ToArray()) };
+            }
+        }
+
+        private static string TrimOneNewline(string value)
+        {
+            if (value.StartsWith("\r\n", StringComparison.Ordinal)) value = value.Substring(2);
+            else if (value.StartsWith("\n", StringComparison.Ordinal)) value = value.Substring(1);
+            if (value.EndsWith("\r\n", StringComparison.Ordinal)) value = value.Substring(0, value.Length - 2);
+            else if (value.EndsWith("\n", StringComparison.Ordinal)) value = value.Substring(0, value.Length - 1);
+            return value;
+        }
+
+        private static void WriteParameterValue(Utf8JsonWriter writer, string value)
+        {
+            string trimmed = value.Trim();
+            if (trimmed.Length > 0 && (trimmed[0] == '{' || trimmed[0] == '[' || trimmed[0] == '-' || Char.IsDigit(trimmed[0])
+                || trimmed == "true" || trimmed == "false" || trimmed == "null"))
+            {
+                try
+                {
+                    using (JsonDocument document = JsonDocument.Parse(trimmed))
+                    {
+                        document.RootElement.WriteTo(writer);
+                        return;
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Not JSON; written as a string below.
+                }
+            }
+
+            writer.WriteStringValue(value);
+        }
 
         private static void TryParseArray(string json, List<ParsedToolCall> results)
         {
