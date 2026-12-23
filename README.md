@@ -131,8 +131,8 @@ or kept private to a user. Private items remain private even from administrators
 item to customize your own copy.
 
 For a fresh installation, use the initial sign-in below and change its password before sharing access.
-Compose also creates a limited model/inference token in `docker/auth/default-bearer-token`;
-create separate credentials for your applications rather than sharing an administrator session.
+Compose also creates an administrator bearer token in `docker/auth/default-bearer-token`; keep it private,
+and create separate, narrower credentials for your applications.
 
 See the [REST authentication contract](REST_API.md#authentication-and-multitenancy),
 [access administration guide](docs/DASHBOARD_ADMINISTRATION.md), and
@@ -196,7 +196,7 @@ To run your first inference:
 
 For application access, create a bearer credential under **Credentials** with the permissions the
 application needs, then follow your [SDK's connection instructions](#features).
-Compose also provisions a limited model/inference credential at `docker/auth/default-bearer-token`.
+Compose also provisions an administrator bearer credential at `docker/auth/default-bearer-token`.
 
 The supplied Compose files persist models in a named Docker volume and configuration, database,
 authentication assets, and logs through mounts. See the [deployment guide](docs/DEPLOYMENT_GUIDE.md)

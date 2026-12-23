@@ -11,6 +11,7 @@ Ollama and OpenAI compatibility release. Every NuGet package (`SharpAI`, `SharpA
 - `/api/generate` applies the model's chat template to `system` and `prompt` unless `"raw": true`, as Ollama does. Before this, the prompt was sent to the model untemplated.
 - Reasoning models no longer put `<think>…</think>` text in the answer. Ollama responses carry it in `message.thinking` / `thinking`; OpenAI responses carry it in `reasoning_content`. Set `"think": false` (Ollama) or `"reasoning_effort": "none"` (OpenAI) to skip reasoning, or `display_thinking` with no `think` on Ollama to get the raw text. Suppressing reasoning pre-fills an empty reasoning block for templates that use `<think>` tags (Qwen3, DeepSeek-R1), so the model answers directly instead of spending its budget on hidden reasoning.
 - Tool call ids are `call_` plus 24 random hex characters instead of `call_0`, `call_1`, …
+- The default bearer token (`auth/default-bearer-token`, `docker/auth/default-bearer-token` in Compose) is now an administrator token: it holds a full-access grant (`All` resource types, `All` operations), so it can upload files, change settings, and manage accounts. Startup upgrades the original, unmodified bootstrap grant on existing installations; a grant you changed is left alone. A credential carries its owner's administrator rights only with a tenant-wide full-access grant; narrower credentials are unchanged.
 
 ### New OpenAI APIs
 

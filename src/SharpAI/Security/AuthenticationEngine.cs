@@ -228,7 +228,9 @@ namespace SharpAI.Security
             if (owner == null || !owner.Active || owner.TenantGuid != credential.TenantGuid || tenant == null || !tenant.Active) return null;
 
             // The principal IS the credential (least privilege); the owning user is carried only for the
-            // RBAC owner-ceiling. A credential does not inherit its owner's admin bypass.
+            // RBAC owner-ceiling. A credential inherits its owner's administrator bypass only when it holds an
+            // explicit full-access grant (All resource types, All operations, tenant-wide).
+            bool fullAccess = CredentialGrants.AnyFullAccess(_Database.CredentialScopeAssignments.GetForCredential(credential.TenantGuid, credential.Guid));
             return new RequestContext
             {
                 IsAuthenticated = true,
@@ -236,6 +238,8 @@ namespace SharpAI.Security
                 PrincipalGuid = credential.Guid,
                 OwnerUserGuid = credential.UserGuid,
                 TenantGuid = credential.TenantGuid,
+                IsAdmin = fullAccess && owner.IsAdmin,
+                IsTenantAdmin = fullAccess && owner.IsTenantAdmin,
                 AuthScheme = AuthSchemeEnum.AccessKeySecret
             };
         }

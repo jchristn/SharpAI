@@ -89,8 +89,10 @@ Scoped libraries add ownership rules: System items are shared, Tenant items are 
 and User items are private even from administrators. Only authorized administrators publish shared
 items; users duplicate shared items to edit a personal copy. See [scoped libraries](docs/SCOPED_LIBRARIES.md).
 
-Compose provisions a limited model/inference bootstrap credential at `docker/auth/default-bearer-token`.
-It cannot administer settings or accounts. Ordinary credential reads never expose a usable token;
+Compose provisions an administrator bootstrap credential at `docker/auth/default-bearer-token`. It holds a
+full-access grant (resource type `All`, permission `All`), so it acts with the default administrator's rights,
+including settings and accounts. A credential carries its owner's administrator rights only with such a grant;
+narrower grants are least-privilege. Ordinary credential reads never expose a usable token;
 create, authorized reveal and rotation return secret-bearing responses marked `Cache-Control: no-store`.
 Reveal/rotation are audited. A legacy hash-only credential returns 409 on reveal and must be rotated;
 rotation invalidates its previous token immediately. See [access administration](docs/DASHBOARD_ADMINISTRATION.md).

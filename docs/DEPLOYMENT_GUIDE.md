@@ -625,8 +625,12 @@ provide server API authentication.
 
 ### API bearer credentials
 
-On first startup, SharpAI provisions **Default API bearer token** for the default administrator. Its grants
-allow model reads and inference execution; it cannot administer settings, tenants, or accounts. The
+On first startup, SharpAI provisions **Default API bearer token** for the default administrator. It holds a
+full-access grant (resource type `All`, permission `All`), so it acts with the administrator's rights, including
+settings, tenants, and accounts. Treat it like the administrator password. Upgrading from an earlier release
+upgrades the original, unmodified bootstrap grant (Read and Execute on Model and Inference) to full access; a
+grant you changed is left alone. Any credential acts as an administrator only when it holds a full-access grant
+and its owner is an administrator; narrower grants stay least-privilege. The
 256-bit random token is written to `auth/default-bearer-token` in the server working directory, with
 owner-only permissions on Unix. Docker Compose persists it at `docker/auth/default-bearer-token`.
 Only digests are stored in the database. Revealable tokens are stored as AES-GCM ciphertext in the private auth directory, alongside a separate durable encryption key. Never commit or share this directory. Override its location with

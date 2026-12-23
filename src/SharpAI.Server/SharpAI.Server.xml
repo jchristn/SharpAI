@@ -586,7 +586,8 @@
         </member>
         <member name="T:SharpAI.Server.Classes.Runtime.BootstrapCredential">
             <summary>
-            Provisions a revocable, inference-only bearer credential once per administrator account.
+            Provisions a revocable administrator bearer credential once per administrator account: it holds a
+            full-access grant, so it acts with the administrator's rights.
             Plaintext is kept outside the database in an owner-readable bootstrap file. Not thread safe;
             invoke once during startup before accepting requests.
             </summary>

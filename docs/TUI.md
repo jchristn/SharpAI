@@ -33,7 +33,7 @@ text. Credential tokens use a masked modal with an explicit Copy action and Ctrl
 Use Commands > Sign in for an interactive session, or Use bearer token for an API credential. The
 current server requires authentication. Initial isolated installations seed `admin@sharpai`
 with password `password` in tenant `default`; existing accounts retain their passwords. The server's
-bootstrap API credential has limited model/inference rights and cannot administer settings or accounts.
+bootstrap API credential (`auth/default-bearer-token`) is an administrator token with full access.
 Sessions can be invalidated by a server restart and must be validated again.
 
 Preferences live in `~/.sharpai/tui.json`. Passwords and entered bearer values stay in memory. A profile

@@ -8,7 +8,8 @@ namespace SharpAI.Server.Classes.Runtime
     using SharpAI.Security;
 
     /// <summary>
-    /// Provisions a revocable, inference-only bearer credential once per administrator account.
+    /// Provisions a revocable administrator bearer credential once per administrator account: it holds a
+    /// full-access grant, so it acts with the administrator's rights.
     /// Plaintext is kept outside the database in an owner-readable bootstrap file. Not thread safe;
     /// invoke once during startup before accepting requests.
     /// </summary>
@@ -39,6 +40,7 @@ namespace SharpAI.Server.Classes.Runtime
                     CredentialTokenVault.Store(existing, bootstrapToken);
                 }
             }
+            UpgradeLegacyGrant(database, admin);
             if (File.Exists(markerFile) && File.ReadAllText(markerFile).Trim() == admin.Guid) return;
             string credentialId = "crd_bootstrap_" + admin.Guid;
             Credential credential = database.Credentials.Read(credentialId);
@@ -61,20 +63,27 @@ namespace SharpAI.Server.Classes.Runtime
             }
             string assignmentId = "asn_bootstrap_" + admin.Guid;
             if (database.CredentialScopeAssignments.GetForCredential(admin.TenantGuid, credentialId).Count == 0)
-                database.CredentialScopeAssignments.Create(new CredentialScopeAssignment
-                {
-                    Guid = assignmentId,
-                    CredentialGuid = credentialId,
-                    TenantGuid = admin.TenantGuid,
-                    Permissions = new List<string> { "Read", "Execute" },
-                    ResourceTypes = new List<string> { ResourceTypes.Model, ResourceTypes.Inference }
-                });
+                database.CredentialScopeAssignments.Create(CredentialGrants.CreateFullAccess(assignmentId, credentialId, admin.TenantGuid));
             if (File.Exists(tokenFile))
             {
                 string bootstrapToken = File.ReadAllText(tokenFile).Trim();
                 if (PasswordHasher.Verify(bootstrapToken, credential.SecretSha256)) CredentialTokenVault.Store(credential, bootstrapToken);
             }
             WritePrivate(markerFile, admin.Guid);
+        }
+
+        private static void UpgradeLegacyGrant(DatabaseDriverBase database, User admin)
+        {
+            // Releases before 4.1.0 gave the bootstrap token Read/Execute on Model and Inference. Upgrade that exact,
+            // unmodified grant to full access; customized grants and deleted credentials are left alone.
+            string credentialId = "crd_bootstrap_" + admin.Guid;
+            string assignmentId = "asn_bootstrap_" + admin.Guid;
+            Credential credential = database.Credentials.Read(credentialId);
+            if (credential == null) return;
+            List<CredentialScopeAssignment> assignments = database.CredentialScopeAssignments.GetForCredential(admin.TenantGuid, credentialId);
+            if (assignments.Count != 1 || assignments[0].Guid != assignmentId || !CredentialGrants.IsLegacyBootstrapGrant(assignments[0])) return;
+            database.CredentialScopeAssignments.Delete(assignmentId);
+            database.CredentialScopeAssignments.Create(CredentialGrants.CreateFullAccess(assignmentId, credentialId, admin.TenantGuid));
         }
 
         private static void WritePrivate(string path, string value)
