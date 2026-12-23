@@ -114,17 +114,6 @@ export function AppShell({ nav, serverUrl, version, children }: AppShellProps): 
           )}
         </div>
         <div className="sa-topbar__actions">
-          {isAuthenticated ? (
-            <>
-              <button type="button" className="sa-btn sa-btn--ghost sa-btn--icon" aria-label={t('topbar.signOut')} title={t('help.signout')} onClick={() => void logout()}>
-                <Icon name="logout"/>
-              </button>
-            </>
-          ) : (
-            <button type="button" className="sa-btn sa-btn--ghost" onClick={() => setLoginOpen(true)}>
-              {t('topbar.signIn')}
-            </button>
-          )}
           <LanguageSelector />
           <a aria-label={t('topbar.repo')} title={t('topbar.repo')} className="sa-btn sa-btn--ghost sa-btn--icon" href="https://github.com/jchristn/SharpAI" target="_blank" rel="noreferrer">
             <HeaderIcon name="github" />
@@ -142,6 +131,17 @@ export function AppShell({ nav, serverUrl, version, children }: AppShellProps): 
           <button type="button" className="sa-btn sa-btn--ghost sa-btn--icon" title={theme === 'dark' ? t('topbar.themeLight') : t('topbar.themeDark')} onClick={toggle} aria-label={t('topbar.toggleTheme')}>
             <HeaderIcon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
+          {isAuthenticated ? (
+            <>
+              <button type="button" className="sa-btn sa-btn--ghost sa-btn--icon" aria-label={t('topbar.signOut')} title={t('help.signout')} onClick={() => void logout()}>
+                <Icon name="logout"/>
+              </button>
+            </>
+          ) : (
+            <button type="button" className="sa-btn sa-btn--ghost" onClick={() => setLoginOpen(true)}>
+              {t('topbar.signIn')}
+            </button>
+          )}
         </div>
       </header>
 

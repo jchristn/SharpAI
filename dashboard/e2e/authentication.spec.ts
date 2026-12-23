@@ -91,6 +91,8 @@ test('sign-out opens the sign-in form at its own URL and removes identity chrome
   await expect(signOut).toBeVisible();
   await expect(signOut.locator('svg')).toBeVisible();
   expect(await signOut.innerText()).toBe('');
+  // Sign out is the right-most top-bar control.
+  await expect(page.locator('.sa-topbar__actions > :last-child')).toHaveAccessibleName('Sign out');
   await expect(page.locator('.sa-topbar__actions')).not.toContainText('user-a');
   await signOut.click();
   await expect(page).toHaveURL(/\/sign-in$/);
