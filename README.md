@@ -83,7 +83,7 @@ API compatibility covers the implemented Ollama and OpenAI operations; see the
 | Multimodal and agents | Image and audio input with mmproj projector models, tool calling with multi-turn tool history, separated reasoning (`thinking` / `reasoning_content`), log probabilities, and audio transcription |
 | Model management | GGUF downloads, capability detection, model inspection, resident-model visibility, unload, and deletion |
 | Hardware | CPU inference on x64 and ARM64, NVIDIA CUDA 12 on Windows/Linux x64, and Metal on native Apple Silicon macOS ([compatibility matrix](docs/COMPATIBILITY.md)) |
-| Web dashboard | Overview, models, playground, API explorer, histories, observability, access administration, and settings |
+| Web dashboard | Overview with telemetry links, models, playground, files, API explorer, histories, access administration, and settings; every table has selectable columns |
 | Terminal dashboard | Remote HTTP connections, keyboard navigation, Markdown chat, history charts, themes, and localization |
 | Reusable configuration | Scoped system-prompt and model-configuration libraries for shared defaults and personal experimentation |
 | Access control | Authentication, tenants, users, bearer credentials, roles, permissions, and audit history |

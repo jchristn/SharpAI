@@ -761,7 +761,7 @@ The Docker image exposes these environment variables. The compose files under `d
 | `SHARPAI_BATCH_THREADS` | `0` | Batch thread count; `0` means use generation thread count. |
 | `SHARPAI_GPU_LAYERS` | `auto` | `auto`, `-1`, `0`, or a positive layer count. Use lower values to reduce VRAM pressure. |
 | `SHARPAI_MAIN_GPU` | `0` | Main GPU index when multiple GPUs are visible. |
-| `SHARPAI_CONTEXT_SIZE` | `0` | Context size override; `0` keeps model/library defaults. |
+| `SHARPAI_CONTEXT_SIZE` | `0` | Context size override; `0` uses the model's trained context. Set it when running natively: Qwen4's 1,048,576-token trained context exhausts GPU memory on Apple Silicon (`llama_decode failed`), while `32768` runs well. |
 | `SHARPAI_BATCH_SIZE` | `0` | Prompt batch size override; `0` keeps library defaults. |
 | `SHARPAI_UBATCH_SIZE` | `0` | Physical micro-batch size override; `0` keeps library defaults. |
 | `SHARPAI_USE_MMAP` | `true` | Keeps model loading memory-mapped. |
@@ -1153,7 +1153,7 @@ cp sharpai.json sharpai.json.backup
 
 ### Docker context size
 
-The v5.0.0 Compose files default `SHARPAI_CONTEXT_SIZE` to `2048`, rather than the model's potentially much larger trained context. This keeps models such as Qwen3-8B practical in a Docker VM with limited memory. Increase the context explicitly when memory permits, for example `SHARPAI_CONTEXT_SIZE=4096 docker compose up -d`. An exit code of 137 during model loading can indicate memory pressure; account for model weights, KV cache, compute buffers, and other containers.
+The v5.0.0 Compose files default `SHARPAI_CONTEXT_SIZE` to `4096`, rather than the model's potentially much larger trained context. This keeps models such as Qwen3-8B practical in a Docker VM with limited memory. Increase the context explicitly when memory permits, for example `SHARPAI_CONTEXT_SIZE=8192 docker compose up -d`. An exit code of 137 during model loading can indicate memory pressure; account for model weights, KV cache, compute buffers, and other containers.
 
 ## Terminal client
 

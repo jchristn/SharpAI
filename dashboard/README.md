@@ -54,7 +54,7 @@ The new catalogs were machine translated and checked for structural correctness;
 
 Pulls accept a full Hugging Face repository ID (for example `Qwen/Qwen3-8B-GGUF`) or its repository-page URL. Short names without an owner are rejected with guidance instead of guessing a repository. Public repositories need no API token; private or gated repositories require a valid token.
 
-The Compose deployment defaults to a 2,048-token context so a model with a large trained context does not allocate its full KV cache in a small Docker VM. Override `SHARPAI_CONTEXT_SIZE` when starting Compose if your available memory supports a larger context. This deployment setting does not change the library's model-default context behavior.
+The Compose deployment defaults to a 4,096-token context so a model with a large trained context does not allocate its full KV cache in a small Docker VM. Override `SHARPAI_CONTEXT_SIZE` when starting Compose if your available memory supports a larger context. This deployment setting does not change the library's model-default context behavior.
 
 The Overview page ends with a Telemetry endpoints card that links to Grafana, Prometheus, Tempo and Loki as published by the Compose stack; the separate Observability page was retired. `/engine-metrics` is still proxied to the collector's Prometheus exporter, while `/metrics` remains the server's HTTP instrumentation endpoint. For the full stack, add `--engine-metrics` to the deployment smoke command.
 

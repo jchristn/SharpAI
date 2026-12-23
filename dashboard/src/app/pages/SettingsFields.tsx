@@ -61,7 +61,7 @@ export function SettingsFields({ value, onChange, path = '' }: {
       location === 'Logging.MinimumSeverity' ? <select value={String(item)} onChange={event => change(Number(event.target.value))}>{['debug','info','warning','error','alert','critical','emergency'].map((severity,index) => <option key={severity} value={index}>{index} · {t(`settings.severity.${severity}`)}</option>)}</select> :
       key === 'ForceBackend' ? <select value={String(item ?? '')} onChange={(event) => change(event.target.value || null)}><option value="">{t('text.automatic')}</option><option value="cpu">{t('text.cpu')}</option><option value="cuda">{t('text.cuda')}</option><option value="metal">{t('text.metal')}</option></select> :
       <input type={typeof item === 'number' ? 'number' : secret.test(key) ? 'password' : 'text'} min={typeof item === 'number' ? 0 : undefined} step={typeof item === 'number' ? 1 : undefined} required={typeof item === 'number'} disabled={readOnly.has(key)} autoComplete="off" value={String(item ?? '')} placeholder={item === null ? t('settings.defaults') : undefined} onChange={(event) => change(typeof item === 'number' ? Number(event.target.value) : item === null && !event.target.value ? null : event.target.value)} />}
-      {readOnly.has(key) && <small className="sa-page-description">{t('text.managedByTheServer')}</small>}
+      {readOnly.has(key) && <small className="sa-setting-hint">{t('text.managedByTheServer')}</small>}
     </label></div>;
   })}</div>;
 }

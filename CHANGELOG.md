@@ -33,6 +33,10 @@
 
 - **Ultravox** returns wrong transcriptions for audio shorter than 30 seconds (an upstream llama.cpp change).
   Longer clips work. Voxtral transcribes short clips correctly and is the recommended audio model.
+- Without `SHARPAI_CONTEXT_SIZE`, the server allocates a model's full trained context. Qwen4 trains with
+  1,048,576 tokens, so on Apple Silicon the KV cache and compute buffers exceed GPU memory and generation
+  fails after a few dozen tokens with `llama_decode failed`. Set `SHARPAI_CONTEXT_SIZE` (for example `32768`)
+  when running the server directly; the Compose files already cap it.
 
 ### Standalone serving
 
@@ -50,6 +54,25 @@
 - `--settings <file.json>` reads any option from a JSON file (`"model"`, `"port"`, `"context-size"`, ...);
   command-line options override it, and relative paths resolve against the file.
 - A downloaded model is served as `<repository>` or `<repository>:<quant>` unless `--served-model-name` is given.
+
+### Dashboard
+
+- Denser layout: buttons, selects and inputs are 28px tall, and sidebar items, table rows, page headers and the
+  top bar are tighter.
+- Every table has a **Columns** control in its pagination bar. Identifying and action columns always show;
+  choices are saved per table in browser storage, and **Reset** restores the defaults. System prompt and model
+  configuration tables hide IDs by default, and request history hides the source IP.
+- Playground: the title, modes and New conversation share one row, and the model, system prompt and model
+  configuration selectors share one compact strip, so the conversation gets most of the window. The
+  Reasoning card scrolls within a bounded box and follows streaming text until the reader scrolls up.
+- Files: the purpose selector sits inside a one-row upload bar. Row actions are a menu (View, Download, Copy ID,
+  Delete), and **View** previews text, Markdown, JSON, JSON Lines and images up to 2 MiB.
+- The request-activity chart tooltip is a small table: time range, succeeded, failed, total and success rate.
+- The Telemetry endpoints card (Grafana, Prometheus, Tempo, Loki) moved to the bottom of Overview, and the
+  Observability page was removed; `/observability` redirects to Overview.
+- The sign-in/sign-out control is the right-most top-bar item, and sidebar and API Explorer scrollbars match
+  their panels.
+- Read-only settings show "Managed by the server" below the field instead of overlapping it.
 
 ### Library and tests
 
