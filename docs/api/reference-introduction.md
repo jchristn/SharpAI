@@ -1,7 +1,7 @@
 <!-- Generator fragment: relative links resolve from the root REST_API.md output. -->
 # SharpAI REST API
 
-Complete reference for the SharpAI v4.1.0 server's registered HTTP operations. The server hosts
+Complete reference for the SharpAI v4.1.1 server's registered HTTP operations. The server hosts
 GGUF inference and administration on one origin, normally `http://localhost:8000`.
 Ollama-compatible operations use `/api/`, OpenAI-compatible operations use `/v1/`, and
 SharpAI management operations generally use `/v1.0/` (with settings and diagnostics under `/api/`).

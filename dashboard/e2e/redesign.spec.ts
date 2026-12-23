@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {libraryFixture} from './library-fixture';
 
 const configuration = {
-  SoftwareVersion: '4.1.0', SchemaVersion: '2.0.0',
+  SoftwareVersion: '4.1.1', SchemaVersion: '2.0.0',
   Storage: { ModelsDirectory: './models', TempDirectory: './temp' },
   Runtime: { ForceBackend: null, EnableNativeLogging: false },
   Auth: { Enabled: false, AdminApiKeys: ['keep-this-key'], SessionTtlMinutes: 60 },
@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
     if (path === '/v1.0/auth/context') body = {isAdmin:true,tenantId:'default',userId:'user-a',capabilities:{}};
     else if (path === '/v1.0/tenants') body = {Objects:[{Guid:'default',Name:'default'}],EndOfResults:true};
     else if (path === '/api/settings') body = route.request().method() === 'PUT' ? route.request().postDataJSON() : configuration;
-    else if (path === '/health' || path === '/ready') body = { version: '4.1.0', backend: 'cpu' };
+    else if (path === '/health' || path === '/ready') body = { version: '4.1.1', backend: 'cpu' };
     else if (path === '/api/tags' || path === '/api/ps') body = { models: [] };
     else if (path === '/v1/files' && route.request().method() === 'GET') body = { object: 'list', data: [], has_more: false };
     else if (path === '/openapi.json') body = { paths: { '/health': { get: { tags: ['Health'], summary: 'Server health' } } } };
@@ -132,7 +132,7 @@ test('API explorer selects and executes a request', async ({ page }) => {
   await expect(response.getByText('Content type')).toBeVisible();
   await expect(response.getByText('Time')).toBeVisible();
   await expect(response.getByRole('tab', { name: 'Response' })).toHaveAttribute('aria-selected', 'true');
-  await expect(response.locator('pre').filter({ hasText: '4.1.0' })).toBeVisible();
+  await expect(response.locator('pre').filter({ hasText: '4.1.1' })).toBeVisible();
   await expect(response.getByRole('button', { name: 'Copy response' })).toBeVisible();
   await response.getByRole('tab', { name: /Headers/ }).click();
   await expect(response.getByRole('cell', { name: 'application/json' })).toBeVisible();
@@ -228,15 +228,20 @@ test('HTML settings fallback is an error, not a configuration form', async ({pag
   await expect(page.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
 });
 
-test('pull accepts a Hugging Face page URL and sends the repository ID', async ({page}) => {
-  await page.route('**/api/pull',route => route.fulfill({contentType:'application/x-ndjson',body:'{"status":"success"}\n'}));
-  await page.goto('/models');
-  await page.getByRole('button',{name:'Pull model',exact:true}).click();
-  await page.getByRole('dialog').getByRole('textbox').fill('https://huggingface.co/Qwen/Qwen3-8B-GGUF/tree/main');
-  const request = page.waitForRequest(req=> req.url().endsWith('/api/pull'));
-  await page.getByRole('dialog').getByRole('button',{name:'Pull model',exact:true}).click();
-  expect((await request).postDataJSON()).toEqual({name:'Qwen/Qwen3-8B-GGUF'});
-});
+for (const {input,expected} of [
+  {input:'https://huggingface.co/Qwen/Qwen3-8B-GGUF', expected:'Qwen/Qwen3-8B-GGUF'},
+  {input:'https://huggingface.co/Qwen/Qwen3-8B-GGUF/tree/main', expected:'https://huggingface.co/Qwen/Qwen3-8B-GGUF/tree/main'},
+]) {
+  test(`pull normalizes a Hugging Face page URL (${expected.includes('/tree/') ? 'revision kept' : 'repository ID'})`, async ({page}) => {
+    await page.route('**/api/pull',route => route.fulfill({contentType:'application/x-ndjson',body:'{"status":"success"}\n'}));
+    await page.goto('/models');
+    await page.getByRole('button',{name:'Pull model',exact:true}).click();
+    await page.getByRole('dialog').getByRole('textbox').fill(input);
+    const request = page.waitForRequest(req=> req.url().endsWith('/api/pull'));
+    await page.getByRole('dialog').getByRole('button',{name:'Pull model',exact:true}).click();
+    expect((await request).postDataJSON()).toEqual({name:expected});
+  });
+}
 
 
 test('observability exposes all four configured service links', async ({page}) => {

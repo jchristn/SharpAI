@@ -2,12 +2,16 @@
 
 ## Current Version
 
+v4.1.1
+
+- Version aligned with the SharpAI 4.1.1 platform
+
+## Previous Versions
+
 v4.1.0
 
 - Version aligned with the SharpAI 4.1.0 platform (Ollama and OpenAI compatibility release)
 - Model `capabilities` are an Ollama-style string array; delete and show send the model name as both `model` and `name`
-
-## Previous Versions
 
 v4.0.1
 

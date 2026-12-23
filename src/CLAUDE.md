@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Current server/dashboard Docker release: **v4.1.0**.
+Current server/dashboard Docker release: **v4.1.1**.
 
 SharpAI is a .NET library for local AI inference with an optional Ollama-compatible API server. It provides direct model embedding capabilities and server deployment without cloud dependencies.
 

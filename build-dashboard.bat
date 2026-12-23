@@ -13,7 +13,7 @@ GOTO :Done
 :Usage
 ECHO.
 ECHO Provide a tag argument.
-ECHO Example: build-dashboard.bat v4.1.0
+ECHO Example: build-dashboard.bat v4.1.1
 
 :Done
 ECHO.

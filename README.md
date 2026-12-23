@@ -148,7 +148,7 @@ git clone https://github.com/jchristn/SharpAI.git
 cd SharpAI
 ```
 
-The checked-in deployment uses server and dashboard images tagged `v4.1.0`.
+The checked-in deployment uses server and dashboard images tagged `v4.1.1`.
 On macOS or Linux, start the bundled stack from the repository root:
 
 ```sh

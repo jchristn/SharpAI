@@ -22,5 +22,5 @@ EXIT /B %BUILD_EXIT_CODE%
 
 :Usage
 ECHO Provide a tag argument for the build.
-ECHO Example: build-all.bat v4.1.0
+ECHO Example: build-all.bat v4.1.1
 EXIT /B 1

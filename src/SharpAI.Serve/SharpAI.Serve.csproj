@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType><TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable><ImplicitUsings>disable</ImplicitUsings>
     <PackAsTool>true</PackAsTool><ToolCommandName>sharpai</ToolCommandName>
-    <PackageId>SharpAI.Serve</PackageId><Version>4.1.0</Version><RollForward>Major</RollForward>
+    <PackageId>SharpAI.Serve</PackageId><Version>4.1.1</Version><RollForward>Major</RollForward>
     <Authors>Joel Christner</Authors><PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Serve one local GGUF model with Ollama and OpenAI compatible inference APIs. No database, dashboard, or authentication.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile><RepositoryUrl>https://github.com/jchristn/SharpAI</RepositoryUrl>

@@ -2,6 +2,13 @@
 
 ## v4.1.1
 
+### Dashboard
+
+- New **Files** page for the OpenAI-compatible Files API: upload by drag and drop or file picker with progress and a purpose, filter by purpose, page through, download, and delete. Errors such as 413 (too large) and 403 (no permission) are explained.
+- **Playground attachments:** attach images, WAV/MP3/FLAC audio, text and code files, or previously uploaded files to chat messages, by paperclip menu, drag and drop, or paste. Images and audio are enabled only for models with the `vision` or `audio` capability. Messages with attachments are sent to `/v1/chat/completions` as OpenAI content parts; other messages still use `/api/chat`.
+- The Playground shows model reasoning (`thinking` / `reasoning_content`) in a collapsible Reasoning panel.
+- **API Explorer:** adds the Files and audio operations, a multipart form editor with matching `curl -F` / `--form-string` output, and a download button for binary responses.
+
 ### Fixes
 
 - Loading a model whose architecture this build's llama.cpp doesn't include (for example Qwen4's `qwen4exp` on LLamaSharp 0.30.0) returns 400 `unsupported_model_architecture` with a message naming the model, the architecture, and what to do, instead of 500 with the raw native error. The server rejects such models before evicting other models to make room.

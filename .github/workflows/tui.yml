@@ -71,7 +71,7 @@ jobs:
       - name: Native package smoke
         shell: bash
         run: |
-          executable="installers/sharpai-tui-4.1.0-${{ matrix.rid }}/sharpai-tui"
+          executable="installers/sharpai-tui-4.1.1-${{ matrix.rid }}/sharpai-tui"
           if [[ '${{ matrix.rid }}' == win-* ]]; then executable="${executable}.exe"; fi
           "$executable" --version
           "$executable" --help
@@ -103,7 +103,7 @@ jobs:
           dotnet run --project src/SharpAI.Publisher -- --channel rpm --rid ${{ matrix.rid }}
           debarch=$(dpkg --print-architecture)
           rpmarch=$(uname -m)
-          fpm -s dir -t deb -n sharpai-tui -v 0.0.0 -a "$debarch" -p "$RUNNER_TEMP/tui-baseline.deb" "installers/sharpai-tui-4.1.0-${{ matrix.rid }}/sharpai-tui=/usr/bin/sharpai-tui"
+          fpm -s dir -t deb -n sharpai-tui -v 0.0.0 -a "$debarch" -p "$RUNNER_TEMP/tui-baseline.deb" "installers/sharpai-tui-4.1.1-${{ matrix.rid }}/sharpai-tui=/usr/bin/sharpai-tui"
           sudo dpkg -i "$RUNNER_TEMP/tui-baseline.deb"
           sudo dpkg -i installers/*.deb
           sharpai-tui --version
@@ -111,7 +111,7 @@ jobs:
           sharpai-tui --help
           sudo dpkg -r sharpai-tui
           test ! -e /usr/bin/sharpai-tui
-          fpm -s dir -t rpm -n sharpai-tui -v 0.0.0 -a "$rpmarch" -p "$RUNNER_TEMP/tui-baseline.rpm" "installers/sharpai-tui-4.1.0-${{ matrix.rid }}/sharpai-tui=/usr/bin/sharpai-tui"
+          fpm -s dir -t rpm -n sharpai-tui -v 0.0.0 -a "$rpmarch" -p "$RUNNER_TEMP/tui-baseline.rpm" "installers/sharpai-tui-4.1.1-${{ matrix.rid }}/sharpai-tui=/usr/bin/sharpai-tui"
           sudo rpm -i --nodeps "$RUNNER_TEMP/tui-baseline.rpm"
           sudo rpm -U --nodeps installers/*.rpm
           sharpai-tui --version
@@ -159,10 +159,10 @@ jobs:
         run: |
           dotnet run --project src/SharpAI.Publisher -- --channel choco --rid ${{ matrix.rid }}
           if ($LASTEXITCODE -ne 0) { throw 'Chocolatey package build failed' }
-          choco install sharpai-tui --source "$PWD/installers" --version 4.1.0 --yes --no-progress
+          choco install sharpai-tui --source "$PWD/installers" --version 4.1.1 --yes --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'Chocolatey install failed' }
           sharpai-tui --version
-          choco upgrade sharpai-tui --source "$PWD/installers" --version 4.1.0 --force --yes --no-progress
+          choco upgrade sharpai-tui --source "$PWD/installers" --version 4.1.1 --force --yes --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'Chocolatey replacement failed' }
           sharpai-tui --help
           choco uninstall sharpai-tui --yes --no-progress

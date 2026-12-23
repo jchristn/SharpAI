@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-		<Version>4.1.0</Version>
+		<Version>4.1.1</Version>
 		<LlamaSharpVersion>0.30.0</LlamaSharpVersion>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Title>SharpAI</Title>
@@ -18,7 +18,7 @@
 		<RepositoryUrl>https://github.com/jchristn/sharpai</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		<PackageTags>ai embedding embeddings completion completions chat assistant agent model models huggingface ollama openai inference llama gguf telemetry</PackageTags>
-		<PackageReleaseNotes>4.1.0: Ollama and OpenAI compatibility release. Image and audio input through mmproj projectors (MTMD), reasoning separated into thinking / reasoning_content, streamed tool calls and multi-turn tool history, logprobs, logit_bias, n, best_of, echo, fill-in-the-middle suffix, embedding dimensions and base64 output, per-request keep_alive, capability arrays, and the OpenAI Responses, Files, and audio transcription APIs. See CHANGELOG.md.</PackageReleaseNotes>
+		<PackageReleaseNotes>4.1.1: unsupported model architectures (for example Qwen4 qwen4exp on this llama.cpp) fail with a clear UnsupportedModelArchitectureException instead of a generic load error, and ModelArchitectureSupport reports support before loading. Builds on 4.1.0 (image/audio input, separated reasoning, streamed tool calls, logprobs, Responses/Files/audio APIs). See CHANGELOG.md.</PackageReleaseNotes>
 		<PackageLicenseFile>LICENSE.md</PackageLicenseFile>
 		<IncludeSymbols>True</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>

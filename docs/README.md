@@ -1,6 +1,6 @@
 # SharpAI documentation
 
-These guides describe the current source checkout. Server and dashboard Docker assets use `v4.1.0`;
+These guides describe the current source checkout. Server and dashboard Docker assets use `v4.1.1`;
 SDK/package versions have their own release history. Instructions that exercise a server require bearer
 authentication except for health/readiness and login. Start with the [project README](../README.md)
 for Docker, web, and terminal setup.

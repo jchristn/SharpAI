@@ -37,7 +37,7 @@ For an unreleased checkout, build and install from a local package feed:
 ```sh
 dotnet pack src/SharpAI.Serve -c Release -o artifacts/serve
 # Use the absolute path of artifacts/serve as <feed>.
-dotnet tool install --global SharpAI.Serve --add-source <feed> --version 4.1.0
+dotnet tool install --global SharpAI.Serve --add-source <feed> --version 4.1.1
 ```
 
 An isolated installation can use `--tool-path <directory>` instead of `--global` for **all three**
@@ -178,7 +178,7 @@ Keep stderr separate from stdout when collecting JSON logs. This does not config
 Example **standard** JSON completion (illustrative values):
 
 ```json
-{"schema_version":1,"timestamp":"2026-10-22T22:40:01.818745Z","severity":"Debug","service":"sharpai","version":"4.1.0","subsystem":"REST","event":"request.completed","message":"completed POST /api/chat from 127.0.0.1: 200 (31826ms, TTFT 6188ms, 82 input tok, 261 output tok)","request_id":"02104413-75cf-4537-8bed-33d73265c741","method":"POST","path":"/api/chat","source_ip":"127.0.0.1","request_content_length":336,"status":200,"duration_ms":31826.0,"model":"assistant","stream":true,"statistics_available":true,"ttft_ms":6188.0,"prompt_tokens":82,"completion_tokens":261,"total_tokens":343,"cancelled":false}
+{"schema_version":1,"timestamp":"2026-10-22T22:40:01.818745Z","severity":"Debug","service":"sharpai","version":"4.1.1","subsystem":"REST","event":"request.completed","message":"completed POST /api/chat from 127.0.0.1: 200 (31826ms, TTFT 6188ms, 82 input tok, 261 output tok)","request_id":"02104413-75cf-4537-8bed-33d73265c741","method":"POST","path":"/api/chat","source_ip":"127.0.0.1","request_content_length":336,"status":200,"duration_ms":31826.0,"model":"assistant","stream":true,"statistics_available":true,"ttft_ms":6188.0,"prompt_tokens":82,"completion_tokens":261,"total_tokens":343,"cancelled":false}
 ```
 
 The `request_id` matches the `X-SharpAI-Request` response header and correlates start/completion

@@ -1,6 +1,6 @@
 {
   "name": "@jchristn/sharpai-sdk",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "TypeScript SDK for interacting with SharpAI server instances - providing Ollama and OpenAI compatible API wrappers for local AI inference",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
