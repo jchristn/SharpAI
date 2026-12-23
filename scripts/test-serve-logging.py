@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, required=True)
-    parser.add_argument('--framework', choices=['net8.0', 'net10.0'], default='net8.0')
+    parser.add_argument('--framework', choices=['net10.0'], default='net10.0')
     parser.add_argument('--command', type=Path)
     args = parser.parse_args()
     if args.command:

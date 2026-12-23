@@ -32,7 +32,7 @@ run() { # provider host port user pass
   echo "== $1 =="
   SHARPAI_DBTEST_PROVIDER="$1" SHARPAI_DBTEST_HOST=127.0.0.1 SHARPAI_DBTEST_PORT="$2" \
     SHARPAI_DBTEST_DB=sharpai SHARPAI_DBTEST_USER="$3" SHARPAI_DBTEST_PASS="$4" \
-    dotnet run --project "$RUNNER" -c Debug -f net8.0 -- --dbmatrix 2>/dev/null | grep -iE "provider:|checks passed|FAIL" || FAIL=1
+    dotnet run --project "$RUNNER" -c Debug -f net10.0 -- --dbmatrix 2>/dev/null | grep -iE "provider:|checks passed|FAIL" || FAIL=1
 }
 
 run postgresql 15432 postgres sharpai

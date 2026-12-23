@@ -47,7 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', required=True)
     parser.add_argument('--output', required=True)
-    parser.add_argument('--framework', choices=['net8.0', 'net10.0'], default='net8.0')
+    parser.add_argument('--framework', choices=['net10.0'], default='net10.0')
     parser.add_argument('--coverage', action='store_true', help='Collect server coverage with the pinned local dotnet tool')
     parser.add_argument('--expected-backend', choices=['cpu', 'metal', 'cuda'], default='cpu')
     args = parser.parse_args()

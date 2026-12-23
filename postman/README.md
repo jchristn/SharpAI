@@ -83,7 +83,7 @@ postman simulation run postman/simulations/downloads.sim.yaml --port 4907 --outp
 In another terminal:
 
 ```sh
-SHARPAI_TEST_HF_URL=http://127.0.0.1:4907/hf dotnet test src/Test.Xunit -f net8.0
+SHARPAI_TEST_HF_URL=http://127.0.0.1:4907/hf dotnet test src/Test.Xunit -f net10.0
 ```
 
 Use `scripts/test-operations.sh` to manage the simulation and an isolated real SharpAI server together,

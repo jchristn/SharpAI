@@ -9,11 +9,11 @@ namespace SharpAI.Classes.Runtime
     using System.Runtime.Intrinsics.X86;
     using LLama.Native;
 
-    /// <summary>Configures LLamaSharp native loading consistently on .NET 8 and .NET 10.</summary>
+    /// <summary>Configures LLamaSharp native loading consistently for embedded and hosted callers.</summary>
     public static class NativeLibraryLoader
     {
         /// <summary>Select an explicit llama library before the first native call. No native library is loaded here. An existing backend identity is preserved; otherwise this overload selects CPU. Use the backend overload for explicit acceleration.</summary>
-        /// <remarks>Concurrent configuration is serialized on .NET 8. Configure once during startup before other threads make native calls.</remarks>
+        /// <remarks>Concurrent configuration is serialized. Configure once during startup before other threads make native calls.</remarks>
         /// <param name="libraryPath">Non-null, nonempty path to the selected backend library, resolved against the current directory.</param>
         /// <exception cref="ArgumentException">The path is empty or whitespace.</exception>
         /// <exception cref="ArgumentNullException">The path is null.</exception>
@@ -79,7 +79,7 @@ namespace SharpAI.Classes.Runtime
 
         // LLamaSharp 0.30 ships net10.0 and netstandard2.0 assemblies. The latter has no
         // custom native loader: runtime libraries are content files, not native NuGet assets.
-        // Register lazily-loading resolution so embedded .NET 8 callers work without a server host.
+        // Register lazily-loading resolution so embedded callers work without a server host.
 #pragma warning disable CA2255 // Required to initialize native resolution before any external LLamaSharp call.
         [ModuleInitializer]
         internal static void Register()

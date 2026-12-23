@@ -21,7 +21,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', required=True, help='Existing GGUF model used for actual offload and inference checks')
     parser.add_argument('--output', help='Evidence directory; defaults to a new temporary directory')
-    parser.add_argument('--framework', action='append', choices=['net8.0', 'net10.0'], help='Framework to check; defaults to both')
+    parser.add_argument('--framework', action='append', choices=['net10.0'], help='Framework to check; default net10.0')
     args = parser.parse_args()
     if sys.platform != 'darwin' or platform.machine().lower() != 'arm64':
         parser.error('Metal checks require native macOS on Apple Silicon')
@@ -42,7 +42,7 @@ def main():
          'env': {'SHARPAI_REQUIRE_BACKEND': 'true'}, 'fails': True},
     ]
     checks = 0
-    for framework in args.framework or ['net8.0', 'net10.0']:
+    for framework in args.framework or ['net10.0']:
         worker = ROOT / 'src/Test.Automated/bin/Debug' / framework / 'Test.Automated.dll'
         if not worker.is_file():
             parser.error(f'Build src/SharpAI.sln first; worker is missing: {worker}')

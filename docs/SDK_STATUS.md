@@ -50,8 +50,8 @@ The JavaScript and Python unit suites most recently passed 9 and 7 cases respect
 The existing C# console projects are runnable from source:
 
 ```sh
-dotnet run --project sdk/csharp/src/Test.SharpAISdk -f net8.0
-dotnet run --project sdk/csharp/src/Test.Automated -f net8.0 -- --contracts http://127.0.0.1:8000
+dotnet run --project sdk/csharp/src/Test.SharpAISdk -f net10.0
+dotnet run --project sdk/csharp/src/Test.Automated -f net10.0 -- --contracts http://127.0.0.1:8000
 ```
 
 The first is an interactive inference demo. The second expects an `ops-story` model and currently

@@ -6,7 +6,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <PackageId>SharpAI.Client</PackageId>
-    <Version>4.1.1</Version>
+    <Version>5.0.0</Version>
     <Authors>Joel Christner</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/jchristn/SharpAI</PackageProjectUrl>

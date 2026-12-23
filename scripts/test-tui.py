@@ -83,7 +83,7 @@ def main():
             sim_url = simulation_url(output / 'simulation.ndjson', sim)
             wait(sim_url + '/health', sim)
             env = {**os.environ, 'SHARPAI_FORCE_BACKEND': 'cpu', 'SHARPAI_NUM_THREADS': '2', 'SHARPAI_BATCH_THREADS': '2', 'SHARPAI_CONTEXT_SIZE': '512'}
-            command = ['dotnet', str(ROOT / 'src/SharpAI.Server/bin/Debug/net8.0/SharpAI.Server.dll')]
+            command = ['dotnet', str(ROOT / 'src/SharpAI.Server/bin/Debug/net10.0/SharpAI.Server.dll')]
             server = subprocess.Popen(command, cwd=runtime, env=env, stdout=server_log, stderr=subprocess.STDOUT)
             base = f'http://127.0.0.1:{server_port}'
             wait(base + '/health', server)
@@ -119,7 +119,7 @@ def main():
                 assert generated.get('done') and generated.get('eval_count', 0) > 0, 'Downloaded model must generate through its original registered URL'
                 (output / 'live-pull-inference.json').write_text(json.dumps({'passed': True, 'outputTokens': generated['eval_count']}, indent=2))
             env.update({'SHARPAI_TUI_TEST_URL': sim_url, 'SHARPAI_TUI_LIVE_URL': base, 'SHARPAI_TUI_TOKEN_FILE': str(token_file), 'SHARPAI_TUI_MODEL': 'tui-stories', 'SHARPAI_TUI_MODEL_SHA256': hashlib.sha256(model.read_bytes()).hexdigest(), 'SHARPAI_TUI_RECORDINGS': str(output / 'frames')})
-            for framework in ['net8.0', 'net10.0']:
+            for framework in ['net10.0']:
                 subprocess.run(['dotnet', 'run', '--project', 'src/Test.Tui', '-f', framework, '--', '--results', str(output / f'{framework}.json')], cwd=ROOT, env={**env, 'SHARPAI_TUI_RECORDINGS': str(output / framework / 'frames')}, check=True)
             # Reopen the same SQLite server and verify persisted history measurements through the public API.
             server.terminate()

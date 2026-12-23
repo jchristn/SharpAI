@@ -7,5 +7,5 @@ authentication, and account/RBAC management).
 from .client import SharpAIClient
 from .errors import SharpAIError
 
-__version__ = "4.1.1"
+__version__ = "5.0.0"
 __all__ = ["SharpAIClient", "SharpAIError", "__version__"]

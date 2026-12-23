@@ -464,10 +464,10 @@ def response_example(row):
     if path == '/': return '<html><body>SharpAI</body></html>'
     if path == '/favicon.ico': return ''
     if path == '/swagger': return '<html><body>Swagger UI</body></html>'
-    if path == '/openapi.json': return {'openapi':'3.0.3','info':{'title':'SharpAI Server API','version':'4.1.1'},'paths':{}}
+    if path == '/openapi.json': return {'openapi':'3.0.3','info':{'title':'SharpAI Server API','version':'5.0.0'},'paths':{}}
     if path == '/metrics': return '# Prometheus exposition; enabled instruments depend on configuration\n'
-    if path == '/health': return {'status':'healthy','version':'4.1.1','backend':'cpu','native_initialized':True,'utc':'2026-01-01T00:00:00Z'}
-    if path == '/ready': return {'status':'ready','version':'4.1.1','native_initialized':True,'database_initialized':True,'models_directory_ready':True,'logs_directory_ready':True,'telemetry_ready':True}
+    if path == '/health': return {'status':'healthy','version':'5.0.0','backend':'cpu','native_initialized':True,'utc':'2026-01-01T00:00:00Z'}
+    if path == '/ready': return {'status':'ready','version':'5.0.0','native_initialized':True,'database_initialized':True,'models_directory_ready':True,'logs_directory_ready':True,'telemetry_ready':True}
     if path == '/v1.0/token':
         if method == 'DELETE': return {'revoked':True,'sessionId':'example-session-id'}
         result = {'sessionId':'example-session-id','tenantId':'default','userId':'example-user-id','expiresUtc':'2026-01-02T00:00:00Z'}
@@ -487,7 +487,7 @@ def response_example(row):
     if path.endswith('/credentials') and method == 'POST':
         return {'guid':'example-credential-id','userId':'example-user-id','tenantId':'default','name':'Example application','token':'EXAMPLE_CREDENTIAL_TOKEN_NOT_A_REAL_SECRET','tokenType':'Bearer'}
     if path == '/api/pull': return '{"status":"pulling manifest"}\n{"status":"pulling 6a0746a1ec1a","digest":"sha256:6a0746a1ec1aef3e7ec53868f220ff6e389f6f8ef87a01d77c96807de94ca2aa","file":"model.gguf","completed":9538672,"downloaded":9538672,"total":19077344,"percent":0.5,"fileIndex":1,"fileCount":1}\n{"status":"verifying sha256 digest","completed":19077344,"downloaded":19077344,"total":19077344,"percent":0.99}\n{"status":"writing manifest","completed":19077344,"downloaded":19077344,"total":19077344,"percent":0.99}\n{"status":"success","completed":19077344,"downloaded":19077344,"total":19077344,"percent":1}\n'
-    if path == '/api/version': return {'version':'4.1.1'}
+    if path == '/api/version': return {'version':'5.0.0'}
     if path in ['/api/tags','/api/ps']: return {'models':[]}
     if path == '/v1/models': return {'object':'list','data':[]}
     example_file = {'id':'file-00000000000000000000000000000000','object':'file','bytes':5,'created_at':1767225600,'filename':'notes.txt','purpose':'user_data','status':'processed','status_details':None,'expires_at':None}

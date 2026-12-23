@@ -20,7 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', required=True, type=Path)
     parser.add_argument('--embedding-model', type=Path)
-    parser.add_argument('--framework', default='net8.0', choices=['net8.0', 'net10.0'])
+    parser.add_argument('--framework', default='net10.0', choices=['net10.0'])
     parser.add_argument('--postman', action='store_true', help='Also run applicable saved standalone collection requests')
     parser.add_argument('--command', help='Installed sharpai executable (otherwise build and run DLL)')
     args = parser.parse_args()

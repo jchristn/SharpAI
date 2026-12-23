@@ -12,7 +12,7 @@ The benchmark lives in the Touchstone test harness and runs against a real GGUF 
 
 ```bash
 cd src
-dotnet run --project Test.Automated -c Release -f net8.0 -- \
+dotnet run --project Test.Automated -c Release -f net10.0 -- \
   --benchmark --iterations 8 --concurrency 4 --max-tokens 64
 ```
 

@@ -1,7 +1,7 @@
 <!-- Generator fragment: relative links resolve from the root REST_API.md output. -->
 # SharpAI REST API
 
-Complete reference for the SharpAI v4.1.1 server's registered HTTP operations. The server hosts
+Complete reference for the SharpAI v5.0.0 server's registered HTTP operations. The server hosts
 GGUF inference and administration on one origin, normally `http://localhost:8000`.
 Ollama-compatible operations use `/api/`, OpenAI-compatible operations use `/v1/`, and
 SharpAI management operations generally use `/v1.0/` (with settings and diagnostics under `/api/`).
@@ -235,6 +235,8 @@ Behavior and limits of compatibility fields:
   override.
 - Stored Responses live in memory per tenant (at most 1000 for 24 hours) and are lost on restart. Uploaded
   files persist under `Storage.FilesDirectory`. Audio transcription returns one segment for the whole clip.
+- Known issue: ultravox models transcribe clips shorter than 30 seconds incorrectly (an upstream llama.cpp
+  change in the LLamaSharp 1.1.2 engine). Use Voxtral for short clips.
 
 For model downloads, source validation, immutable revisions, shard handling and verification, see
 [model pull sources](docs/MODEL_PULL_SOURCES.md). For capacity, context and timing details, see

@@ -223,7 +223,7 @@
         #region Private-Members
 
         private string _SchemaVersion = "2.0.0";
-        private string _SoftwareVersion = "4.1.1";
+        private string _SoftwareVersion = "5.0.0";
         private LoggingSettings _Logging = new LoggingSettings();
         private StorageSettings _Storage = new StorageSettings();
         private DatabaseSettings _Database = new DatabaseSettings(Constants.DatabaseFile);

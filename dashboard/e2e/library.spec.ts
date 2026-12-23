@@ -19,7 +19,7 @@ async function install(page:Page,role:'User'|'Tenant'|'System'='User'){
   if(path==='/v1.0/library-context')return route.fulfill({json:{IsAdmin:role==='System',IsTenantAdmin:role==='Tenant',TenantId:'tenant-a',UserTenantId:'tenant-a',UserId:'user-a'}});
   if(path==='/api/tags')return route.fulfill({json:{models:[{name:'test-model'}]}});
   if(path==='/api/ps')return route.fulfill({json:{models:[]}});
-  if(path==='/health'||path==='/ready')return route.fulfill({json:{version:'4.1.1'}});
+  if(path==='/health'||path==='/ready')return route.fulfill({json:{version:'5.0.0'}});
   if(path.includes('/request-history'))return route.fulfill({json:{TotalCount:0,Objects:[],Buckets:[]}});
   const match=path.match(/^\/v1\.0\/(system-prompts|model-configurations)(?:\/([^/]+))?(\/duplicate)?$/);
   if(!match)return route.fallback();

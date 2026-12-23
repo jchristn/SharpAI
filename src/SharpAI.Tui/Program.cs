@@ -17,7 +17,7 @@ namespace SharpAI.Tui
                 Console.WriteLine("sharpai-tui [--server http(s)://host:port] [--locale en] [--profile-directory path]\nF1 help, F2 navigation, Ctrl+P commands, Ctrl+Q quit. Credentials are entered interactively, held in memory, and never accepted as arguments.");
                 return 0;
             }
-            if (Array.IndexOf(args, "--version") >= 0) { Console.WriteLine("sharpai-tui 4.1.1"); return 0; }
+            if (Array.IndexOf(args, "--version") >= 0) { Console.WriteLine("sharpai-tui 5.0.0"); return 0; }
             if (Console.IsInputRedirected || Console.IsOutputRedirected)
             {
                 Console.Error.WriteLine("The dashboard requires an interactive terminal. Use --help for command-line options."); return 2;

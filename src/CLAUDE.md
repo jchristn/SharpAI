@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Current server/dashboard Docker release: **v4.1.1**.
+Current server/dashboard Docker release: **v5.0.0**.
 
 SharpAI is a .NET library for local AI inference with an optional Ollama-compatible API server. It provides direct model embedding capabilities and server deployment without cloud dependencies.
 
@@ -12,7 +12,7 @@ SharpAI is a .NET library for local AI inference with an optional Ollama-compati
 
 The solution consists of:
 
-- **SharpAI** - Core library (multi-targets .NET 8 and .NET 10) containing the main AI functionality
+- **SharpAI** - Core library (targets .NET 10; `SharpAI.Client` and the TUI also target .NET 8) containing the main AI functionality
 - **SharpAI.Server** - Console application that provides an Ollama-compatible REST API server
 - **SharpAI.Serve** - Standalone `sharpai` NuGet tool serving one local GGUF without management or authentication
 - **SharpAI.Http** - Shared inference HTTP handlers used by both server hosts
@@ -52,7 +52,7 @@ dotnet run --project SharpAI.Server
 **Production (from build output):**
 ```bash
 # Navigate to build output
-cd SharpAI.Server/bin/Debug/net8.0  # or Release
+cd SharpAI.Server/bin/Debug/net10.0  # or Release
 
 # Use platform-specific startup script
 ./start-windows.bat  # Windows

@@ -47,7 +47,7 @@ def main():
                 SHARPAI_NUM_THREADS=os.environ.get('SHARPAI_TEST_THREADS', '2'), SHARPAI_BATCH_THREADS=os.environ.get('SHARPAI_TEST_THREADS', '2'))
             log_path = output / f'{args.backend}-context{context}-slots{slots}.log'
             with log_path.open('w') as log:
-                server = subprocess.Popen(['dotnet', str(helpers.ROOT / 'src/SharpAI.Server/bin/Debug/net8.0/SharpAI.Server.dll')],
+                server = subprocess.Popen(['dotnet', str(helpers.ROOT / 'src/SharpAI.Server/bin/Debug/net10.0/SharpAI.Server.dll')],
                     cwd=runtime, env=env, stdout=log, stderr=subprocess.STDOUT)
                 try:
                     helpers.eventually(lambda: helpers.request(base + '/health'), 'server')

@@ -291,11 +291,11 @@
             <returns>Messages newer than the marker.</returns>
         </member>
         <member name="T:SharpAI.Classes.Runtime.NativeLibraryLoader">
-            <summary>Configures LLamaSharp native loading consistently on .NET 8 and .NET 10.</summary>
+            <summary>Configures LLamaSharp native loading consistently for embedded and hosted callers.</summary>
         </member>
         <member name="M:SharpAI.Classes.Runtime.NativeLibraryLoader.Configure(System.String)">
             <summary>Select an explicit llama library before the first native call. No native library is loaded here. An existing backend identity is preserved; otherwise this overload selects CPU. Use the backend overload for explicit acceleration.</summary>
-            <remarks>Concurrent configuration is serialized on .NET 8. Configure once during startup before other threads make native calls.</remarks>
+            <remarks>Concurrent configuration is serialized. Configure once during startup before other threads make native calls.</remarks>
             <param name="libraryPath">Non-null, nonempty path to the selected backend library, resolved against the current directory.</param>
             <exception cref="T:System.ArgumentException">The path is empty or whitespace.</exception>
             <exception cref="T:System.ArgumentNullException">The path is null.</exception>

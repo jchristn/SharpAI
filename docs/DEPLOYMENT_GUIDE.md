@@ -28,10 +28,10 @@ Complete guide for deploying, configuring, and testing SharpAI across all platfo
 
 ```bash
 # CPU mode
-docker run -d -p 8000:8000 --name sharpai jchristn77/sharpai:v4.1.1
+docker run -d -p 8000:8000 --name sharpai jchristn77/sharpai:v5.0.0
 
 # GPU mode (NVIDIA GPU required)
-docker run -d --gpus all -p 8000:8000 --name sharpai jchristn77/sharpai:v4.1.1
+docker run -d --gpus all -p 8000:8000 --name sharpai jchristn77/sharpai:v5.0.0
 
 # Verify
 curl http://localhost:8000/health
@@ -61,7 +61,7 @@ curl http://localhost:8000/health
 
 *Apple Metal (macOS Apple Silicon):*
 - Apple M1, M2, M3, or M4 chip
-- macOS 15 (Sequoia) or later for .NET 10 hosts (LLamaSharp 1.1.2 native libraries); macOS 14 or later for .NET 8 hosts (LLamaSharp 0.30.0)
+- macOS 15 (Sequoia) or later (LLamaSharp 1.1.2 native libraries)
 - Bare-metal installation only (Docker containers run Linux and cannot access Metal)
 
 **Note:** AMD (ROCm), Intel (SYCL), and Vulkan GPU backends are not supported. See the
@@ -69,10 +69,11 @@ curl http://localhost:8000/health
 
 ### Software
 
-- **.NET 10 SDK** to build from source. The solution multi-targets `net8.0` and `net10.0`, which
-  requires the .NET 10 SDK; it builds both target frameworks.
-- **.NET 10 Runtime** to run the `net10.0` output, or the **.NET 8 Runtime** for the `net8.0` output.
-  The NuGet library supports applications on either framework.
+- **.NET 10 SDK** to build from source. The library, server, and `sharpai` tool target `net10.0`
+  only, as does the C# SDK; `SharpAI.Client` and the TUI also build for `net8.0`, using the .NET 8
+  targeting packs (restored automatically).
+- **.NET 10 Runtime** to run the server or `sharpai`. The `SharpAI` NuGet library requires
+  `net10.0` applications; .NET 8 applications can use `SharpAI.Sdk` 4.1.1 against a 5.0.0 server.
 - The Docker image already contains the .NET 10 ASP.NET Core runtime; nothing else is needed there.
 - **Docker** (for container deployments)
 - **Git** (for building from source)
@@ -115,12 +116,12 @@ known limitations.
 
 **CPU Mode:**
 ```bash
-docker run -d -p 8000:8000 --name sharpai jchristn77/sharpai:v4.1.1
+docker run -d -p 8000:8000 --name sharpai jchristn77/sharpai:v5.0.0
 ```
 
 **Force CPU Mode (even with GPU available):**
 ```bash
-docker run -d -e SHARPAI_FORCE_BACKEND=cpu -p 8000:8000 --name sharpai jchristn77/sharpai:v4.1.1
+docker run -d -e SHARPAI_FORCE_BACKEND=cpu -p 8000:8000 --name sharpai jchristn77/sharpai:v5.0.0
 ```
 
 **GPU Mode:**
@@ -130,7 +131,7 @@ docker run -d --gpus all \
   -e SHARPAI_REQUIRE_BACKEND=true \
   -p 8000:8000 \
   --name sharpai \
-  jchristn77/sharpai:v4.1.1
+  jchristn77/sharpai:v5.0.0
 ```
 
 **With persistent storage:**
@@ -143,14 +144,14 @@ docker run -d \
   -v $(pwd)/logs:/app/logs \
   -v $(pwd)/models:/app/models \
   --name sharpai \
-  jchristn77/sharpai:v4.1.1
+  jchristn77/sharpai:v5.0.0
 ```
 
 The image includes a Docker-safe `/app/sharpai.json` default, so a config mount is optional for quick smoke tests. Mount `sharpai.json`, `sharpai.db`, `logs`, and `models` for persistent deployments.
 
 ### Docker Compose
 
-The current server/dashboard image tag is `v4.1.1`. From the repository's `docker/` directory,
+The current server/dashboard image tag is `v5.0.0`. From the repository's `docker/` directory,
 run `./update.sh` to initialize a missing SQLite file and update/start the bundled stack.
 If starting Compose manually for the first time, run `touch sharpai.db` before `docker compose up -d`.
 The database source must be a file, never a directory. The database bind mount refuses to create
@@ -163,7 +164,7 @@ that empty directory with `rmdir sharpai.db`, create the file with `touch sharpa
 `docker compose up -d --force-recreate sharpai sharpai-ui`. Preserve any existing database contents.
 
 `SchemaVersion` identifies the settings schema and remains `2.0.0`; it is independent of the
-`v4.1.1` application/image release.
+`v5.0.0` application/image release.
 
 
 Create `docker-compose.yml`:
@@ -172,7 +173,7 @@ Create `docker-compose.yml`:
 ```yaml
 services:
   sharpai:
-    image: jchristn77/sharpai:v4.1.1
+    image: jchristn77/sharpai:v5.0.0
     ports:
       - "8000:8000"
     volumes:
@@ -213,7 +214,7 @@ services:
 ```yaml
 services:
   sharpai:
-    image: jchristn77/sharpai:v4.1.1
+    image: jchristn77/sharpai:v5.0.0
     ports:
       - "8000:8000"
     volumes:
@@ -535,7 +536,7 @@ All settings are in `sharpai.json` (auto-created on first run if missing).
 ```json
 {
   "SchemaVersion": "2.0.0",
-  "SoftwareVersion": "4.1.1",
+  "SoftwareVersion": "5.0.0",
   "HuggingFace": {
     "ApiKey": "hf_YOUR_API_KEY_HERE"
   },
@@ -708,7 +709,7 @@ bring up `docker/compose.yaml`; Grafana is at `http://localhost:9400`. Details i
 - Usage examples:
   ```bash
   # Docker
-  docker run -e SHARPAI_FORCE_BACKEND=cpu -p 8000:8000 jchristn77/sharpai:v4.1.1
+  docker run -e SHARPAI_FORCE_BACKEND=cpu -p 8000:8000 jchristn77/sharpai:v5.0.0
 
   # Bare metal (Linux/Mac)
   export SHARPAI_FORCE_BACKEND=cpu
@@ -945,7 +946,7 @@ docker logs sharpai
 **Fix:**
 ```bash
 # Change port
-docker run -d -p 8080:8000 --name sharpai jchristn77/sharpai:v4.1.1
+docker run -d -p 8080:8000 --name sharpai jchristn77/sharpai:v5.0.0
 
 # Or stop conflicting process
 sudo lsof -i :8000
@@ -1152,7 +1153,7 @@ cp sharpai.json sharpai.json.backup
 
 ### Docker context size
 
-The v4.1.1 Compose files default `SHARPAI_CONTEXT_SIZE` to `2048`, rather than the model's potentially much larger trained context. This keeps models such as Qwen3-8B practical in a Docker VM with limited memory. Increase the context explicitly when memory permits, for example `SHARPAI_CONTEXT_SIZE=4096 docker compose up -d`. An exit code of 137 during model loading can indicate memory pressure; account for model weights, KV cache, compute buffers, and other containers.
+The v5.0.0 Compose files default `SHARPAI_CONTEXT_SIZE` to `2048`, rather than the model's potentially much larger trained context. This keeps models such as Qwen3-8B practical in a Docker VM with limited memory. Increase the context explicitly when memory permits, for example `SHARPAI_CONTEXT_SIZE=4096 docker compose up -d`. An exit code of 137 during model loading can indicate memory pressure; account for model weights, KV cache, compute buffers, and other containers.
 
 ## Terminal client
 

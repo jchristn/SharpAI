@@ -38,7 +38,7 @@ def main():
                     time.sleep(0.1)
             if base is None:
                 raise RuntimeError('Download simulation did not become ready')
-            for framework in ['net8.0', 'net10.0']:
+            for framework in ['net10.0']:
                 with (output / (framework + '.log')).open('w') as results:
                     subprocess.run(['dotnet', 'test', 'src/Test.Xunit', '-f', framework, '--filter', 'FullyQualifiedName~DownloadSimulationTests'], cwd=ROOT, env={**os.environ, 'SHARPAI_TEST_HF_URL': base}, stdout=results, stderr=subprocess.STDOUT, check=True)
         finally:

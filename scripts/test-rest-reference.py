@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--framework',choices=['net8.0','net10.0'],default='net8.0')
+    parser.add_argument('--framework',choices=['net10.0'],default='net10.0')
     parser.add_argument('--model',type=pathlib.Path,required=True,help='Real local completion GGUF, imported into disposable storage')
     parser.add_argument('--embedding-source', default='https://huggingface.co/leliuga/all-MiniLM-L6-v2-GGUF/resolve/ddf2e25d5b8530422e7b14aa39f33a657ff9aec0/all-MiniLM-L6-v2.Q8_0.gguf',help='Pinned public GGUF source pulled through the saved Postman request')
     parser.add_argument('--output',type=pathlib.Path,default=pathlib.Path('artifacts/rest-reference'))

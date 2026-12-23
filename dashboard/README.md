@@ -1,6 +1,6 @@
 <img src="../assets/logo.png" height="48" alt="SharpAI">
 
-# SharpAI Dashboard (v4.1.1)
+# SharpAI Dashboard (v5.0.0)
 
 A React and TypeScript workspace for the SharpAI server, built with Vite. The dashboard uses shared, accessible controls and supports light and dark themes, English, Spanish, Portuguese, French, Italian, German, Simplified Chinese, Arabic, Russian, Malay, Hindi, and Japanese, and desktop, tablet, and phone layouts.
 
@@ -40,7 +40,7 @@ npm run e2e
 
 Playwright starts a separate preview server on port 3017 so it does not reuse the Docker dashboard on port 3000. Tests cover all routes in desktop light/dark, tablet, and mobile layouts, accessibility, navigation, login, settings preservation and error handling, chat, embeddings, model actions, model pulls, and API execution. Workflow fixtures validate browser behavior without changing the live server configuration or downloading models.
 
-Build the dashboard Docker image from the repository root using `./build-dashboard.sh v4.1.1`.
+Build the dashboard Docker image from the repository root using `./build-dashboard.sh v5.0.0`.
 
 ## Localization
 

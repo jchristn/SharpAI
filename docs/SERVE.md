@@ -15,8 +15,8 @@ unauthenticated service to other machines.
 
 ## Install, update, and remove
 
-Install the [.NET SDK](https://dotnet.microsoft.com/download) 8 or later. The package includes
-.NET 8 and .NET 10 implementations and permits major runtime roll-forward. NuGet tool packages
+Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The package targets
+.NET 10 and permits major runtime roll-forward (SharpAI.Serve 4.x is the last line for .NET 8). NuGet tool packages
 are framework-dependent; this is not a self-contained executable.
 
 Once the package has been published to your configured feed:
@@ -38,7 +38,7 @@ For an unreleased checkout, build and install from a local package feed:
 ```sh
 dotnet pack src/SharpAI.Serve -c Release -o artifacts/serve
 # Use the absolute path of artifacts/serve as <feed>.
-dotnet tool install --global SharpAI.Serve --add-source <feed> --version 4.1.1
+dotnet tool install --global SharpAI.Serve --add-source <feed> --version 5.0.0
 ```
 
 An isolated installation can use `--tool-path <directory>` instead of `--global` for **all three**
@@ -61,7 +61,7 @@ sharpai serve "C:\Models\assistant.gguf" --served-model-name assistant --port 80
 Use `sharpai serve --help` or `sharpai /?` or `sharpai usage` for the complete command reference. For source runs:
 
 ```sh
-dotnet run --project src/SharpAI.Serve -f net8.0 -- serve /models/assistant.gguf
+dotnet run --project src/SharpAI.Serve -f net10.0 -- serve /models/assistant.gguf
 ```
 
 ```sh
@@ -200,7 +200,7 @@ equivalents in the process environment.
 
 CPU native libraries and macOS Metal support ship with the portable tool. CUDA binaries are
 excluded from the NuGet package to keep it within feed size limits. For CUDA, obtain the matching
-LLamaSharp CUDA12 native library (1.1.2 when the tool runs on .NET 10, 0.30.0 on .NET 8) and its companion dependencies, then supply
+LLamaSharp 1.1.2 CUDA12 native library and its companion dependencies, then supply
 `--backend cuda --native-library /absolute/path/to/libllama.so` (Windows: `llama.dll`).
 Keep companion native libraries beside it and satisfy the platform's CUDA runtime requirements.
 Explicit unavailable backends fail startup. Auto selection can fall back to CPU. Native support
@@ -265,7 +265,7 @@ Keep stderr separate from stdout when collecting JSON logs. This does not config
 Example **standard** JSON completion (illustrative values):
 
 ```json
-{"schema_version":1,"timestamp":"2026-10-22T22:40:01.818745Z","severity":"Debug","service":"sharpai","version":"4.1.1","subsystem":"REST","event":"request.completed","message":"completed POST /api/chat from 127.0.0.1: 200 (31826ms, TTFT 6188ms, 82 input tok, 261 output tok)","request_id":"02104413-75cf-4537-8bed-33d73265c741","method":"POST","path":"/api/chat","source_ip":"127.0.0.1","request_content_length":336,"status":200,"duration_ms":31826.0,"model":"assistant","stream":true,"statistics_available":true,"ttft_ms":6188.0,"prompt_tokens":82,"completion_tokens":261,"total_tokens":343,"cancelled":false}
+{"schema_version":1,"timestamp":"2026-10-22T22:40:01.818745Z","severity":"Debug","service":"sharpai","version":"5.0.0","subsystem":"REST","event":"request.completed","message":"completed POST /api/chat from 127.0.0.1: 200 (31826ms, TTFT 6188ms, 82 input tok, 261 output tok)","request_id":"02104413-75cf-4537-8bed-33d73265c741","method":"POST","path":"/api/chat","source_ip":"127.0.0.1","request_content_length":336,"status":200,"duration_ms":31826.0,"model":"assistant","stream":true,"statistics_available":true,"ttft_ms":6188.0,"prompt_tokens":82,"completion_tokens":261,"total_tokens":343,"cancelled":false}
 ```
 
 The `request_id` matches the `X-SharpAI-Request` response header and correlates start/completion
@@ -348,7 +348,9 @@ Reasoning models return their reasoning separately (`thinking` on Ollama, `reaso
 chat, `reasoning` items on Responses); `think: false` or `reasoning_effort: "none"` skips it. With an
 mmproj projector (`--mmproj`, or a sibling `mmproj*.gguf`), chat accepts images (Ollama `images`, OpenAI
 `image_url` data URLs) and audio (`input_audio`), and capabilities include `vision` / `audio`. The
-`/v1/files` API is server-only, so `file_id` inputs return 400 here.
+`/v1/files` API is server-only, so `file_id` inputs return 400 here. Known issue: ultravox models
+transcribe clips shorter than 30 seconds incorrectly; Voxtral handles
+short clips.
 
 Invalid JSON/request/context is 400, unknown model or disabled/absent route is 404, incompatible
 model capability is 403, saturated generation capacity is 429, and unexpected inference failures
@@ -364,7 +366,7 @@ before a pending shutdown is observed.
 ## Validation and package lifecycle
 
 ```sh
-dotnet run --project src/Test.Serve -f net8.0
+dotnet run --project src/Test.Serve -f net10.0
 dotnet run --project src/Test.Serve -f net10.0
 python3 scripts/test-serve.py --model /models/test.gguf --embedding-model /models/embeddings.gguf
 python3 scripts/test-serve.py --framework net10.0 --model /models/test.gguf

@@ -6,13 +6,13 @@ tool. They all share one native backend selector (`NativeBackendInitializer`) an
 binaries in the LLamaSharp backend packages that SharpAI references (`LLamaSharp.Backend.Cpu` and
 `LLamaSharp.Backend.Cuda12`).
 
-SharpAI has three backends: `cpu`, `cuda`, and `metal`. The managed code targets `net8.0` and
-`net10.0`. The `net10.0` build uses LLamaSharp 1.1.2, whose llama.cpp includes newer architectures
-such as Qwen4 (`qwen4exp`). The `net8.0` build stays on LLamaSharp 0.30.0, because LLamaSharp 1.x
-depends on .NET 11 libraries that break .NET 8 at run time, so it can't load those architectures.
-The Docker image and the `sharpai` tool on a machine with .NET 10 use the `net10.0` build. The
-macOS, CUDA, and driver requirements below are for the `net10.0` build. The `net8.0` build supports
-macOS 14 or later and any driver that supports CUDA 12. For installation steps, see the [deployment guide](DEPLOYMENT_GUIDE.md).
+SharpAI has three backends: `cpu`, `cuda`, and `metal`. Since 5.0.0 the library, the server, and
+the `sharpai` tool target `net10.0` only and use LLamaSharp 1.1.2, whose llama.cpp includes newer
+architectures such as Qwen4 (`qwen4exp`). (LLamaSharp 1.x depends on .NET 11 libraries that break
+.NET 8 at run time, so SharpAI 4.x is the last line that runs on .NET 8.) The C# SDK
+(`SharpAI.Sdk`) builds on the `SharpAI` package's request and response types, so it targets `net10.0`
+too; SDK 4.1.1 still works from .NET 8 against a 5.0.0 server. `SharpAI.Client` and the TUI load no
+SharpAI engine code and still target `net8.0` and `net10.0`. For installation steps, see the [deployment guide](DEPLOYMENT_GUIDE.md).
 
 Legend: ✅ supported · ❌ not supported · ➖ not applicable to the platform
 
@@ -28,9 +28,9 @@ Legend: ✅ supported · ❌ not supported · ➖ not applicable to the platform
 | Linux (musl, e.g. Alpine) | x64 | ✅ AVX512 / AVX2 / AVX / no-AVX builds | ❌ | ➖ | ❌ | CPU |
 | Linux (musl) | ARM64 | ❌ | ❌ | ➖ | ❌ | Fails with `PlatformNotSupportedException` |
 | Linux | x86 / ARM (32-bit) | ❌ | ❌ | ➖ | ❌ | Fails with `PlatformNotSupportedException` |
-| macOS 15+ (14+ on .NET 8) | ARM64 (Apple Silicon) | ✅ | ➖ | ✅ | ➖ | Metal when `libggml-metal.dylib` is present, otherwise CPU |
-| macOS 15+ (14+ on .NET 8) | x64 (Intel) | ✅ | ➖ | ❌ | ❌ | CPU |
-| macOS 15+ (14+ on .NET 8) | x64 process on Apple Silicon (Rosetta 2) | ✅ dedicated `rosetta2` build | ➖ | ❌ | ➖ | CPU. Use an ARM64 .NET runtime to get Metal. |
+| macOS 15+ | ARM64 (Apple Silicon) | ✅ | ➖ | ✅ | ➖ | Metal when `libggml-metal.dylib` is present, otherwise CPU |
+| macOS 15+ | x64 (Intel) | ✅ | ➖ | ❌ | ❌ | CPU |
+| macOS 15+ | x64 process on Apple Silicon (Rosetta 2) | ✅ dedicated `rosetta2` build | ➖ | ❌ | ➖ | CPU. Use an ARM64 .NET runtime to get Metal. |
 
 ## Docker matrix
 
@@ -61,8 +61,8 @@ The `jchristn77/sharpai` image is published for `linux/amd64` and `linux/arm64/v
 - **CUDA on ARM64** on any OS, including NVIDIA Jetson and Grace Hopper.
 - **Metal on Intel Macs** and **Metal inside Docker**.
 - **32-bit processes** (x86 or ARM) on any OS.
-- **macOS 14 on .NET 10, and macOS 13 or earlier:** the LLamaSharp 1.1.2 native libraries need macOS 15, and 0.30.0 needs macOS 14.
-- **Newer architectures on .NET 8**, such as Qwen4 (`qwen4exp`). Run on .NET 10.
+- **macOS 14 or earlier:** the LLamaSharp 1.1.2 native libraries need macOS 15. Use SharpAI 4.x on older macOS.
+- **.NET 8 hosts** for the library, server, and `sharpai` tool. Use SharpAI 4.x, which can't load newer architectures such as Qwen4.
 - **musl-based Linux on ARM64.**
 - **Android and iOS.**
 

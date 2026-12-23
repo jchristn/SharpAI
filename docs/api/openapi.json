@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SharpAI Server API",
-    "version": "4.1.1",
+    "version": "5.0.0",
     "description": "Local AI inference server with Ollama- and OpenAI-compatible REST endpoints. Provides model management, embeddings, completions, and chat completions against locally hosted GGUF models via LlamaSharp. The OpenAPI document at /openapi.json and the Swagger UI at /swagger require bearer authentication.",
     "contact": {
       "name": "SharpAI",

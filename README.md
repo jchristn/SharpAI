@@ -148,7 +148,7 @@ git clone https://github.com/jchristn/SharpAI.git
 cd SharpAI
 ```
 
-The checked-in deployment uses server and dashboard images tagged `v4.1.1`.
+The checked-in deployment uses server and dashboard images tagged `v5.0.0`.
 On macOS or Linux, start the bundled stack from the repository root:
 
 ```sh
@@ -210,7 +210,7 @@ one GGUF model through both Ollama-compatible and OpenAI-compatible APIs on the 
 `vllm serve`, it accepts a Hugging Face repository and downloads the model on first use.
 It requires no database, authentication, or dashboard.
 
-Install the .NET 8 or .NET 10 SDK, then install the tool and start a model:
+Install the .NET 10 SDK, then install the tool and start a model:
 
 ```sh
 # Once available on your configured NuGet feed:
@@ -232,10 +232,10 @@ before the listener starts. Use `sharpai /?` for options and Ctrl+C to stop.
 To run directly from an unreleased checkout, use this command from the repository root:
 
 ```sh
-dotnet run --project src/SharpAI.Serve -f net8.0 -- serve /models/assistant.gguf --served-model-name assistant --port 8000
+dotnet run --project src/SharpAI.Serve -- serve /models/assistant.gguf --served-model-name assistant --port 8000
 ```
 
-Use `-f net10.0` with the .NET 10 SDK. For a NuGet tool installation from this checkout,
+For a NuGet tool installation from this checkout,
 see the [local-feed instructions](docs/SERVE.md#install-update-and-remove).
 
 Application text logs consistently use `timestamp Severity [Subsystem] message`.

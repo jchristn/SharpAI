@@ -2,11 +2,18 @@
 
 ## Current Version
 
+v5.0.0
+
+- Version aligned with the SharpAI 5.0.0 platform.
+- Breaking: `SharpAI.Sdk` targets .NET 10 only, because it uses request and response types from the `SharpAI`
+  package, which dropped .NET 8 for the LLamaSharp 1.1.2 engine. .NET 8 applications can keep using SDK 4.1.1
+  against a 5.0.0 server. `SharpAI.Client` still targets .NET 8 and .NET 10.
+
+## Previous Versions
+
 v4.1.1
 
 - Version aligned with the SharpAI 4.1.1 platform
-
-## Previous Versions
 
 v4.1.0
 

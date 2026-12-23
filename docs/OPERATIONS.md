@@ -57,7 +57,7 @@ cross-request prefix cache is claimed or implemented. See the pinned
 Inspect a local file without loading weights:
 
 ```sh
-dotnet run --project src/SharpAI.Server -f net8.0 -- --inspect /path/model.gguf
+dotnet run --project src/SharpAI.Server -f net10.0 -- --inspect /path/model.gguf
 ```
 
 Inspect a registered model with `POST /api/inspect`, body `{"model":"repository/model"}`, or
@@ -101,7 +101,7 @@ legacy auth-disabled settings do not enable open HTTP access.
 
 ```sh
 SHARPAI_TEST_MODEL_GGUF=/path/model.gguf \
-  dotnet run --project src/Test.Automated -c Release -f net8.0 -- \
+  dotnet run --project src/Test.Automated -c Release -f net10.0 -- \
   --benchmark --iterations 100 --concurrency 3 --max-tokens 64 --receipt receipt.json
 ```
 
@@ -117,7 +117,7 @@ and parallel chunked downloads remain deferred. Running supported pre-quantized 
 
 ## Current verification paths
 
-The current authenticated HTTP/collection harness requires .NET 8/10, Python 3, Postman CLI, network
+The current authenticated HTTP/collection harness requires .NET 10, Python 3, Postman CLI, network
 access to the pinned Hugging Face embedding fixture, and a real local completion GGUF:
 
 ```sh
@@ -234,9 +234,9 @@ been exercised locally; Metal logs confirmed native offload. Hosted CI remains u
 
 ## LLamaSharp 1.1.2 update (2026-12-22)
 
-On net10.0, `LlamaSharpVersion` is now 1.1.2 for LLamaSharp and both native backends. Its llama.cpp
-adds newer architectures, including Qwen4 (`qwen4exp` and `qwen4`). net8.0 stays on 0.30.0 (see
-below). The package layout
+`LlamaSharpVersion` is now 1.1.2 for LLamaSharp and both native backends. Its llama.cpp adds newer
+architectures, including Qwen4 (`qwen4exp` and `qwen4`). In 5.0.0 the engine projects dropped
+net8.0 (see below). The package layout
 (`LLamaSharpRuntimes/<rid>/native[/<variant>]`) is unchanged, so backend selection, preloading,
 and the architecture scan work without changes.
 
@@ -252,9 +252,10 @@ and the architecture scan work without changes.
   .NET 8 those packages resolve to their netstandard2.0 builds, and these break code compiled
   against the in-box .NET 8 libraries. The test host fails with `MissingMethodException`
   (`JsonObjectInfoValues.set_ObjectCreator`), and the server fails in the
-  `SyslogLogging.TelemetryInstruments` type initializer. net8.0 therefore keeps LLamaSharp 0.30.0
-  and `System.Text.Json` 10.0.16, so .NET 8 hosts can't run Qwen4. Their unsupported-architecture
-  error now suggests running on .NET 10.
+  `SyslogLogging.TelemetryInstruments` type initializer. Rather than ship two engines (0.30.0 on
+  net8.0, 1.1.2 on net10.0), 5.0.0 makes the library, server, `sharpai` tool, and engine test
+  projects net10.0-only, along with the C# SDK, which uses the library's model types.
+  `SharpAI.Client` and the TUI keep net8.0.
 - Vocabularies that mark `<think>`/`</think>`/`<tool_call>` as control tokens (Qwen3.5 and Qwen4)
   now decode special tokens, so reasoning and tool calls stay visible. Templates whose generation
   prompt opens `<think>` get that tag appended after llama.cpp renders them. Tool calls that use
@@ -291,7 +292,7 @@ Build the solution, then run the library-only worker on native Apple Silicon wit
 
 ```bash
 SHARPAI_ENABLE_NATIVE_LOGGING=true SHARPAI_CONTEXT_SIZE=128 \
-  dotnet src/Test.Automated/bin/Debug/net8.0/Test.Automated.dll \
+  dotnet src/Test.Automated/bin/Debug/net10.0/Test.Automated.dll \
   --native-backend-probe metal 999 /path/to/model.gguf
 ```
 
@@ -310,8 +311,8 @@ overrides, explicit host configuration, missing-Metal CPU fallback, and required
 python3 scripts/test-metal-library.py --model /path/to/model.gguf --output /tmp/sharpai-metal-evidence
 ```
 
-Each successful model case validates native offload counts as well as generated output. Both .NET
-frameworks run by default; use `--framework net8.0` or `--framework net10.0` to select one.
+Each successful model case validates native offload counts as well as generated output. It runs
+the `net10.0` build.
 
 ### Request history workspace
 

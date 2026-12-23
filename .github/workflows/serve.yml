@@ -40,17 +40,17 @@ jobs:
       - name: Deterministic contracts
         shell: bash
         run: |
-          dotnet run --project src/Test.Serve -f net8.0
+          dotnet run --project src/Test.Serve -f net10.0
           dotnet run --project src/Test.Serve -f net10.0
       - name: Native serving and saved Postman contracts
         shell: bash
         run: |
-          python scripts/test-serve.py --framework net8.0 --postman --model "$RUNNER_TEMP/stories.gguf" --embedding-model "$RUNNER_TEMP/embeddings.gguf"
+          python scripts/test-serve.py --framework net10.0 --postman --model "$RUNNER_TEMP/stories.gguf" --embedding-model "$RUNNER_TEMP/embeddings.gguf"
           python scripts/test-serve.py --framework net10.0 --model "$RUNNER_TEMP/stories.gguf" --embedding-model "$RUNNER_TEMP/embeddings.gguf"
       - name: Structured logging and detail contracts
         shell: bash
         run: |
-          python scripts/test-serve-logging.py --framework net8.0 --model "$RUNNER_TEMP/stories.gguf"
+          python scripts/test-serve-logging.py --framework net10.0 --model "$RUNNER_TEMP/stories.gguf"
           python scripts/test-serve-logging.py --framework net10.0 --model "$RUNNER_TEMP/stories.gguf"
       - name: NuGet tool install, PATH execution, update and remove
         shell: bash

@@ -65,7 +65,7 @@ def main():
             subprocess.run(command + ['up', '-d'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
         try:
             eventually(lambda: request(f'http://127.0.0.1:{grafana}/api/health'), 'Grafana readiness')
-            subprocess.run(['dotnet', 'run', '--project', 'src/Test.Tui', '-f', 'net8.0', '--', '--telemetry-probe', f'http://127.0.0.1:{otlp}', str(logs), args.api, str(runtime / 'trace')], cwd=ROOT, check=True)
+            subprocess.run(['dotnet', 'run', '--project', 'src/Test.Tui', '-f', 'net10.0', '--', '--telemetry-probe', f'http://127.0.0.1:{otlp}', str(logs), args.api, str(runtime / 'trace')], cwd=ROOT, check=True)
             trace_id = (runtime / 'trace').read_text()
             def metrics():
                 query = urllib.parse.urlencode({'query': '{__name__=~"sharpai_(client|tui).*"}'})

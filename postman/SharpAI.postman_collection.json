@@ -1781,7 +1781,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"version\": \"4.1.1\"\n}"
+                  "body": "{\n  \"version\": \"5.0.0\"\n}"
                 },
                 {
                   "name": "401 bearer challenge",
@@ -5306,7 +5306,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"status\": \"healthy\",\n  \"version\": \"4.1.1\",\n  \"backend\": \"cpu\",\n  \"native_initialized\": true,\n  \"utc\": \"2026-01-01T00:00:00Z\"\n}"
+                  "body": "{\n  \"status\": \"healthy\",\n  \"version\": \"5.0.0\",\n  \"backend\": \"cpu\",\n  \"native_initialized\": true,\n  \"utc\": \"2026-01-01T00:00:00Z\"\n}"
                 }
               ],
               "event": [
@@ -5530,7 +5530,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"openapi\": \"3.0.3\",\n  \"info\": {\n    \"title\": \"SharpAI Server API\",\n    \"version\": \"4.1.1\"\n  },\n  \"paths\": {}\n}"
+                  "body": "{\n  \"openapi\": \"3.0.3\",\n  \"info\": {\n    \"title\": \"SharpAI Server API\",\n    \"version\": \"5.0.0\"\n  },\n  \"paths\": {}\n}"
                 },
                 {
                   "name": "401 bearer challenge",
@@ -5630,7 +5630,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"status\": \"ready\",\n  \"version\": \"4.1.1\",\n  \"native_initialized\": true,\n  \"database_initialized\": true,\n  \"models_directory_ready\": true,\n  \"logs_directory_ready\": true,\n  \"telemetry_ready\": true\n}"
+                  "body": "{\n  \"status\": \"ready\",\n  \"version\": \"5.0.0\",\n  \"native_initialized\": true,\n  \"database_initialized\": true,\n  \"models_directory_ready\": true,\n  \"logs_directory_ready\": true,\n  \"telemetry_ready\": true\n}"
                 }
               ],
               "event": [

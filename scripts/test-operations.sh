@@ -52,9 +52,9 @@ wait_for() {
 wait_for "http://127.0.0.1:$SIM_PORT/hf/health"
 dotnet build src/SharpAI.sln > "$OUT/build.log" 2>&1
 dotnet build sdk/csharp/src/SharpAI.Sdk.sln > "$OUT/sdk-build.log" 2>&1
-export SHARPAI_TEST_WORKER_DLL="$ROOT/src/Test.Automated/bin/Debug/net8.0/Test.Automated.dll"
+export SHARPAI_TEST_WORKER_DLL="$ROOT/src/Test.Automated/bin/Debug/net10.0/Test.Automated.dll"
 start_server() {
-    (cd "$RUNTIME"; exec env SHARPAI_FORCE_BACKEND=cpu SHARPAI_CONTEXT_SIZE=512 dotnet "$ROOT/src/SharpAI.Server/bin/Debug/net8.0/SharpAI.Server.dll") > "$OUT/server.log" 2>&1 &
+    (cd "$RUNTIME"; exec env SHARPAI_FORCE_BACKEND=cpu SHARPAI_CONTEXT_SIZE=512 dotnet "$ROOT/src/SharpAI.Server/bin/Debug/net10.0/SharpAI.Server.dll") > "$OUT/server.log" 2>&1 &
     SERVER_PID=$!
     wait_for "http://127.0.0.1:$SERVER_PORT/health"
 }
@@ -64,13 +64,13 @@ import json, sys
 print(json.dumps({'path': sys.argv[1], 'name': 'ops-story'}))
 PY
 curl --fail --silent -H 'Content-Type: application/json' --data-binary "@$RUNTIME/import.json" "http://127.0.0.1:$SERVER_PORT/api/import" > "$OUT/import.json"
-for framework in net8.0 net10.0; do
+for framework in net10.0; do
     env -u SHARPAI_TEST_MODEL_GGUF SHARPAI_TEST_HF_URL="http://127.0.0.1:$SIM_PORT/hf" SHARPAI_TEST_SERVER_URL="http://127.0.0.1:$SERVER_PORT" \
         dotnet test src/Test.Xunit/Test.Xunit.csproj -f "$framework" --collect:'XPlat Code Coverage' --results-directory "$OUT/$framework/contracts"
     SHARPAI_TEST_MODEL_GGUF="$MODEL" dotnet test src/Test.Xunit/Test.Xunit.csproj -f "$framework" --no-restore \
         --filter 'FullyQualifiedName~NativeOperationsTests|FullyQualifiedName~EngineReliabilityTests' --collect:'XPlat Code Coverage' --results-directory "$OUT/$framework/native"
 done
-for framework in net8.0 net10.0; do
+for framework in net10.0; do
     dotnet run --project sdk/csharp/src/Test.Automated -f "$framework" --no-build -- --contracts "http://127.0.0.1:$SERVER_PORT" > "$OUT/sdk-$framework.log"
 done
 SHARPAI_TEST_SERVER_URL="http://127.0.0.1:$SERVER_PORT" python3 -m unittest discover -s sdk/python/tests -p 'test_*.py'

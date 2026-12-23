@@ -1,6 +1,38 @@
 # Changelog
 
-## v4.2.0
+## v5.0.0
+
+### Breaking changes
+
+- The engine packages and hosts (`SharpAI`, `SharpAI.Http`, `SharpAI.Server`, and the `SharpAI.Serve` tool)
+  target **.NET 10 only**. LLamaSharp 1.x depends on .NET 11 libraries that fail at run time on .NET 8, and
+  shipping two engines (0.30.0 on .NET 8, 1.1.2 on .NET 10) would have made behaviour depend on the runtime.
+  SharpAI 4.x remains the .NET 8 line. The C# SDK (`SharpAI.Sdk`) uses the `SharpAI` package's request and
+  response types, so it is .NET 10-only too; SDK 4.1.1 keeps working from .NET 8 against a 5.0.0 server.
+  `SharpAI.Client` and the TUI still target .NET 8 and .NET 10.
+- The native libraries need **macOS 15** or later (macOS 14 before).
+- The CUDA 12 backend is built with CUDA 12.9 and needs an **R575 or newer** NVIDIA driver. It ships native
+  kernels only for compute capability 8.6; other GPUs compile kernels from PTX on first load, which can take
+  minutes. The Docker CUDA image installs the CUDA 12.9 runtime and cuBLAS, and `compose-cuda.yaml` keeps a
+  persistent kernel cache volume. Not yet tested on NVIDIA hardware.
+
+### Engine
+
+- LLamaSharp 0.30.0 → 1.1.2 (llama.cpp `1579b02`), adding newer architectures including **Qwen4** (`qwen4exp`).
+  `/api/show` reports them as supported, and they no longer fail with `unsupported_model_architecture`.
+- Vocabularies that mark `<think>`, `</think>`, and tool-call tags as control tokens (Qwen3.5, Qwen4) now keep
+  those tags in the output, so reasoning separation and tool calls work. The opening `<think>` that these
+  templates expect is restored when llama.cpp renders them as plain ChatML.
+- Tool calls in the `<function=name><parameter=key>value</parameter></function>` format are parsed.
+- A prompt that tokenizes to zero tokens is rejected with a 400 error instead of aborting the process.
+- Image prompts use more tokens with the new image tokenizer (SmolVLM2: 154 instead of 88 per image).
+- `System.Text.Json` is pinned to 11.0.1.
+- The `SharpAI` NuGet package no longer duplicates LLamaSharp native libraries as content.
+
+### Known issues
+
+- **Ultravox** returns wrong transcriptions for audio shorter than 30 seconds (an upstream llama.cpp change).
+  Longer clips work. Voxtral transcribes short clips correctly and is the recommended audio model.
 
 ### Standalone serving
 
@@ -19,10 +51,11 @@
   command-line options override it, and relative paths resolve against the file.
 - A downloaded model is served as `<repository>` or `<repository>:<quant>` unless `--served-model-name` is given.
 
-### Library
+### Library and tests
 
 - `JsonFileModelRegistry`: a database-free, process-safe `IModelRegistryMethods` stored as one JSON file.
 - `ModelPullService.PullAsync` overload taking a `registryName`, so one repository can be registered once per quantization.
+- The NUnit adapter runs suite setup and teardown hooks, so the live-model suites pass under NUnit.
 
 ## v4.1.1
 

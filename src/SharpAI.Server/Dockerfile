@@ -14,9 +14,7 @@ WORKDIR /src
 COPY . .
 
 # Build and publish
-# SharpAI and SharpAI.Server multi-target net8.0;net10.0 - pin to net10.0 so the
-# publish command produces a single output directory rather than trying to write
-# both TFMs into /app/publish.
+# SharpAI and SharpAI.Server target net10.0 only.
 WORKDIR /src/SharpAI.Server
 RUN dotnet publish SharpAI.Server.csproj -c Release -f net10.0 -o /app/publish \
     --no-self-contained \
