@@ -202,7 +202,9 @@ cannot reliably replace the response with a new HTTP status or error body.
 This is the implemented SharpAI surface, not every endpoint or feature in upstream Ollama or OpenAI.
 There are no image/audio generation, hosted assistants, vector stores, batch, or fine-tuning routes, and
 the Responses API has no hosted tools (web search, file search, code interpreter) or background mode.
-Text, embedding, image, and audio support depend on the model: images and audio need an mmproj projector
+Models whose architecture the bundled llama.cpp does not include fail with 400 `unsupported_model_architecture`;
+`/api/show` reports `model_info["sharpai.architecture_supported"]` and a `warning` for them. Text, embedding, image,
+and audio support depend on the model: images and audio need an mmproj projector
 next to the model. Tool definitions and tool-call messages are supported for chat and Responses; the
 caller executes tools and supplies their results. Text streams as it is generated, and tool calls are sent
 once complete. JSON output uses grammar constraints and depends on the model.
@@ -659,7 +661,7 @@ Show model information
 
 Each accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.
 
-**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.
+**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length, the sharpai.* context keys, and sharpai.architecture_supported (false when this build's llama.cpp cannot run the model's architecture, in which case a top-level warning explains why).
 
 **Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
 

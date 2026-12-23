@@ -4551,7 +4551,7 @@
     "/api/show": {
       "post": {
         "summary": "Show model information",
-        "description": "Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.",
+        "description": "Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length, the sharpai.* context keys, and sharpai.architecture_supported (false when this build's llama.cpp cannot run the model's architecture, in which case a top-level warning explains why).",
         "tags": [
           "Ollama - Models"
         ],

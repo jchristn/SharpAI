@@ -202,7 +202,9 @@ cannot reliably replace the response with a new HTTP status or error body.
 This is the implemented SharpAI surface, not every endpoint or feature in upstream Ollama or OpenAI.
 There are no image/audio generation, hosted assistants, vector stores, batch, or fine-tuning routes, and
 the Responses API has no hosted tools (web search, file search, code interpreter) or background mode.
-Text, embedding, image, and audio support depend on the model: images and audio need an mmproj projector
+Models whose architecture the bundled llama.cpp does not include fail with 400 `unsupported_model_architecture`;
+`/api/show` reports `model_info["sharpai.architecture_supported"]` and a `warning` for them. Text, embedding, image,
+and audio support depend on the model: images and audio need an mmproj projector
 next to the model. Tool definitions and tool-call messages are supported for chat and Responses; the
 caller executes tools and supplies their results. Text streams as it is generated, and tool calls are sent
 once complete. JSON output uses grammar constraints and depends on the model.

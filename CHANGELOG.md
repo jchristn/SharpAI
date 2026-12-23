@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.1.1
+
+### Fixes
+
+- Loading a model whose architecture this build's llama.cpp doesn't include (for example Qwen4's `qwen4exp` on LLamaSharp 0.30.0) returns 400 `unsupported_model_architecture` with a message naming the model, the architecture, and what to do, instead of 500 with the raw native error. The server rejects such models before evicting other models to make room.
+- `/api/show` reports `model_info["sharpai.architecture_supported"]`, plus a top-level `warning` when the architecture can't run, so clients can tell before loading. Support is read from the architecture names compiled into the loaded `libllama`.
+
 ## v4.1.0
 
 Ollama and OpenAI compatibility release. Every NuGet package (`SharpAI`, `SharpAI.Client`, `SharpAI.Sdk`, `SharpAI.Serve`), the Python SDK (`sharpai`), the JavaScript SDK (now published as `@jchristn/sharpai-sdk`; the `@sharpai/sdk` name was never published), and the `jchristn77/sharpai` / `jchristn77/sharpai-ui` images are versioned 4.1.0.
