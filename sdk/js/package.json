@@ -1,5 +1,5 @@
 {
-  "name": "@sharpai/sdk",
+  "name": "@jchristn/sharpai-sdk",
   "version": "4.1.0",
   "description": "TypeScript SDK for interacting with SharpAI server instances - providing Ollama and OpenAI compatible API wrappers for local AI inference",
   "main": "dist/index.js",
@@ -42,7 +42,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jchristn/sharpai"
+    "url": "git+https://github.com/jchristn/sharpai.git"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",

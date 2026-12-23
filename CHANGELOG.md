@@ -2,7 +2,7 @@
 
 ## v4.1.0
 
-Ollama and OpenAI compatibility release. Every NuGet package (`SharpAI`, `SharpAI.Client`, `SharpAI.Sdk`, `SharpAI.Serve`), the Python and JavaScript SDKs, and the `jchristn77/sharpai` / `jchristn77/sharpai-ui` images are versioned 4.1.0.
+Ollama and OpenAI compatibility release. Every NuGet package (`SharpAI`, `SharpAI.Client`, `SharpAI.Sdk`, `SharpAI.Serve`), the Python SDK (`sharpai`), the JavaScript SDK (now published as `@jchristn/sharpai-sdk`; the `@sharpai/sdk` name was never published), and the `jchristn77/sharpai` / `jchristn77/sharpai-ui` images are versioned 4.1.0.
 
 ### Breaking changes
 

@@ -7,7 +7,7 @@ complete endpoint support from the server/Postman inventory or from a passing SD
 | SDK | README | Automated tests | Live-server console tool |
 | --- | --- | --- | --- |
 | C# `SharpAI.Sdk` | [C# guide](../sdk/csharp/README.md) | HTTP transport/secret-log unit tests plus an older live consumer harness | `Test.SharpAISdk` interactive app exists; its authentication flow needs updating |
-| JavaScript/TypeScript `@sharpai/sdk` | [JS/TS guide](../sdk/js/README.md) | Vitest HTTP-mocked unit tests | No dedicated console app or live-server harness |
+| JavaScript/TypeScript `@jchristn/sharpai-sdk` | [JS/TS guide](../sdk/js/README.md) | Vitest HTTP-mocked unit tests | No dedicated console app or live-server harness |
 | Python `sharpai` | [Python guide](../sdk/python/README.md) | Standard-library unit tests and a small live operations suite | No dedicated console app; live tests need current bearer setup |
 
 The C# directory also contains `SharpAI.Client`, the HTTP transport used by the TUI. It supports

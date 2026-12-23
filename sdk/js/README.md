@@ -2,7 +2,7 @@
   <img src="https://github.com/jchristn/sharpai/blob/main/assets/logo.png" width="256" height="256">
 </div>
 
-# @sharpai/sdk
+# @jchristn/sharpai-sdk
 
 **A TypeScript SDK for interacting with SharpAI server instances - providing Ollama and OpenAI compatible API wrappers for local AI inference.**
 
@@ -20,7 +20,7 @@
   Embeddings | Completions | Chat | Model Management | Streaming Support
 </p>
 
-**IMPORTANT** - @sharpai/sdk assumes you have deployed the SharpAI REST server. If you are integrating a SharpAI library directly into your code, use of this SDK is not necessary.
+**IMPORTANT** - @jchristn/sharpai-sdk assumes you have deployed the SharpAI REST server. If you are integrating a SharpAI library directly into your code, use of this SDK is not necessary.
 
 ---
 
@@ -41,13 +41,13 @@
 ## Installation
 
 ```bash
-npm install @sharpai/sdk
+npm install @jchristn/sharpai-sdk
 ```
 
 Or with yarn:
 
 ```bash
-yarn add @sharpai/sdk
+yarn add @jchristn/sharpai-sdk
 ```
 
 ## Quick Start
@@ -55,7 +55,7 @@ yarn add @sharpai/sdk
 ### Basic Usage
 
 ```typescript
-import { SharpAISdk } from '@sharpai/sdk';
+import { SharpAISdk } from '@jchristn/sharpai-sdk';
 
 // Initialize the SDK
 const sdk = new SharpAISdk('http://localhost:8000');
@@ -277,7 +277,7 @@ import {
   OpenAIGenerateCompletionResultHelpers,
   OpenAIGenerateChatCompletionResultHelpers,
   SharpAIPullModelResponseHelpers,
-} from '@sharpai/sdk';
+} from '@jchristn/sharpai-sdk';
 
 // Get tokens per second from completion result
 const result = await sdk.ollama.generateCompletion(request);
@@ -352,7 +352,7 @@ import type {
   OllamaChatMessage,
   OpenAIGenerateChatCompletionRequest,
   OpenAIGenerateChatCompletionResult,
-} from '@sharpai/sdk';
+} from '@jchristn/sharpai-sdk';
 ```
 
 ## Requirements
@@ -370,7 +370,7 @@ The server requires bearer authentication. Supply a bearer token to the construc
 sign in to obtain a bearer session token (stored on the client automatically):
 
 ```ts
-import { SharpAISdk } from '@sharpai/sdk';
+import { SharpAISdk } from '@jchristn/sharpai-sdk';
 
 // API bearer credential (shown once on creation) or interactive session token:
 const sdk = new SharpAISdk('http://127.0.0.1:8000', { token: 'eyJ...' });        // bearer token
