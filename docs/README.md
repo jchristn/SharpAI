@@ -46,4 +46,4 @@ python3 scripts/check-tui.py
 These structural checks do not execute inference or establish SDK parity. Each live harness documents
 its prerequisites, target, cleanup, and limits.
 
-- [Standalone serving](SERVE.md): `sharpai serve`, NuGet tool lifecycle, CLI options, and unauthenticated single-model inference.
+- [Standalone serving](SERVE.md): `sharpai serve`, Hugging Face downloads and the model cache, settings files, NuGet tool lifecycle, CLI options, and unauthenticated single-model inference.

@@ -1,6 +1,8 @@
 namespace Test.Nunit
 {
+    using System;
     using System.Collections;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
 
@@ -31,7 +33,18 @@ namespace Test.Nunit
         [TestCaseSource(nameof(TestCases))]
         public async Task RunCase(TestCaseDescriptor testCase)
         {
-            await testCase.ExecuteAsync(CancellationToken.None).ConfigureAwait(false);
+            // Suites share state through BeforeSuite/AfterSuite hooks (for example the live model fixture), so run them
+            // around each case exactly as the xUnit adapter does.
+            TestSuiteDescriptor? suite = SharpAISuites.All.FirstOrDefault(candidate => String.Equals(candidate.SuiteId, testCase.SuiteId, StringComparison.Ordinal));
+            try
+            {
+                if (suite?.BeforeSuiteAsync != null) await suite.BeforeSuiteAsync(CancellationToken.None).ConfigureAwait(false);
+                await testCase.ExecuteAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (suite?.AfterSuiteAsync != null) await suite.AfterSuiteAsync(CancellationToken.None).ConfigureAwait(false);
+            }
         }
     }
 }

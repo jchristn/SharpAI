@@ -56,6 +56,7 @@ namespace SharpAI.Serve
                 logging.Settings = settings;
                 using ServeLogOutput output = new ServeLogOutput(logging, options);
                 ServeBanner.Write(logging);
+                await ServeModelDownloader.ResolveAsync(options, logging, shutdown.Token).ConfigureAwait(false);
                 logging.Log(Severity.Info, "loading " + options.ModelName + "...");
                 ServeEnvironment.Apply(options);
                 if (options.NativeLibrary != null) NativeLibraryLoader.Configure(options.NativeLibrary, options.Backend);

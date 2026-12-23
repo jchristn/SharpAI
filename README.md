@@ -206,19 +206,26 @@ an NVIDIA deployment, see `docker/compose-cpu.yaml` and `docker/compose-cuda.yam
 ## Model server quick start
 
 `SharpAI.Serve` is the single-model server project. It runs on macOS, Windows, and Linux and serves
-an existing GGUF through both Ollama-compatible and OpenAI-compatible APIs on the same port.
-It requires no registry, database, authentication, or dashboard.
+one GGUF model through both Ollama-compatible and OpenAI-compatible APIs on the same port. Like
+`vllm serve`, it accepts a Hugging Face repository and downloads the model on first use.
+It requires no database, authentication, or dashboard.
 
 Install the .NET 8 or .NET 10 SDK, then install the tool and start a model:
 
 ```sh
 # Once available on your configured NuGet feed:
 dotnet tool install --global SharpAI.Serve
-sharpai serve /models/assistant.gguf --served-model-name assistant --port 8000
+sharpai serve unsloth/Qwen3-8B-GGUF --quant Q4_K_M --port 8000   # download, then serve
+sharpai serve /models/assistant.gguf --served-model-name assistant # or serve a local file
+sharpai serve --settings ./serve.json                              # or read options from JSON
 ```
 
 Keep `$HOME/.dotnet/tools` (macOS/Linux) or `%USERPROFILE%\.dotnet\tools` (Windows) on PATH.
-The command runs from any directory; replace the model path with your own GGUF file.
+The command runs from any directory. Downloads are verified, include split shards and the
+multimodal projector, and are cached in `~/.sharpai/models` (`--models-dir` or `SHARPAI_HOME`
+change it); gated repositories use `--hf-token` or `HF_TOKEN`. See
+[Download from Hugging Face](docs/SERVE.md#download-from-hugging-face) and
+[Settings file](docs/SERVE.md#settings-file).
 It binds to `127.0.0.1` by default and accepts requests without a bearer token. The model loads
 before the listener starts. Use `sharpai /?` for options and Ctrl+C to stop.
 

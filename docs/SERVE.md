@@ -1,13 +1,14 @@
 # Standalone model serving
 
-`SharpAI.Serve` installs the `sharpai` command. It serves one GGUF file on macOS, Windows,
-or Linux through Ollama-compatible and OpenAI-compatible HTTP APIs. It loads the model
+`SharpAI.Serve` installs the `sharpai` command. It serves one GGUF model on macOS, Windows,
+or Linux through Ollama-compatible and OpenAI-compatible HTTP APIs. The model can be a local
+file or, as with `vllm serve`, a Hugging Face repository that is downloaded on first use. It loads the model
 before opening its listener. Inference executes locally using SharpAI's shared engine and
 HTTP handlers, including chat templates, tool calls, streaming, token usage, and context admission.
 Compatibility covers the endpoints below; this is not a vLLM implementation or its complete API.
 
-There is no authentication, dashboard, registry, database, settings file, remote download,
-or management API. The model stays in its original location. The managed SharpAI server
+There is no authentication, dashboard, database, or management API. A local model stays in its
+original location; a downloaded one is cached in the models directory (default `~/.sharpai/models`). The managed SharpAI server
 remains the choice for authenticated, multitenant operation and the web/TUI administration clients.
 Standalone serving defaults to loopback. Choose the bind address deliberately when exposing this
 unauthenticated service to other machines.
@@ -49,6 +50,9 @@ See Microsoft's [tool installation guidance](https://learn.microsoft.com/en-us/d
 ## Run a model
 
 ```sh
+# Download from Hugging Face on first use, then reuse the cached copy:
+sharpai serve unsloth/Qwen3-8B-GGUF --quant Q4_K_M
+# Or serve a local file:
 sharpai serve /models/assistant.gguf --served-model-name assistant --port 8000
 # Windows example:
 sharpai serve "C:\Models\assistant.gguf" --served-model-name assistant --port 8000
@@ -75,13 +79,95 @@ requires an API key value, any placeholder works; this server does not authentic
 SharpAI SDK inference calls use the server origin without a bearer. SDK management methods and
 TUI/web administration require the managed server and cannot operate against this reduced host.
 
+## Download from Hugging Face
+
+The model argument may be a repository ID or a Hugging Face URL instead of a file:
+
+| Argument | Downloads |
+| --- | --- |
+| `unsloth/Qwen3-8B-GGUF` | The preferred quantization from the default branch |
+| `unsloth/Qwen3-8B-GGUF --quant Q4_K_M` | The first file matching `Q4_K_M` |
+| `unsloth/Qwen3-8B-GGUF --quant Q5_K_M,Q4_K_M` | `Q5_K_M`, or `Q4_K_M` when there is no `Q5_K_M` |
+| `https://huggingface.co/<org>/<repo>/tree/<revision>` | The preferred quantization at that branch, tag, or commit |
+| `https://huggingface.co/<org>/<repo>/resolve/<revision>/<file>.gguf` | Exactly that file (`blob` URLs work too) |
+
+Without `--quant`, the server's default order is used: `Q4_K_M` first, then nearby quantizations,
+the same choice `ollama pull hf.co/...` makes. `--quant` matches a whole token in the file path, case-insensitively, so
+`Q4_K` does not pick `Q4_K_M`, and Unsloth's dynamic quants are selected with `UD-Q4_K_XL`. If
+nothing matches, startup fails and lists the available files. Speculative-decoding draft files are
+never picked automatically.
+
+Each download is the complete model: every shard of a split model, plus the repository's matching
+`mmproj` projector, so vision and audio models work without `--mmproj`. Files are pinned to the
+revision's commit, verified against their SHA-256 hashes, and published to the cache only once
+complete; an interrupted download resumes on the next run. Progress shows on the terminal, or as
+a log line every 10% when output is redirected or `--log-format json` is set.
+
+**Cache.** Downloads go to `--models-dir`, else the settings file's `models-dir`, else
+`$SHARPAI_HOME/models`, else `~/.sharpai/models`. The directory holds one file (or directory, for
+split and multimodal models) per model and a `registry.json` that maps names to files. Later runs
+with the same argument and `--quant` reuse the cached model without contacting Hugging Face, so
+cached models also start offline. Several processes may share one cache. To remove a model,
+delete its files and its `registry.json` entry; a missing file is downloaded again. The managed
+SharpAI server keeps its own models directory and database and does not read this cache.
+
+**Name.** A downloaded model is served under the argument you gave, plus `:<quant>` when
+`--quant` is set (for example `unsloth/Qwen3-8B-GGUF:Q4_K_M`); for a URL, the repository with
+`/<file>` and `@<revision>` as applicable. `--served-model-name` overrides it. `GET /v1/models` and
+`GET /api/tags` report the name.
+
+**Gated and private repositories.** Accept the model's terms on huggingface.co, then supply a token
+with read access through `--hf-token`, the settings file's `hf-token`, the `HF_TOKEN` or
+`HUGGING_FACE_HUB_TOKEN` environment variable, or the token file `huggingface-cli login` writes
+(`$HF_HOME/token`, default `~/.cache/huggingface/token`), in that order. Public repositories need
+no token. Hugging Face answers 401 both for a gated repository without a token and for a
+repository that does not exist; startup fails with guidance in either case.
+
+## Settings file
+
+`--settings <file.json>` reads any option from a JSON object. Keys are option names without the
+dashes; camelCase, PascalCase, and snake_case spellings work too (`contextSize`, `context_size`).
+`model` sets the model argument, `quant` may be a string or an array, `quiet` is a boolean, and
+comments and trailing commas are allowed:
+
+```json
+{
+  // Served on all interfaces with an 8K window.
+  "model": "unsloth/Qwen3-8B-GGUF",
+  "quant": ["Q4_K_M", "Q4_0"],
+  "models-dir": "~/models",
+  "host": "0.0.0.0",
+  "port": 8080,
+  "context-size": 8192,
+  "parallel": 4,
+  "log-detail": "minimal"
+}
+```
+
+```sh
+sharpai serve --settings ./serve.json
+sharpai serve --settings ./serve.json --port 9000      # command line overrides the file
+sharpai serve Qwen/Qwen3-0.6B-GGUF --settings ./serve.json   # so does a model argument
+```
+
+Relative paths in the file (`model`, `models-dir`, `chat-template`, `mmproj`, `native-library`,
+`log-file`) resolve against the file's directory, and `~` expands to your home directory. Unknown
+keys and values of the wrong type fail startup. A token in a settings file is a secret; restrict the file's
+permissions, or leave the token out and use `HF_TOKEN`. The file is unrelated to the managed
+server's `sharpai.json`.
+
 ## Options
 
 | Option | Default | Meaning |
 | --- | --- | --- |
+| `<model>` | Required | Local `.gguf` file, Hugging Face repository ID, or Hugging Face URL |
+| `--quant` | Automatic (`Q4_K_M` first) | Comma-separated quantizations to download, in order of preference |
+| `--models-dir` | `$SHARPAI_HOME/models` or `~/.sharpai/models` | Download cache |
+| `--hf-token` | `HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN`, or the `huggingface-cli` token file | Token for gated or private repositories |
+| `--settings` | None | JSON file of options; command-line options override it |
 | `--host` | `127.0.0.1` | IP address or `localhost`; `0.0.0.0` exposes IPv4 interfaces |
 | `--port` | `8000` | Listen port, 1–65535 |
-| `--served-model-name` | Filename without extension | Exact model name required in requests |
+| `--served-model-name` | Filename without extension, or the repository argument | Exact model name required in requests |
 | `--api` | `both` | `ollama`, `openai`, or `both` |
 | `--backend` | `auto` | `auto`, `cpu`, `cuda`, or `metal`; explicit choices must load |
 | `--context-size` | Trained model context, or 4096 | Positive context window in tokens |
@@ -108,8 +194,9 @@ Use `--option=value` or `--option value`. Repeated and unknown options fail. `--
 parsing for filenames beginning with `-`. Generation requests override the CLI defaults using
 OpenAI `max_tokens`/`temperature`/`seed` or Ollama `options.num_predict`/`temperature`/`seed`.
 The context window still limits prompt plus generated tokens. A small-context model may need a
-lower output budget. This host does not read the managed server's `sharpai.json` or initialize
-`~/.sharpai`; CLI runtime settings override inherited equivalents in the process environment.
+lower output budget. This host does not read the managed server's `sharpai.json`; it creates only
+the models directory, and only when downloading. CLI runtime settings override inherited
+equivalents in the process environment.
 
 CPU native libraries and macOS Metal support ship with the portable tool. CUDA binaries are
 excluded from the NuGet package to keep it within feed size limits. For CUDA, obtain the matching

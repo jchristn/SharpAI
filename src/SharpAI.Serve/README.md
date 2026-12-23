@@ -1,14 +1,20 @@
 # SharpAI.Serve
 
-Serve one local GGUF model with Ollama-compatible and OpenAI-compatible inference APIs:
+Serve one GGUF model with Ollama-compatible and OpenAI-compatible inference APIs:
 
 ```sh
-sharpai serve /path/to/model.gguf --port 8000
+sharpai serve unsloth/Qwen3-8B-GGUF --quant Q4_K_M   # download from Hugging Face, then serve
+sharpai serve /path/to/model.gguf --port 8000        # serve a local file
+sharpai serve --settings ./serve.json                # read options from a JSON file
 ```
 
-This standalone executable has no authentication, dashboard, management endpoints, registry, or
-configuration database. It loads the model before accepting requests. Models remain at the paths you
-provide. See [standalone guide](https://github.com/jchristn/SharpAI/blob/main/docs/SERVE.md) for installation, options, examples, and validation.
+A repository ID or Hugging Face URL downloads the model on first use (every shard plus a matching
+`mmproj` projector, verified by SHA-256) into `~/.sharpai/models`, or `--models-dir` /
+`$SHARPAI_HOME/models`, and reuses it afterwards. Gated repositories take `--hf-token`, `HF_TOKEN`,
+or the `huggingface-cli login` token. Command-line options override the settings file.
+
+This standalone executable has no authentication, dashboard, management endpoints, or database.
+It loads the model before accepting requests. Local models remain at the paths you provide. See [standalone guide](https://github.com/jchristn/SharpAI/blob/main/docs/SERVE.md) for installation, options, examples, and validation.
 
 The NuGet tool package is `SharpAI.Serve`; the installed command is `sharpai`.
 

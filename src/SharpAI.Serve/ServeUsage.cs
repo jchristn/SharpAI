@@ -3,14 +3,30 @@ namespace SharpAI.Serve
     internal static class ServeUsage
     {
         internal const string Text = """
-SharpAI - Serve one local GGUF model through familiar inference APIs
+SharpAI - Serve one GGUF model through familiar inference APIs
 
 USAGE
-  sharpai serve <model.gguf> [options]
+  sharpai serve <model> [options]
+  sharpai serve --settings <file.json> [options]
   sharpai serve --help
   sharpai /?
   sharpai usage
   sharpai --version
+
+MODEL
+  <model>                        A local .gguf file, a Hugging Face repository ID
+                                 (unsloth/Qwen3-8B-GGUF), or a Hugging Face URL
+                                 (.../tree/<revision> or .../resolve/<rev>/<file>.gguf).
+                                 Repositories download once, verified, then are reused.
+  --quant <name[,name...]>       Quantization to download, in order of preference,
+                                 e.g. Q4_K_M or UD-Q4_K_XL. Default: automatic
+  --models-dir <path>            Download cache. Default: $SHARPAI_HOME/models,
+                                 or ~/.sharpai/models
+  --hf-token <token>             Hugging Face token for gated/private repositories.
+                                 Default: HF_TOKEN, HUGGING_FACE_HUB_TOKEN, or the
+                                 'huggingface-cli login' token file
+  --settings <file.json>         Read options from JSON ("port": 8080, "model": ...);
+                                 command-line options override the file
 
 SERVER
   --host <address>               IP address or localhost. Default: 127.0.0.1
@@ -44,15 +60,22 @@ FILES AND LOGGING
   -h, --help, /?, usage         Show help
 
 BEHAVIOR
-  No authentication, dashboard, management APIs, config file, or database.
-  One local model; no downloads, model switching, copying, or registry.
-  Paths resolve relative to your working directory; installed tools run anywhere.
+  No authentication, dashboard, management APIs, or database.
+  One model per process; no model switching, copying, or deletion through the API.
+  Downloads include split shards and a matching mmproj projector, and are tracked in
+  <models-dir>/registry.json; delete a model's files and registry entry to remove it.
+  Paths resolve relative to your working directory (settings-file paths, relative to
+  the file); installed tools run anywhere.
   Inference requests may override generation defaults; context limits still apply.
   The model loads before the listener starts and /ready succeeds.
   Ctrl+C or SIGTERM cancels requests and gracefully releases the model.
   Exit codes: 0 normal/help, 2 invalid arguments, 1 startup/runtime failure.
 
 EXAMPLES
+  sharpai serve unsloth/Qwen3-8B-GGUF
+  sharpai serve unsloth/Qwen3-8B-GGUF --quant Q4_K_M --port 8080
+  sharpai serve ggml-org/SmolVLM-256M-Instruct-GGUF --models-dir /data/models
+  sharpai serve --settings ./serve.json
   sharpai serve ./models/assistant.gguf
   sharpai serve ./models/assistant.gguf --port 8080 --served-model-name assistant
   sharpai serve /models/assistant.gguf --backend cuda --gpu-layers all --parallel 4

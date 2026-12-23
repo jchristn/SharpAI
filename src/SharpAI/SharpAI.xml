@@ -9084,6 +9084,18 @@
             downloaded is sent before any data is transferred so callers can show the total size.</param>
             <param name="token">Cancellation token.</param><returns>Registered model.</returns>
         </member>
+        <member name="M:SharpAI.Operations.ModelPullService.PullAsync(SharpAI.Hosting.HuggingFaceClient,SharpAI.Services.ModelFileService,System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.Int32},System.Action{SharpAI.Operations.ModelPullProgress},System.String,System.Threading.CancellationToken)">
+            <summary>Pull an immutable, complete, verified model set and register it under <paramref name="registryName"/>,
+            so one repository can be registered once per quantization choice. Missing upstream hashes fail closed.
+            Cancellation preserves resumable staging files.</summary>
+            <param name="client">Repository client.</param><param name="registry">Registry facade.</param>
+            <param name="storage">Storage directory.</param><param name="name">Repository ID or Hugging Face URL to pull.</param>
+            <param name="priority">Quantization preferences; null uses the default order.</param>
+            <param name="progress">Progress callback; null disables reporting.</param>
+            <param name="registryName">Name to register and look up the model under; null or empty uses <paramref name="name"/>.
+            An existing model with this name is returned without downloading.</param>
+            <param name="token">Cancellation token.</param><returns>Registered model.</returns>
+        </member>
         <member name="T:SharpAI.Operations.ModelPullSource">
             <summary>Immutable validated Hugging Face source. Parsing never contacts a host or exposes credentials. Thread safe.</summary>
         </member>
@@ -11654,6 +11666,90 @@
             <param name="typeToConvert">Type to convert.</param>
             <param name="options">JSON serializer options.</param>
             <returns>JsonConverter.</returns>
+        </member>
+        <member name="T:SharpAI.Services.JsonFileModelRegistry">
+            <summary>
+            Model registry stored as one JSON file, for hosts without a database such as <c>sharpai serve</c>. Every operation
+            reads the file, and changes are written atomically (temporary file, then replace) under an exclusive lock file,
+            so several processes sharing a models directory see each other's downloads. Thread safe and process safe.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.#ctor(System.String)">
+            <summary>
+            Create a registry backed by <paramref name="path"/>. The file and its directory are created on first write.
+            </summary>
+            <param name="path">Registry file path, for example <c>~/.sharpai/models/registry.json</c>.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="path"/> is null or empty.</exception>
+        </member>
+        <member name="P:SharpAI.Services.JsonFileModelRegistry.Path">
+            <summary>
+            Registry file path. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Services.JsonFileModelRegistry.LockTimeoutMs">
+            <summary>
+            How long to wait for another process's lock before failing, in milliseconds. Default 30000, minimum 100.
+            </summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when the value is below 100.</exception>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.Enumerate(SharpAI.Models.EnumerationQuery)">
+            <summary>
+            Enumerate registered models with the query's exact-match filters, date range, ordering, and paging.
+            </summary>
+            <param name="query">Query; null uses defaults.</param>
+            <returns>One page of models; never null.</returns>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.GetByGuid(System.Guid)">
+            <summary>
+            Read a model by identifier.
+            </summary>
+            <param name="guid">Model identifier.</param>
+            <returns>The model, or null when absent.</returns>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.GetByName(System.String)">
+            <summary>
+            Read a model by exact name.
+            </summary>
+            <param name="name">Model name.</param>
+            <returns>The model, or null when absent.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="name"/> is null or empty.</exception>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.GetMany(System.Collections.Generic.List{System.Guid})">
+            <summary>
+            Read the models with the given identifiers; absent identifiers are skipped.
+            </summary>
+            <param name="guids">Identifiers; null returns an empty list.</param>
+            <returns>Matching models; never null.</returns>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.ExistsByGuid(System.Guid)">
+            <summary>
+            Whether a model with the identifier is registered.
+            </summary>
+            <param name="guid">Model identifier.</param>
+            <returns>True when registered.</returns>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.Add(SharpAI.Models.ModelFile)">
+            <summary>
+            Register a model. When a model with the same name exists, it is returned unchanged.
+            </summary>
+            <param name="modelFile">Model to add.</param>
+            <returns>The registered model.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="modelFile"/> is null.</exception>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.Update(SharpAI.Models.ModelFile)">
+            <summary>
+            Replace a registered model by identifier.
+            </summary>
+            <param name="modelFile">Updated model.</param>
+            <returns>The updated model.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="modelFile"/> is null.</exception>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">Thrown when the model is not registered.</exception>
+        </member>
+        <member name="M:SharpAI.Services.JsonFileModelRegistry.Delete(System.Guid)">
+            <summary>
+            Remove a model by identifier; absent identifiers are ignored. Model files are not deleted.
+            </summary>
+            <param name="guid">Model identifier.</param>
         </member>
         <member name="T:SharpAI.Services.ModelEngineEntry">
             <summary>

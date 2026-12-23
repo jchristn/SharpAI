@@ -44,15 +44,32 @@ namespace SharpAI.Operations
         /// <param name="progress">Progress callback; null disables reporting. A first report with zero bytes
         /// downloaded is sent before any data is transferred so callers can show the total size.</param>
         /// <param name="token">Cancellation token.</param><returns>Registered model.</returns>
-        public static async Task<ModelFile> PullAsync(HuggingFaceClient client, ModelFileService registry, string storage,
+        public static Task<ModelFile> PullAsync(HuggingFaceClient client, ModelFileService registry, string storage,
             string name, Dictionary<string, int> priority, Action<ModelPullProgress> progress, CancellationToken token = default)
+        {
+            return PullAsync(client, registry, storage, name, priority, progress, null, token);
+        }
+
+        /// <summary>Pull an immutable, complete, verified model set and register it under <paramref name="registryName"/>,
+        /// so one repository can be registered once per quantization choice. Missing upstream hashes fail closed.
+        /// Cancellation preserves resumable staging files.</summary>
+        /// <param name="client">Repository client.</param><param name="registry">Registry facade.</param>
+        /// <param name="storage">Storage directory.</param><param name="name">Repository ID or Hugging Face URL to pull.</param>
+        /// <param name="priority">Quantization preferences; null uses the default order.</param>
+        /// <param name="progress">Progress callback; null disables reporting.</param>
+        /// <param name="registryName">Name to register and look up the model under; null or empty uses <paramref name="name"/>.
+        /// An existing model with this name is returned without downloading.</param>
+        /// <param name="token">Cancellation token.</param><returns>Registered model.</returns>
+        public static async Task<ModelFile> PullAsync(HuggingFaceClient client, ModelFileService registry, string storage,
+            string name, Dictionary<string, int> priority, Action<ModelPullProgress> progress, string registryName, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(registry);
             ArgumentException.ThrowIfNullOrWhiteSpace(storage);
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             ModelPullSource source = ModelPullSource.Parse(name);
-            name = name.Trim();
+            string sourceName = name.Trim();
+            name = String.IsNullOrWhiteSpace(registryName) ? sourceName : registryName.Trim();
             string key = Path.GetFullPath(storage) + "|" + name;
             while (!_Pulls.TryAdd(key, 0)) await Task.Delay(50, token).ConfigureAwait(false);
             string published = null;

@@ -1,5 +1,29 @@
 # Changelog
 
+## v4.2.0
+
+### Standalone serving
+
+- `sharpai serve` accepts a Hugging Face repository ID (`sharpai serve unsloth/Qwen3-8B-GGUF`) or URL
+  (`.../tree/<revision>`, `.../resolve/<revision>/<file>.gguf`) as well as a local file. The model is
+  downloaded on first use with the managed server's verified pull pipeline (all shards plus a
+  matching `mmproj` projector, pinned to the commit, SHA-256 checked, resumable) and reused afterwards,
+  including offline.
+- `--quant Q4_K_M[,fallback...]` chooses the quantization; without it the Ollama-style default order applies.
+  A quantization that matches no file fails startup and lists the available files.
+- `--models-dir` sets the download cache; the default is `$SHARPAI_HOME/models`, else `~/.sharpai/models`.
+  A `registry.json` in that directory records downloads and is safe to share between processes.
+- `--hf-token` for gated and private repositories, falling back to `HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN`,
+  and the `huggingface-cli login` token file.
+- `--settings <file.json>` reads any option from a JSON file (`"model"`, `"port"`, `"context-size"`, ...);
+  command-line options override it, and relative paths resolve against the file.
+- A downloaded model is served as `<repository>` or `<repository>:<quant>` unless `--served-model-name` is given.
+
+### Library
+
+- `JsonFileModelRegistry`: a database-free, process-safe `IModelRegistryMethods` stored as one JSON file.
+- `ModelPullService.PullAsync` overload taking a `registryName`, so one repository can be registered once per quantization.
+
 ## v4.1.1
 
 ### Dashboard
