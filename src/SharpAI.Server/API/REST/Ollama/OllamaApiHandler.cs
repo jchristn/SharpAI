@@ -124,16 +124,9 @@ namespace SharpAI.Server.API.REST.Ollama
                             long now = Environment.TickCount64;
                             if (now - lastUpdate < 250 && report.Fraction < 1 && report.Downloaded > 0) return;
                             lastUpdate = now;
-                            updates.Writer.TryWrite(_Serializer.SerializeJson(new
-                            {
-                                status = report.Fraction >= 1 ? "verifying" : "downloading",
-                                file = report.FileName ?? Path.GetFileName(report.Path),
-                                downloaded = report.Downloaded,
-                                total = report.Total,
-                                percent = report.Fraction,
-                                fileIndex = report.FileIndex,
-                                fileCount = report.FileCount
-                            }, false));
+                            // Registration (fraction 1) is reported below as Ollama's closing status lines.
+                            if (report.Fraction >= 1) return;
+                            updates.Writer.TryWrite(_Serializer.SerializeJson(OllamaPullProgressFormatter.Downloading(report), false));
                         }, token).ConfigureAwait(false);
                 }
                 finally
@@ -141,7 +134,9 @@ namespace SharpAI.Server.API.REST.Ollama
                     updates.Writer.TryComplete();
                     await sending.ConfigureAwait(false);
                 }
-                await SharpAI.Server.Classes.Runtime.RequestDiagnostics.SendChunk(req, Encoding.UTF8.GetBytes(_Serializer.SerializeJson(new { status = "success", downloaded = model.ContentLength, total = model.ContentLength, percent = 1 }, false) + "\n"), true, token).ConfigureAwait(false);
+                foreach (string closing in new[] { OllamaPullProgressFormatter.VerifyingDigest, OllamaPullProgressFormatter.WritingManifest })
+                    await SharpAI.Server.Classes.Runtime.RequestDiagnostics.SendChunk(req, Encoding.UTF8.GetBytes(_Serializer.SerializeJson(OllamaPullProgressFormatter.Closing(closing, model.ContentLength), false) + "\n"), false, token).ConfigureAwait(false);
+                await SharpAI.Server.Classes.Runtime.RequestDiagnostics.SendChunk(req, Encoding.UTF8.GetBytes(_Serializer.SerializeJson(OllamaPullProgressFormatter.Closing(OllamaPullProgressFormatter.Success, model.ContentLength), false) + "\n"), true, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
@@ -329,9 +324,13 @@ namespace SharpAI.Server.API.REST.Ollama
             OllamaDeleteModelRequest dmr,
             CancellationToken token = default)
         {
-            if (String.IsNullOrEmpty(dmr.Model)) throw new ArgumentNullException(nameof(dmr.Model));
-
             req.Http.Response.ContentType = Constants.JsonContentType;
+
+            if (dmr == null || String.IsNullOrWhiteSpace(dmr.Model))
+            {
+                req.Http.Response.StatusCode = 400;
+                return new { error = "A model name is required; supply 'model' (or the legacy 'name')." };
+            }
 
             ModelFile modelFile = _ModelFileService.GetByName(dmr.Model);
             if (modelFile == null)
@@ -347,10 +346,39 @@ namespace SharpAI.Server.API.REST.Ollama
             }
             else
             {
-                _ModelFileService.Delete(modelFile.GUID);
-                _ModelEngineService.UnloadModel(SharpAI.Operations.GgufShards.Resolve(_Settings.Storage.ModelsDirectory, modelFile.GUID));
-                SharpAI.Operations.GgufShards.Delete(_Settings.Storage.ModelsDirectory, modelFile.GUID);
+                RemoveModel(modelFile);
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Delete a registered model: registry record, resident engine, and files.
+        /// </summary>
+        internal void RemoveModel(ModelFile modelFile)
+        {
+            if (modelFile == null) throw new ArgumentNullException(nameof(modelFile));
+            _ModelFileService.Delete(modelFile.GUID);
+            _ModelEngineService.UnloadModel(SharpAI.Operations.GgufShards.Resolve(_Settings.Storage.ModelsDirectory, modelFile.GUID));
+            SharpAI.Operations.GgufShards.Delete(_Settings.Storage.ModelsDirectory, modelFile.GUID);
+        }
+
+        /// <summary>
+        /// Detect a registered model's Ollama capabilities (and template/metadata), falling back to the registry's
+        /// completion/embedding flags when its files cannot be read.
+        /// </summary>
+        internal ModelCapabilityInfo GetCapabilities(ModelFile modelFile)
+        {
+            if (modelFile == null) throw new ArgumentNullException(nameof(modelFile));
+            try
+            {
+                string path = SharpAI.Operations.GgufShards.Resolve(_Settings.Storage.ModelsDirectory, modelFile.GUID);
+                string directory = Path.Combine(_Settings.Storage.ModelsDirectory, modelFile.GUID.ToString());
+                return ModelCapabilityDetector.Detect(path, directory, modelFile.Completions, modelFile.Embeddings);
+            }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+            {
+                SharpAI.Logging.JsonLog.Debug(_Logging, _Header + "capability detection failed for " + modelFile.Name + ": " + ex.Message);
+                return new ModelCapabilityInfo { Capabilities = ModelCapabilityDetector.Basic(modelFile.Completions, modelFile.Embeddings) };
             }
         }
 
@@ -436,7 +464,7 @@ namespace SharpAI.Server.API.REST.Ollama
 
             foreach (ModelFile modelFile in modelFiles)
             {
-                ret.Add(modelFile.ToOllamaModelDetails());
+                ret.Add(modelFile.ToOllamaModelDetails(GetCapabilities(modelFile).Capabilities));
             }
 
             return new { models = ret };
@@ -526,12 +554,102 @@ namespace SharpAI.Server.API.REST.Ollama
             return ret;
         }
 
-        internal Task<object> GenerateEmbeddings(ApiRequest request, OllamaGenerateEmbeddingsRequest body, CancellationToken token = default)
-        { return _Inference.GenerateEmbeddings(request, body, token); }
-        internal Task<object> GenerateCompletion(ApiRequest request, OllamaGenerateCompletionRequest body, CancellationToken token = default)
-        { return _Inference.GenerateCompletion(request, body, token); }
-        internal Task<object> GenerateChatCompletion(ApiRequest request, OllamaGenerateChatCompletionRequest body, CancellationToken token = default)
-        { return _Inference.GenerateChatCompletion(request, body, token); }
+        internal async Task<object> GenerateEmbeddings(ApiRequest request, OllamaGenerateEmbeddingsRequest body, CancellationToken token = default)
+        {
+            TimeSpan? keepAlive = ParseKeepAlive(body?.KeepAlive);
+            string path = ResolveEnginePath(body?.Model);
+            try { return await _Inference.GenerateEmbeddings(request, body, token).ConfigureAwait(false); }
+            finally { FinishRequest(path, keepAlive); }
+        }
+
+        internal async Task<object> GenerateCompletion(ApiRequest request, OllamaGenerateCompletionRequest body, CancellationToken token = default)
+        {
+            TimeSpan? keepAlive = ParseKeepAlive(body?.KeepAlive);
+            if (body != null && String.IsNullOrEmpty(body.Prompt))
+            {
+                object lifecycle = await LoadOrUnload(request, body.Model, keepAlive, false, token).ConfigureAwait(false);
+                if (lifecycle != null) return lifecycle;
+            }
+
+            string path = ResolveEnginePath(body?.Model);
+            try { return await _Inference.GenerateCompletion(request, body, token).ConfigureAwait(false); }
+            finally { FinishRequest(path, keepAlive); }
+        }
+
+        internal async Task<object> GenerateChatCompletion(ApiRequest request, OllamaGenerateChatCompletionRequest body, CancellationToken token = default)
+        {
+            TimeSpan? keepAlive = ParseKeepAlive(body?.KeepAlive);
+            if (body != null && (body.Messages == null || body.Messages.Count == 0))
+            {
+                object lifecycle = await LoadOrUnload(request, body.Model, keepAlive, true, token).ConfigureAwait(false);
+                if (lifecycle != null) return lifecycle;
+            }
+
+            string path = ResolveEnginePath(body?.Model);
+            try { return await _Inference.GenerateChatCompletion(request, body, token).ConfigureAwait(false); }
+            finally { FinishRequest(path, keepAlive); }
+        }
+
+        private static TimeSpan? ParseKeepAlive(string value)
+        {
+            if (!KeepAliveParser.TryParse(value, out TimeSpan? keepAlive))
+                throw new WebserverException(ApiResultEnum.BadRequest, "Invalid keep_alive value '" + value + "'. Use a number of seconds or a duration such as \"5m\".");
+            return keepAlive;
+        }
+
+        private string ResolveEnginePath(string name)
+        {
+            if (String.IsNullOrEmpty(name)) return null;
+            ModelPreset preset = _Presets?.GetByName(name);
+            ModelFile modelFile = _ModelFileService.GetByName(preset != null ? preset.ModelName : name);
+            if (modelFile == null) return null;
+            try { return SharpAI.Operations.GgufShards.Resolve(_Settings.Storage.ModelsDirectory, modelFile.GUID); }
+            catch (InvalidDataException) { return null; }
+            catch (IOException) { return null; }
+        }
+
+        private void FinishRequest(string path, TimeSpan? keepAlive)
+        {
+            if (path == null) return;
+            try
+            {
+                if (_ModelEngineService.ApplyKeepAlive(path, keepAlive))
+                    SharpAI.Logging.JsonLog.Debug(_Logging, _Header + "unloaded " + path + " after request (keep_alive 0)");
+            }
+            catch (Exception ex)
+            {
+                SharpAI.Logging.JsonLog.Warn(_Logging, _Header + "failed to apply keep_alive for " + path + ": " + ex.Message);
+            }
+        }
+
+        // Ollama semantics: a generate/chat request with an empty prompt/messages only loads the model
+        // (done_reason "load"), or unloads it when keep_alive is 0 (done_reason "unload"). Returns null when the
+        // model is unknown so the shared handler produces its normal 404.
+        private async Task<object> LoadOrUnload(ApiRequest request, string name, TimeSpan? keepAlive, bool chat, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(name)) throw new WebserverException(ApiResultEnum.BadRequest, "A model name is required.");
+            string path = ResolveEnginePath(name);
+            if (path == null) return null;
+
+            string reason;
+            if (keepAlive.HasValue && keepAlive.Value == TimeSpan.Zero)
+            {
+                _ModelEngineService.ApplyKeepAlive(path, keepAlive);
+                reason = "unload";
+            }
+            else
+            {
+                await _ModelEngineService.GetByModelFileAsync(path, token).ConfigureAwait(false);
+                _ModelEngineService.ApplyKeepAlive(path, keepAlive);
+                reason = "load";
+            }
+
+            request.Http.Response.ContentType = Constants.JsonContentType;
+            string createdAt = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", System.Globalization.CultureInfo.InvariantCulture);
+            if (chat)
+                return new { model = name, created_at = createdAt, message = new { role = "assistant", content = "" }, done = true, done_reason = reason };
+            return new { model = name, created_at = createdAt, response = "", done = true, done_reason = reason };
+        }
 
         #endregion
 #pragma warning restore CS1998

@@ -1,10 +1,13 @@
 namespace SharpAI.Serve
 {
     using System;
+    using System.Collections.Generic;
     using System.Globalization;
     using System.Text.Json;
+    using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
+    using SharpAI.Helpers;
     using SharpAI.Http;
     using SharpAI.Models;
     using SharpAI.Models.Ollama;
@@ -24,6 +27,7 @@ namespace SharpAI.Serve
         private readonly Serializer _Serializer = new Serializer();
         private readonly CancellationTokenSource _Stopping = new CancellationTokenSource();
         private int _Active;
+        private ModelCapabilityInfo? _Capabilities;
         private bool _Started;
         internal ServeHost(ServeOptions options, SingleModel model, LoggingModule logging)
         {
@@ -52,15 +56,10 @@ namespace SharpAI.Serve
             if (options.Api != "openai")
             {
                 OllamaInferenceHandler ollama = new OllamaInferenceHandler(model, transport, logging, _Serializer);
-                _Server.Get("/api/tags", request => Task.FromResult<object>(new { models = new[] { model.Metadata.ToOllamaModelDetails() } }));
-                _Server.Get("/api/ps", request => Task.FromResult<object>(new { models = new[] { model.Metadata.ToOllamaModelDetails() } }));
+                _Server.Get("/api/tags", request => Task.FromResult<object>(new { models = new[] { model.Metadata.ToOllamaModelDetails(Capabilities().Capabilities) } }));
+                _Server.Get("/api/ps", request => Task.FromResult<object>(new { models = new[] { model.Metadata.ToOllamaModelDetails(Capabilities().Capabilities) } }));
                 _Server.Get("/api/version", request => Task.FromResult<object>(new { version = ServeVersion.Current }));
-                Post<OllamaShowModelInfoRequest>("/api/show", (request, body, token) => Task.FromResult<object?>(new
-                {
-                    details = new { format = "gguf", family = model.Metadata.Family, parameter_size = model.Metadata.ParameterCount.ToString(CultureInfo.InvariantCulture) },
-                    model_info = new { architecture = model.Metadata.Family, context_length = model.ContextSize },
-                    capabilities = new { embeddings = model.Metadata.Embeddings, completions = model.Metadata.Completions }
-                }));
+                Post<OllamaShowModelInfoRequest>("/api/show", (request, body, token) => Task.FromResult<object?>(ShowModel()));
                 Post<OllamaGenerateEmbeddingsRequest>("/api/embed", ollama.GenerateEmbeddings);
                 Post<OllamaGenerateCompletionRequest>("/api/generate", ollama.GenerateCompletion);
                 Post<OllamaGenerateChatCompletionRequest>("/api/chat", ollama.GenerateChatCompletion);
@@ -72,6 +71,15 @@ namespace SharpAI.Serve
                 {
                     @object = "list", data = new[] { new { id = options.ModelName, @object = "model", created = new DateTimeOffset(model.Metadata.CreatedUtc).ToUnixTimeSeconds(), owned_by = "sharpai" } }
                 }));
+                foreach (string route in new[] { OpenAIModelRoutes.ModelRoute, OpenAIModelRoutes.OwnedModelRoute })
+                {
+                    _Server.Get(route, request =>
+                    {
+                        string? id = OpenAIModelRoutes.GetModelId(request);
+                        ModelFile? found = id == null ? null : model.Find(id);
+                        return Task.FromResult<object>(found == null ? OpenAIModelRoutes.NotFound(request, id) : OpenAIModelRoutes.ToModelObject(found));
+                    });
+                }
                 Post<OpenAIGenerateEmbeddingsRequest>("/v1/embeddings", openai.GenerateEmbeddings);
                 Post<OpenAIGenerateCompletionRequest>("/v1/completions", openai.GenerateCompletion);
                 Post<OpenAIGenerateChatCompletionRequest>("/v1/chat/completions", openai.GenerateChatCompletion);
@@ -100,12 +108,14 @@ namespace SharpAI.Serve
                 {
                     return await InferenceErrors.RunInference(request, async () =>
                     {
+                        object? lifecycle = LoadRequest(request, path);
+                        if (lifecycle != null) return lifecycle;
                         T body;
                         try { body = ServeRequestDefaults.Read<T>(request.Http.Request.DataAsString, path, _Options, _Serializer); }
                         catch (JsonException error) { throw new WebserverException(ApiResultEnum.BadRequest, error.Message); }
                         catch (ArgumentException error) { throw new WebserverException(ApiResultEnum.BadRequest, error.Message); }
                         using JsonDocument raw = JsonDocument.Parse(request.Http.Request.DataAsString);
-                        string name = raw.RootElement.GetProperty("model").GetString()!;
+                        string name = ServeRequestDefaults.ModelName(raw.RootElement)!;
                         bool streaming = raw.RootElement.TryGetProperty("stream", out JsonElement stream) && stream.ValueKind is JsonValueKind.True or JsonValueKind.False ? stream.ValueKind == JsonValueKind.True : path is "/api/chat" or "/api/generate";
                         _RequestLog.Describe(request.Http, name, streaming);
                         ModelFile? metadata = _Model.Find(name);
@@ -119,6 +129,78 @@ namespace SharpAI.Serve
                 finally { Interlocked.Decrement(ref _Active); }
             });
         }
+        private ModelCapabilityInfo Capabilities()
+        {
+            // Serve has no projector option, so no mmproj search: vision/audio are reported only when usable.
+            if (_Capabilities != null) return _Capabilities;
+            try { _Capabilities = ModelCapabilityDetector.Detect(_Options.ModelPath, null, _Model.Metadata.Completions, _Model.Metadata.Embeddings); }
+            catch (Exception error) when (error is System.IO.IOException || error is System.IO.InvalidDataException || error is UnauthorizedAccessException)
+            {
+                _Capabilities = new ModelCapabilityInfo { Capabilities = ModelCapabilityDetector.Basic(_Model.Metadata.Completions, _Model.Metadata.Embeddings) };
+            }
+            return _Capabilities;
+        }
+
+        private object ShowModel()
+        {
+            ModelCapabilityInfo detected = Capabilities();
+            ModelFile metadata = _Model.Metadata;
+            string architecture = detected.Architecture ?? metadata.Family;
+            Dictionary<string, object> modelInfo = new Dictionary<string, object>();
+            if (!String.IsNullOrEmpty(architecture)) modelInfo["general.architecture"] = architecture;
+            long? parameterCount = detected.ParameterCount ?? (metadata.ParameterCount > 0 ? metadata.ParameterCount : null);
+            if (parameterCount != null) modelInfo["general.parameter_count"] = parameterCount.Value;
+            if (!String.IsNullOrEmpty(architecture)) modelInfo[architecture + ".context_length"] = detected.ContextLength ?? _Model.ContextSize;
+            modelInfo["sharpai.effective_context_length"] = _Model.ContextSize;
+            return new
+            {
+                model = _Options.ModelName,
+                modelfile = "",
+                parameters = "",
+                template = detected.ChatTemplate ?? "",
+                details = new
+                {
+                    parent_model = "",
+                    format = "gguf",
+                    family = metadata.Family,
+                    families = new[] { metadata.Family },
+                    parameter_size = metadata.ParameterCount.ToString(CultureInfo.InvariantCulture)
+                },
+                model_info = modelInfo,
+                capabilities = detected.Capabilities
+            };
+        }
+
+        // Ollama semantics: /api/generate with an empty prompt or /api/chat with no messages only loads the model.
+        // Serve keeps its single model resident for the process lifetime, so keep_alive (validated here) is not
+        // applied and even keep_alive 0 answers done_reason "load".
+        private object? LoadRequest(ApiRequest request, string path)
+        {
+            if (path != "/api/generate" && path != "/api/chat") return null;
+            JsonObject? body;
+            try { body = JsonNode.Parse(request.Http.Request.DataAsString) as JsonObject; }
+            catch (JsonException) { return null; }
+            if (body == null) return null;
+            bool empty = path == "/api/generate"
+                ? body["prompt"] == null || (body["prompt"] is JsonValue prompt && prompt.TryGetValue(out string? text) && String.IsNullOrEmpty(text))
+                : body["messages"] == null || (body["messages"] is JsonArray messages && messages.Count == 0);
+            if (!empty) return null;
+            string? name = body["model"] is JsonValue value && value.TryGetValue(out string? model) ? model : null;
+            if (String.IsNullOrWhiteSpace(name)) throw new WebserverException(ApiResultEnum.BadRequest, "A model name is required.");
+            JsonNode? keepAlive = body["keep_alive"];
+            if (keepAlive != null)
+            {
+                bool valid = keepAlive is JsonValue keep && (keep.TryGetValue(out double _) || (keep.TryGetValue(out string? duration) && KeepAliveParser.TryParse(duration, out TimeSpan? _)));
+                if (!valid) throw new WebserverException(ApiResultEnum.BadRequest, "Invalid keep_alive value. Use a number of seconds or a duration such as \"5m\".");
+            }
+            _RequestLog.Describe(request.Http, name, false);
+            if (_Model.Find(name) == null) throw new WebserverException(ApiResultEnum.NotFound, "Only model '" + _Options.ModelName + "' is served.");
+            request.Http.Response.ContentType = "application/json";
+            string createdAt = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", CultureInfo.InvariantCulture);
+            if (path == "/api/chat") return new { model = name, created_at = createdAt, message = new { role = "assistant", content = "" }, done = true, done_reason = "load" };
+            return new { model = name, created_at = createdAt, response = "", done = true, done_reason = "load" };
+        }
+
         private static async Task NotFoundAsync(HttpContextBase context)
         {
             context.Response.StatusCode = 404; context.Response.ContentType = "application/json";

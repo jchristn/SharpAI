@@ -73,6 +73,36 @@ namespace Test.Server
                         Assert.Contains(await Body(r), "\"models\"");
                     }),
 
+                new TestCaseDescriptor("Server", "OpenAI_Model_Missing", "GET /v1/models/{id} returns the OpenAI model_not_found envelope, including slash names",
+                    async ct =>
+                    {
+                        foreach (string path in new[] { "/v1/models/sharpai-contract-missing", "/v1/models/owner%2Fsharpai-contract-missing", "/v1/models/owner/sharpai-contract-missing" })
+                        {
+                            HttpResponseMessage r = await client.GetAsync(root + path, ct).ConfigureAwait(false);
+                            Assert.Status(r, 404);
+                            string body = await Body(r);
+                            Assert.Contains(body, "\"code\":\"model_not_found\"");
+                            Assert.Contains(body, "\"param\":\"model\"");
+                        }
+                    }),
+
+                new TestCaseDescriptor("Server", "Ollama_Delete_Requires_Name", "DELETE /api/delete without a model name is 400, and 'model' or 'name' bind",
+                    async ct =>
+                    {
+                        Assert.Status(await Send(client, HttpMethod.Delete, root + "/api/delete", "{}", ct).ConfigureAwait(false), 400);
+                        Assert.Status(await Send(client, HttpMethod.Delete, root + "/api/delete", "{\"model\":\"sharpai-contract-missing\"}", ct).ConfigureAwait(false), 404);
+                        Assert.Status(await Send(client, HttpMethod.Delete, root + "/api/delete", "{\"name\":\"sharpai-contract-missing\"}", ct).ConfigureAwait(false), 404);
+                    }),
+
+                new TestCaseDescriptor("Server", "Ollama_KeepAlive_Binding", "keep_alive accepts numbers and durations; malformed values are 400",
+                    async ct =>
+                    {
+                        // A missing model returns 404 only after keep_alive binds, so 404 proves the value was accepted.
+                        foreach (string value in new[] { "0", "-1", "300", "\"5m\"", "\"1h30m\"" })
+                            Assert.Status(await Send(client, HttpMethod.Post, root + "/api/generate", "{\"model\":\"sharpai-contract-missing\",\"prompt\":\"x\",\"stream\":false,\"keep_alive\":" + value + "}", ct).ConfigureAwait(false), 404);
+                        Assert.Status(await Send(client, HttpMethod.Post, root + "/api/generate", "{\"model\":\"sharpai-contract-missing\",\"prompt\":\"x\",\"keep_alive\":\"soon\"}", ct).ConfigureAwait(false), 400);
+                    }),
+
                 new TestCaseDescriptor("Server", "OpenApi_Document", "GET /openapi.json serves the OpenAPI document",
                     async ct =>
                     {
@@ -128,6 +158,15 @@ namespace Test.Server
         private static async Task<string> Body(HttpResponseMessage response)
         {
             return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        }
+
+        private static async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string url, string json, CancellationToken ct)
+        {
+            using HttpRequestMessage request = new HttpRequestMessage(method, url)
+            {
+                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
+            };
+            return await client.SendAsync(request, ct).ConfigureAwait(false);
         }
     }
 }

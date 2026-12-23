@@ -10,6 +10,8 @@ namespace SharpAI.Serve
         internal static T Read<T>(string json, string path, ServeOptions options, Serializer serializer) where T : class
         {
             JsonObject body = JsonNode.Parse(json) as JsonObject ?? throw new JsonException("A JSON object is required.");
+            // Ollama names the model in 'model' (preferred) or legacy 'name' on /api/show.
+            if (path == "/api/show" && body["model"] == null && body["name"] != null) body["model"] = body["name"]!.DeepClone();
             if (body["model"] is not JsonValue modelValue || !modelValue.TryGetValue(out string? model) || String.IsNullOrWhiteSpace(model)) throw new JsonException("A model name is required.");
             if (path.EndsWith("/chat", StringComparison.Ordinal) || path.EndsWith("/chat/completions", StringComparison.Ordinal))
             {
@@ -50,6 +52,14 @@ namespace SharpAI.Serve
                 if (options.Seed.HasValue) target["seed"] ??= JsonValue.Create(options.Seed.Value);
             }
             return serializer.DeserializeJson<T>(body.ToJsonString()) ?? throw new JsonException("A request object is required.");
+        }
+
+        internal static string? ModelName(JsonElement body)
+        {
+            if (body.ValueKind != JsonValueKind.Object) return null;
+            if (body.TryGetProperty("model", out JsonElement model) && model.ValueKind == JsonValueKind.String) return model.GetString();
+            if (body.TryGetProperty("name", out JsonElement name) && name.ValueKind == JsonValueKind.String) return name.GetString();
+            return null;
         }
     }
 }

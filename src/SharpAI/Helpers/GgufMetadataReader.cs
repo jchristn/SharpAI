@@ -132,6 +132,24 @@ namespace SharpAI.Helpers
             out bool supportsCompletions)
         {
             Dictionary<string, object> metadata = ReadMetadata(filePath);
+            DetectCapabilities(metadata, out architecture, out supportsEmbeddings, out supportsCompletions);
+        }
+
+        /// <summary>
+        /// Detect model capabilities from already-read GGUF metadata.
+        /// </summary>
+        /// <param name="metadata">Metadata from <see cref="ReadMetadata"/>.</param>
+        /// <param name="architecture">Detected architecture string, or null if not found.</param>
+        /// <param name="supportsEmbeddings">True if the model supports embeddings.</param>
+        /// <param name="supportsCompletions">True if the model supports text generation.</param>
+        /// <exception cref="ArgumentNullException">Thrown when metadata is null.</exception>
+        public static void DetectCapabilities(
+            IReadOnlyDictionary<string, object> metadata,
+            out string architecture,
+            out bool supportsEmbeddings,
+            out bool supportsCompletions)
+        {
+            ArgumentNullException.ThrowIfNull(metadata);
 
             // Read architecture
             architecture = null;

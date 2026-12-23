@@ -116,10 +116,10 @@ class SharpAIClient:
         return self._request("GET", "/api/ps")
 
     def show_model(self, name: str) -> Any:
-        return self._request("POST", "/api/show", body={"name": name})
+        return self._request("POST", "/api/show", body={"model": name, "name": name})
 
     def delete_model(self, name: str) -> Any:
-        return self._request("DELETE", "/api/delete", body={"name": name})
+        return self._request("DELETE", "/api/delete", body={"model": name, "name": name})
 
     def import_model(self, path: str, name: Optional[str] = None) -> Any:
         """Import a GGUF model already present on the server's local filesystem (no download, no token)."""

@@ -1,8 +1,5 @@
 ﻿namespace SharpAI.Models.Ollama
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
     using System.Text.Json.Serialization;
 
     /// <summary>
@@ -11,37 +8,30 @@
     public class OllamaDeleteModelRequest
     {
         /// <summary>
-        /// Name of the model to delete (required).
-        /// No one knows why Ollama chose to use the 'name' property here instead of 'model', which is used by the other APIs.
+        /// Name of the model to delete (required). Ollama accepts the model name as either <c>model</c> (preferred) or
+        /// <c>name</c> (legacy); both bind. When only one is supplied the other reads the same value, so serializing a
+        /// request emits both properties for compatibility with older servers. When both are supplied and differ,
+        /// <see cref="Model"/> wins. Null when neither is supplied; hosts reject that with HTTP 400.
         /// </summary>
-        [JsonPropertyName("name")]
+        [JsonPropertyName("model")]
         public string Model
         {
-            get => _Model;
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value))
-                    throw new ArgumentException("Model name cannot be null or empty", nameof(Model));
-
-                // Validate model name format if it contains a tag
-                if (value.Contains(':'))
-                {
-                    string[] parts = value.Split(':');
-                    if (parts.Length != 2)
-                        throw new ArgumentException("Model name format should be 'name' or 'name:tag'", nameof(Model));
-
-                    if (string.IsNullOrWhiteSpace(parts[0]))
-                        throw new ArgumentException("Model base name cannot be empty", nameof(Model));
-
-                    if (string.IsNullOrWhiteSpace(parts[1]))
-                        throw new ArgumentException("Model tag cannot be empty when colon is present", nameof(Model));
-                }
-
-                _Model = value;
-            }
+            get => _Model ?? _Name;
+            set => _Model = value;
         }
 
-        private string _Model;
+        /// <summary>
+        /// Legacy alias for <see cref="Model"/>, serialized as <c>name</c>. Reads <see cref="Model"/> when not set explicitly.
+        /// </summary>
+        [JsonPropertyName("name")]
+        public string Name
+        {
+            get => _Name ?? _Model;
+            set => _Name = value;
+        }
+
+        private string _Model = null;
+        private string _Name = null;
 
         /// <summary>
         /// Ollama delete model request.

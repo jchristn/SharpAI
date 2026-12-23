@@ -46,9 +46,9 @@ export function PlaygroundView(): JSX.Element {
     setModelError(false);
     void api.listModels().then((value) => {
       if(!active)return;
-      const models = ((value as {models?:{name?:string;model?:string;capabilities?:{completions?:boolean}}[]}).models ?? [])
+      const models = ((value as {models?:{name?:string;model?:string;capabilities?:string[]|{completions?:boolean}}[]}).models ?? [])
         .map(item=>({...item,name:item.name || item.model || ''})).filter(item=>item.name.trim());
-      const preferred=models.find(item=>item.capabilities?.completions===true) ?? models[0];
+      const preferred=models.find(item=>Array.isArray(item.capabilities)?item.capabilities.includes('completion'):item.capabilities?.completions===true) ?? models[0];
       const names=models.map(item=>item.name);
       setAvailable(names); setModel(preferred?.name ?? '');
     }).catch(()=>{if(active){setModelError(true);setAvailable([]);setModel('');}});

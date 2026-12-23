@@ -98,14 +98,15 @@ namespace SharpAI.Operations
                     string fileName = Path.GetFileName(file.Path);
                     string local = Path.Combine(stage, fileName);
                     int fileIndex = index + 1;
+                    string digest = "sha256:" + VerifiedDownload.NormalizeHash(file.Lfs).ToLowerInvariant();
                     if (index == 0)
-                        progress?.Invoke(new ModelPullProgress { Path = local, FileName = fileName, FileIndex = 1, FileCount = shards.Count, Downloaded = 0, Total = total, Fraction = 0m });
+                        progress?.Invoke(new ModelPullProgress { Path = local, FileName = fileName, Digest = digest, FileIndex = 1, FileCount = shards.Count, Downloaded = 0, Total = total, Fraction = 0m });
                     string url = client.GetRevisionDownloadUrl(source.Repository, metadata.Sha, file.Path);
                     using HttpClient http = client.CreateDownloadClient();
                     string hash = await VerifiedDownload.DownloadAsync(http, url, local, file.Lfs, file.Size.Value,
                         (p, bytes, fraction) => progress?.Invoke(new ModelPullProgress
                         {
-                            Path = p, FileName = fileName, FileIndex = fileIndex, FileCount = shards.Count,
+                            Path = p, FileName = fileName, Digest = digest, FileIndex = fileIndex, FileCount = shards.Count,
                             Downloaded = completed + bytes, Total = total, Fraction = Math.Min(0.99m, (decimal)(completed + bytes) / total)
                         }), token).ConfigureAwait(false);
                     hashes.Add(hash);

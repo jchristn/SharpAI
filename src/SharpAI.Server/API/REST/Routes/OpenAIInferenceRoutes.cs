@@ -55,6 +55,21 @@ namespace SharpAI.Server.API.REST.Routes
                 .WithDescription("OpenAI-compatible model list; returns locally available models. Optional include_context=true adds trained_context_length and effective_context_length without loading weights.")
                 .WithResponse(200, OpenApiResponseMetadata.Json("Model list", OpenApiSchemaMetadata.Create("object"))));
 
+            foreach (string route in new[] { SharpAI.Http.OpenAIModelRoutes.ModelRoute, SharpAI.Http.OpenAIModelRoutes.OwnedModelRoute })
+            {
+                ctx.Server.Get(route, async (req) =>
+                {
+                    ctx.Auth.Authorize(req, ResourceTypes.Model, OperationTypeEnum.Read, null);
+                    string id = SharpAI.Http.OpenAIModelRoutes.GetModelId(req);
+                    ModelFile model = String.IsNullOrEmpty(id) ? null : ctx.ModelFiles.GetByName(id);
+                    if (model == null) return SharpAI.Http.OpenAIModelRoutes.NotFound(req, id);
+                    return SharpAI.Http.OpenAIModelRoutes.ToModelObject(model);
+                }, api => RouteHelpers.Describe(api, "OpenAI - Models", "Retrieve a model (OpenAI-compatible)")
+                    .WithDescription("OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.")
+                    .WithResponse(200, OpenApiResponseMetadata.Json("Model", OpenApiSchemaMetadata.Create("object")))
+                    .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            }
+
             ctx.Server.Post<OpenAIGenerateEmbeddingsRequest>("/v1/embeddings", async (req) =>
             {
                 ctx.Auth.Authorize(req, ResourceTypes.Inference, OperationTypeEnum.Execute, null);

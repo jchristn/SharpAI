@@ -36,7 +36,7 @@ namespace SharpAI.Tui
                 {
                     JsonNode? models = await _Client.JsonAsync("GET", "/api/tags", null, ct).ConfigureAwait(false);
                     IReadOnlyList<JsonNode> choices = JsonData.Rows(models).Where(row => !string.IsNullOrWhiteSpace(JsonData.Text(row, "name", "model"))).ToList();
-                    JsonNode? preferred = choices.FirstOrDefault(row => JsonData.Flag(row["capabilities"], "completions")) ?? choices.FirstOrDefault();
+                    JsonNode? preferred = choices.FirstOrDefault(row => JsonData.HasCapability(row["capabilities"], "completion")) ?? choices.FirstOrDefault();
                     string selectedModel = JsonData.Text(preferred, "name", "model");
                     JsonNode? prompts = await _Client.JsonAsync("GET", Scoped("/v1.0/system-prompts?pageSize=25"), null, ct).ConfigureAwait(false);
                     JsonNode? configurations = await _Client.JsonAsync("GET", Scoped("/v1.0/model-configurations?pageSize=25"), null, ct).ConfigureAwait(false);

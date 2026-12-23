@@ -68,9 +68,9 @@ http.createServer((request, response) => {
   }
   if (path === '/api/tags' && mode.startsWith('models-')) {
     const models = mode === 'models-empty' ? [] : mode === 'models-unknown' ? [{name:'first-unknown'},{name:'second-unknown'}] : [
-      {name:'first-embedding',capabilities:{embeddings:true,completions:false}},
-      {name:'first-inference',capabilities:{completions:mode === 'models-inference'}},
-      {name:'second-inference',capabilities:{completions:mode === 'models-inference'}},
+      {name:'first-embedding',capabilities:['embedding']},
+      {name:'first-inference',capabilities:mode === 'models-inference' ? ['completion'] : []},
+      {name:'second-inference',capabilities:mode === 'models-inference' ? ['completion'] : []},
     ];
     return json(response,200,{models});
   }

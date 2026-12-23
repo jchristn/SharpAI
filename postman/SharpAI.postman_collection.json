@@ -113,6 +113,16 @@
       "type": "string"
     },
     {
+      "key": "modelOwner",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "modelRepository",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "maxTokens",
       "value": "2048",
       "type": "string"
@@ -818,10 +828,10 @@
                     "delete"
                   ]
                 },
-                "description": "Delete a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** name.\n\n**Success response:** 200 with no JSON result on deletion; 404 with an error if not registered.\n\n**Field reference:** [`OllamaDeleteModelRequest`](#ollamadeletemodelrequest) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Deletes a locally stored model by name.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                "description": "Delete a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** name.\n\n**Success response:** 200 with no JSON result on deletion; 400 when no model name is supplied; 404 with an error if not registered.\n\n**Field reference:** [`OllamaDeleteModelRequest`](#ollamadeletemodelrequest) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Deletes a locally stored model by name. The name may be supplied as 'model' (preferred) or 'name' (legacy); a missing name returns 400.\n\n**Declared responses:** 200, 400, 404. Protected operations can also return 401; authorization checks can return 403.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"{{model}}\"\n}",
+                  "raw": "{\n  \"model\": \"{{model}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -853,10 +863,10 @@
                         "delete"
                       ]
                     },
-                    "description": "Delete a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** name.\n\n**Success response:** 200 with no JSON result on deletion; 404 with an error if not registered.\n\n**Field reference:** [`OllamaDeleteModelRequest`](#ollamadeletemodelrequest) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Deletes a locally stored model by name.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Delete a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** name.\n\n**Success response:** 200 with no JSON result on deletion; 400 when no model name is supplied; 404 with an error if not registered.\n\n**Field reference:** [`OllamaDeleteModelRequest`](#ollamadeletemodelrequest) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Deletes a locally stored model by name. The name may be supplied as 'model' (preferred) or 'name' (legacy); a missing name returns 400.\n\n**Declared responses:** 200, 400, 404. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"{{model}}\"\n}",
+                      "raw": "{\n  \"model\": \"{{model}}\"\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -897,10 +907,10 @@
                         "delete"
                       ]
                     },
-                    "description": "Delete a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** name.\n\n**Success response:** 200 with no JSON result on deletion; 404 with an error if not registered.\n\n**Field reference:** [`OllamaDeleteModelRequest`](#ollamadeletemodelrequest) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Deletes a locally stored model by name.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Delete a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** name.\n\n**Success response:** 200 with no JSON result on deletion; 400 when no model name is supplied; 404 with an error if not registered.\n\n**Field reference:** [`OllamaDeleteModelRequest`](#ollamadeletemodelrequest) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Deletes a locally stored model by name. The name may be supplied as 'model' (preferred) or 'name' (legacy); a missing name returns 400.\n\n**Declared responses:** 200, 400, 404. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"{{model}}\"\n}",
+                      "raw": "{\n  \"model\": \"{{model}}\"\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -959,7 +969,7 @@
                     "import"
                   ]
                 },
-                "description": "Import a local GGUF model\n\n**Authorization:** Model Write.\n\n**Required inputs:** path; name is optional.\n\n**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (embeddings/completions booleans).\n\n**Field reference:** [`ImportModelRequest`](#importmodelrequest), [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\npath is a GGUF file readable on the server filesystem, not a file upload or client-side path. name is optional, defaults to filename stem. Copies into managed storage, detects capabilities and registers the model; no Hugging Face token needed. 400 invalid path/file; 404 missing file; 409 duplicate name; 500 import failure.\n\n**Server description:** Registers a GGUF model that already exists on the server's local filesystem ; no download and no HuggingFace token. Supply the local file 'path' and an optional 'name' (defaults to the file name). The file is copied into the models directory and its capabilities are detected from GGUF metadata. Returns the registered model details.\n\n**Declared responses:** 200, 400, 404, 409. Protected operations can also return 401; authorization checks can return 403.",
+                "description": "Import a local GGUF model\n\n**Authorization:** Model Write.\n\n**Required inputs:** path; name is optional.\n\n**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (Ollama capability-name array such as [\"completion\"]).\n\n**Field reference:** [`ImportModelRequest`](#importmodelrequest), [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\npath is a GGUF file readable on the server filesystem, not a file upload or client-side path. name is optional, defaults to filename stem. Copies into managed storage, detects capabilities and registers the model; no Hugging Face token needed. 400 invalid path/file; 404 missing file; 409 duplicate name; 500 import failure.\n\n**Server description:** Registers a GGUF model that already exists on the server's local filesystem ; no download and no HuggingFace token. Supply the local file 'path' and an optional 'name' (defaults to the file name). The file is copied into the models directory and its capabilities are detected from GGUF metadata. Returns the registered model details.\n\n**Declared responses:** 200, 400, 404, 409. Protected operations can also return 401; authorization checks can return 403.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"path\": \"{{modelPath}}\",\n  \"name\": \"{{importName}}\"\n}",
@@ -994,7 +1004,7 @@
                         "import"
                       ]
                     },
-                    "description": "Import a local GGUF model\n\n**Authorization:** Model Write.\n\n**Required inputs:** path; name is optional.\n\n**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (embeddings/completions booleans).\n\n**Field reference:** [`ImportModelRequest`](#importmodelrequest), [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\npath is a GGUF file readable on the server filesystem, not a file upload or client-side path. name is optional, defaults to filename stem. Copies into managed storage, detects capabilities and registers the model; no Hugging Face token needed. 400 invalid path/file; 404 missing file; 409 duplicate name; 500 import failure.\n\n**Server description:** Registers a GGUF model that already exists on the server's local filesystem ; no download and no HuggingFace token. Supply the local file 'path' and an optional 'name' (defaults to the file name). The file is copied into the models directory and its capabilities are detected from GGUF metadata. Returns the registered model details.\n\n**Declared responses:** 200, 400, 404, 409. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Import a local GGUF model\n\n**Authorization:** Model Write.\n\n**Required inputs:** path; name is optional.\n\n**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (Ollama capability-name array such as [\"completion\"]).\n\n**Field reference:** [`ImportModelRequest`](#importmodelrequest), [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\npath is a GGUF file readable on the server filesystem, not a file upload or client-side path. name is optional, defaults to filename stem. Copies into managed storage, detects capabilities and registers the model; no Hugging Face token needed. 400 invalid path/file; 404 missing file; 409 duplicate name; 500 import failure.\n\n**Server description:** Registers a GGUF model that already exists on the server's local filesystem ; no download and no HuggingFace token. Supply the local file 'path' and an optional 'name' (defaults to the file name). The file is copied into the models directory and its capabilities are detected from GGUF metadata. Returns the registered model details.\n\n**Declared responses:** 200, 400, 404, 409. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"path\": \"{{modelPath}}\",\n  \"name\": \"{{importName}}\"\n}",
@@ -1013,7 +1023,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"name\": \"example-model\",\n  \"model\": \"example-model\",\n  \"modified_at\": \"2026-01-01T00:00:00Z\",\n  \"size\": 19077344,\n  \"digest\": \"example-sha256\",\n  \"details\": {\n    \"parent_model\": \"\",\n    \"format\": \"gguf\",\n    \"family\": \"llama\",\n    \"families\": [\n      \"llama\"\n    ],\n    \"parameter_size\": \"15000000\",\n    \"quantization_level\": \"Q4_0\"\n  },\n  \"capabilities\": {\n    \"embeddings\": false,\n    \"completions\": true\n  }\n}"
+                  "body": "{\n  \"name\": \"example-model\",\n  \"model\": \"example-model\",\n  \"modified_at\": \"2026-01-01T00:00:00Z\",\n  \"size\": 19077344,\n  \"digest\": \"example-sha256\",\n  \"details\": {\n    \"parent_model\": \"\",\n    \"format\": \"gguf\",\n    \"family\": \"llama\",\n    \"families\": [\n      \"llama\"\n    ],\n    \"parameter_size\": \"15000000\",\n    \"quantization_level\": \"Q4_0\"\n  },\n  \"capabilities\": [\n    \"completion\"\n  ]\n}"
                 },
                 {
                   "name": "401 bearer challenge",
@@ -1038,7 +1048,7 @@
                         "import"
                       ]
                     },
-                    "description": "Import a local GGUF model\n\n**Authorization:** Model Write.\n\n**Required inputs:** path; name is optional.\n\n**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (embeddings/completions booleans).\n\n**Field reference:** [`ImportModelRequest`](#importmodelrequest), [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\npath is a GGUF file readable on the server filesystem, not a file upload or client-side path. name is optional, defaults to filename stem. Copies into managed storage, detects capabilities and registers the model; no Hugging Face token needed. 400 invalid path/file; 404 missing file; 409 duplicate name; 500 import failure.\n\n**Server description:** Registers a GGUF model that already exists on the server's local filesystem ; no download and no HuggingFace token. Supply the local file 'path' and an optional 'name' (defaults to the file name). The file is copied into the models directory and its capabilities are detected from GGUF metadata. Returns the registered model details.\n\n**Declared responses:** 200, 400, 404, 409. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Import a local GGUF model\n\n**Authorization:** Model Write.\n\n**Required inputs:** path; name is optional.\n\n**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (Ollama capability-name array such as [\"completion\"]).\n\n**Field reference:** [`ImportModelRequest`](#importmodelrequest), [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\npath is a GGUF file readable on the server filesystem, not a file upload or client-side path. name is optional, defaults to filename stem. Copies into managed storage, detects capabilities and registers the model; no Hugging Face token needed. 400 invalid path/file; 404 missing file; 409 duplicate name; 500 import failure.\n\n**Server description:** Registers a GGUF model that already exists on the server's local filesystem ; no download and no HuggingFace token. Supply the local file 'path' and an optional 'name' (defaults to the file name). The file is copied into the models directory and its capabilities are detected from GGUF metadata. Returns the registered model details.\n\n**Declared responses:** 200, 400, 404, 409. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"path\": \"{{modelPath}}\",\n  \"name\": \"{{importName}}\"\n}",
@@ -1095,7 +1105,7 @@
                     "ps"
                   ]
                 },
-                "description": "List running (loaded) models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** OllamaListRunningModelsResult containing currently loaded model entries.\n\n**Field reference:** [`OllamaListRunningModelsResult`](#ollamalistrunningmodelsresult), [`OllamaRunningModel`](#ollamarunningmodel) in REST_API.md.\n\nsize_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects configured keep-alive eviction or is null when disabled.\n\n**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. When keep-alive eviction is enabled (SHARPAI_KEEP_ALIVE_SECONDS), expires_at reports the eviction time; otherwise it is null.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                "description": "List running (loaded) models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** OllamaListRunningModelsResult containing currently loaded model entries.\n\n**Field reference:** [`OllamaListRunningModelsResult`](#ollamalistrunningmodelsresult), [`OllamaRunningModel`](#ollamarunningmodel) in REST_API.md.\n\nsize_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects the model's keep-alive: the keep_alive of the last generate/chat/embed request that carried one (per model, until it unloads), else SHARPAI_KEEP_ALIVE_SECONDS; null when the model is never idle-evicted.\n\n**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. expires_at reports the idle-eviction time from the model's keep_alive (set per model by the last generate/chat/embed request that carried keep_alive, else SHARPAI_KEEP_ALIVE_SECONDS); it is null when the model is never idle-evicted.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
               },
               "response": [
                 {
@@ -1115,7 +1125,7 @@
                         "ps"
                       ]
                     },
-                    "description": "List running (loaded) models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** OllamaListRunningModelsResult containing currently loaded model entries.\n\n**Field reference:** [`OllamaListRunningModelsResult`](#ollamalistrunningmodelsresult), [`OllamaRunningModel`](#ollamarunningmodel) in REST_API.md.\n\nsize_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects configured keep-alive eviction or is null when disabled.\n\n**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. When keep-alive eviction is enabled (SHARPAI_KEEP_ALIVE_SECONDS), expires_at reports the eviction time; otherwise it is null.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                    "description": "List running (loaded) models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** OllamaListRunningModelsResult containing currently loaded model entries.\n\n**Field reference:** [`OllamaListRunningModelsResult`](#ollamalistrunningmodelsresult), [`OllamaRunningModel`](#ollamarunningmodel) in REST_API.md.\n\nsize_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects the model's keep-alive: the keep_alive of the last generate/chat/embed request that carried one (per model, until it unloads), else SHARPAI_KEEP_ALIVE_SECONDS; null when the model is never idle-evicted.\n\n**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. expires_at reports the idle-eviction time from the model's keep_alive (set per model by the last generate/chat/embed request that carried keep_alive, else SHARPAI_KEEP_ALIVE_SECONDS); it is null when the model is never idle-evicted.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
                   },
                   "status": "OK",
                   "code": 200,
@@ -1144,7 +1154,7 @@
                         "ps"
                       ]
                     },
-                    "description": "List running (loaded) models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** OllamaListRunningModelsResult containing currently loaded model entries.\n\n**Field reference:** [`OllamaListRunningModelsResult`](#ollamalistrunningmodelsresult), [`OllamaRunningModel`](#ollamarunningmodel) in REST_API.md.\n\nsize_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects configured keep-alive eviction or is null when disabled.\n\n**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. When keep-alive eviction is enabled (SHARPAI_KEEP_ALIVE_SECONDS), expires_at reports the eviction time; otherwise it is null.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                    "description": "List running (loaded) models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** OllamaListRunningModelsResult containing currently loaded model entries.\n\n**Field reference:** [`OllamaListRunningModelsResult`](#ollamalistrunningmodelsresult), [`OllamaRunningModel`](#ollamarunningmodel) in REST_API.md.\n\nsize_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects the model's keep-alive: the keep_alive of the last generate/chat/embed request that carried one (per model, until it unloads), else SHARPAI_KEEP_ALIVE_SECONDS; null when the model is never idle-evicted.\n\n**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. expires_at reports the idle-eviction time from the model's keep_alive (set per model by the last generate/chat/embed request that carried keep_alive, else SHARPAI_KEEP_ALIVE_SECONDS); it is null when the model is never idle-evicted.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
                   },
                   "status": "Unauthorized",
                   "code": 401,
@@ -1198,7 +1208,7 @@
                     "pull"
                   ]
                 },
-                "description": "Pull a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** model, or legacy name, identifying a supported Hugging Face source.\n\n**Success response:** NDJSON progress records, ending with {status: \"success\", downloaded, percent: 1}; errors after headers appear as {error: string}.\n\n**Field reference:** [`OllamaPullModelRequest`](#ollamapullmodelrequest) in REST_API.md.\n\nmodel (or legacy name) is a Hugging Face organization/repository or validated HTTPS repository/tree/blob/resolve GGUF URL. The current handler always streams progress, including when stream=false is sent. insecure/username/password fields are not used for registry authentication; configure the server Hugging Face token. Revisions resolve to pinned commits; exact GGUF file selection is honored. Read every record and require explicit success. Never automatically retry an ambiguous pull.\n\n**Server description:** Downloads a verified GGUF model from a Hugging Face organization/name, HTTPS repository URL, tree revision URL, or resolve/blob GGUF URL. Resolves revisions to immutable commits and honors exact file selection. Streams NDJSON progress with downloaded bytes and percent; success is explicit. Failures after headers are error records. Never automatically retry a pull.\n\n**Declared responses:** 200, 400. Protected operations can also return 401; authorization checks can return 403.",
+                "description": "Pull a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** model, or legacy name, identifying a supported Hugging Face source.\n\n**Success response:** NDJSON progress records: {status: \"pulling manifest\"}, then {status: \"pulling <12-hex digest>\", digest: \"sha256:<hex>\", file, completed, downloaded, total, percent, fileIndex, fileCount} while downloading, then \"verifying sha256 digest\", \"writing manifest\", and {status: \"success\", completed, downloaded, total, percent: 1}; errors after headers appear as {error: string}.\n\n**Field reference:** [`OllamaPullModelRequest`](#ollamapullmodelrequest) in REST_API.md.\n\nmodel (or legacy name) is a Hugging Face organization/repository or validated HTTPS repository/tree/blob/resolve GGUF URL. The current handler always streams progress, including when stream=false is sent. insecure/username/password fields are not used for registry authentication; configure the server Hugging Face token. Revisions resolve to pinned commits; exact GGUF file selection is honored. Read every record and require explicit success. Never automatically retry an ambiguous pull.\n\n**Server description:** Downloads a verified GGUF model from a Hugging Face organization/name, HTTPS repository URL, tree revision URL, or resolve/blob GGUF URL. Resolves revisions to immutable commits and honors exact file selection. Streams NDJSON progress with downloaded bytes and percent; success is explicit. Failures after headers are error records. Never automatically retry a pull.\n\n**Declared responses:** 200, 400. Protected operations can also return 401; authorization checks can return 403.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"model\": \"{{modelSource}}\",\n  \"stream\": true\n}",
@@ -1233,7 +1243,7 @@
                         "pull"
                       ]
                     },
-                    "description": "Pull a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** model, or legacy name, identifying a supported Hugging Face source.\n\n**Success response:** NDJSON progress records, ending with {status: \"success\", downloaded, percent: 1}; errors after headers appear as {error: string}.\n\n**Field reference:** [`OllamaPullModelRequest`](#ollamapullmodelrequest) in REST_API.md.\n\nmodel (or legacy name) is a Hugging Face organization/repository or validated HTTPS repository/tree/blob/resolve GGUF URL. The current handler always streams progress, including when stream=false is sent. insecure/username/password fields are not used for registry authentication; configure the server Hugging Face token. Revisions resolve to pinned commits; exact GGUF file selection is honored. Read every record and require explicit success. Never automatically retry an ambiguous pull.\n\n**Server description:** Downloads a verified GGUF model from a Hugging Face organization/name, HTTPS repository URL, tree revision URL, or resolve/blob GGUF URL. Resolves revisions to immutable commits and honors exact file selection. Streams NDJSON progress with downloaded bytes and percent; success is explicit. Failures after headers are error records. Never automatically retry a pull.\n\n**Declared responses:** 200, 400. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Pull a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** model, or legacy name, identifying a supported Hugging Face source.\n\n**Success response:** NDJSON progress records: {status: \"pulling manifest\"}, then {status: \"pulling <12-hex digest>\", digest: \"sha256:<hex>\", file, completed, downloaded, total, percent, fileIndex, fileCount} while downloading, then \"verifying sha256 digest\", \"writing manifest\", and {status: \"success\", completed, downloaded, total, percent: 1}; errors after headers appear as {error: string}.\n\n**Field reference:** [`OllamaPullModelRequest`](#ollamapullmodelrequest) in REST_API.md.\n\nmodel (or legacy name) is a Hugging Face organization/repository or validated HTTPS repository/tree/blob/resolve GGUF URL. The current handler always streams progress, including when stream=false is sent. insecure/username/password fields are not used for registry authentication; configure the server Hugging Face token. Revisions resolve to pinned commits; exact GGUF file selection is honored. Read every record and require explicit success. Never automatically retry an ambiguous pull.\n\n**Server description:** Downloads a verified GGUF model from a Hugging Face organization/name, HTTPS repository URL, tree revision URL, or resolve/blob GGUF URL. Resolves revisions to immutable commits and honors exact file selection. Streams NDJSON progress with downloaded bytes and percent; success is explicit. Failures after headers are error records. Never automatically retry a pull.\n\n**Declared responses:** 200, 400. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"model\": \"{{modelSource}}\",\n  \"stream\": true\n}",
@@ -1252,7 +1262,7 @@
                       "value": "application/x-ndjson"
                     }
                   ],
-                  "body": "{\"status\":\"pulling manifest\"}\n{\"status\":\"success\",\"downloaded\":19077344,\"percent\":1}\n"
+                  "body": "{\"status\":\"pulling manifest\"}\n{\"status\":\"pulling 6a0746a1ec1a\",\"digest\":\"sha256:6a0746a1ec1aef3e7ec53868f220ff6e389f6f8ef87a01d77c96807de94ca2aa\",\"file\":\"model.gguf\",\"completed\":9538672,\"downloaded\":9538672,\"total\":19077344,\"percent\":0.5,\"fileIndex\":1,\"fileCount\":1}\n{\"status\":\"verifying sha256 digest\",\"completed\":19077344,\"downloaded\":19077344,\"total\":19077344,\"percent\":0.99}\n{\"status\":\"writing manifest\",\"completed\":19077344,\"downloaded\":19077344,\"total\":19077344,\"percent\":0.99}\n{\"status\":\"success\",\"completed\":19077344,\"downloaded\":19077344,\"total\":19077344,\"percent\":1}\n"
                 },
                 {
                   "name": "401 bearer challenge",
@@ -1277,7 +1287,7 @@
                         "pull"
                       ]
                     },
-                    "description": "Pull a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** model, or legacy name, identifying a supported Hugging Face source.\n\n**Success response:** NDJSON progress records, ending with {status: \"success\", downloaded, percent: 1}; errors after headers appear as {error: string}.\n\n**Field reference:** [`OllamaPullModelRequest`](#ollamapullmodelrequest) in REST_API.md.\n\nmodel (or legacy name) is a Hugging Face organization/repository or validated HTTPS repository/tree/blob/resolve GGUF URL. The current handler always streams progress, including when stream=false is sent. insecure/username/password fields are not used for registry authentication; configure the server Hugging Face token. Revisions resolve to pinned commits; exact GGUF file selection is honored. Read every record and require explicit success. Never automatically retry an ambiguous pull.\n\n**Server description:** Downloads a verified GGUF model from a Hugging Face organization/name, HTTPS repository URL, tree revision URL, or resolve/blob GGUF URL. Resolves revisions to immutable commits and honors exact file selection. Streams NDJSON progress with downloaded bytes and percent; success is explicit. Failures after headers are error records. Never automatically retry a pull.\n\n**Declared responses:** 200, 400. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Pull a model\n\n**Authorization:** Model Write.\n\n**Required inputs:** model, or legacy name, identifying a supported Hugging Face source.\n\n**Success response:** NDJSON progress records: {status: \"pulling manifest\"}, then {status: \"pulling <12-hex digest>\", digest: \"sha256:<hex>\", file, completed, downloaded, total, percent, fileIndex, fileCount} while downloading, then \"verifying sha256 digest\", \"writing manifest\", and {status: \"success\", completed, downloaded, total, percent: 1}; errors after headers appear as {error: string}.\n\n**Field reference:** [`OllamaPullModelRequest`](#ollamapullmodelrequest) in REST_API.md.\n\nmodel (or legacy name) is a Hugging Face organization/repository or validated HTTPS repository/tree/blob/resolve GGUF URL. The current handler always streams progress, including when stream=false is sent. insecure/username/password fields are not used for registry authentication; configure the server Hugging Face token. Revisions resolve to pinned commits; exact GGUF file selection is honored. Read every record and require explicit success. Never automatically retry an ambiguous pull.\n\n**Server description:** Downloads a verified GGUF model from a Hugging Face organization/name, HTTPS repository URL, tree revision URL, or resolve/blob GGUF URL. Resolves revisions to immutable commits and honors exact file selection. Streams NDJSON progress with downloaded bytes and percent; success is explicit. Failures after headers are error records. Never automatically retry a pull.\n\n**Declared responses:** 200, 400. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"model\": \"{{modelSource}}\",\n  \"stream\": true\n}",
@@ -1341,7 +1351,7 @@
                     "show"
                   ]
                 },
-                "description": "Show model information\n\n**Authorization:** Model Read.\n\n**Required inputs:** model.\n\n**Success response:** OllamaShowModelInfoResult with model metadata, parameters and capabilities.\n\n**Field reference:** [`OllamaShowModelInfoRequest`](#ollamashowmodelinforequest), [`OllamaShowModelInfoResult`](#ollamashowmodelinforesult) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                "description": "Show model information\n\n**Authorization:** Model Read.\n\n**Required inputs:** model.\n\n**Success response:** {model, modelfile, parameters, template, details: {parent_model, format, family, families, parameter_size, quantization_level}, model_info: {general.architecture, general.parameter_count, <arch>.context_length, sharpai.trained_context_length, sharpai.effective_context_length}, capabilities: string array, size, digest, created_at}. capabilities uses Ollama names: completion, embedding, tools (chat template mentions tools), insert (fill-in-the-middle), vision/audio (mmproj projector beside the model), thinking (template supports reasoning).\n\n**Field reference:** [`OllamaShowModelInfoRequest`](#ollamashowmodelinforequest), [`OllamaShowModelInfoResult`](#ollamashowmodelinforesult) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"model\": \"{{model}}\"\n}",
@@ -1376,7 +1386,7 @@
                         "show"
                       ]
                     },
-                    "description": "Show model information\n\n**Authorization:** Model Read.\n\n**Required inputs:** model.\n\n**Success response:** OllamaShowModelInfoResult with model metadata, parameters and capabilities.\n\n**Field reference:** [`OllamaShowModelInfoRequest`](#ollamashowmodelinforequest), [`OllamaShowModelInfoResult`](#ollamashowmodelinforesult) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Show model information\n\n**Authorization:** Model Read.\n\n**Required inputs:** model.\n\n**Success response:** {model, modelfile, parameters, template, details: {parent_model, format, family, families, parameter_size, quantization_level}, model_info: {general.architecture, general.parameter_count, <arch>.context_length, sharpai.trained_context_length, sharpai.effective_context_length}, capabilities: string array, size, digest, created_at}. capabilities uses Ollama names: completion, embedding, tools (chat template mentions tools), insert (fill-in-the-middle), vision/audio (mmproj projector beside the model), thinking (template supports reasoning).\n\n**Field reference:** [`OllamaShowModelInfoRequest`](#ollamashowmodelinforequest), [`OllamaShowModelInfoResult`](#ollamashowmodelinforesult) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"model\": \"{{model}}\"\n}",
@@ -1395,7 +1405,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"license\": \"example\",\n  \"modelfile\": \"example\",\n  \"parameters\": \"example\",\n  \"template\": \"example\",\n  \"system\": \"example\",\n  \"messages\": []\n}"
+                  "body": "{\n  \"model\": \"example-model\",\n  \"modelfile\": \"\",\n  \"parameters\": \"\",\n  \"template\": \"{{ messages }}\",\n  \"details\": {\n    \"parent_model\": \"\",\n    \"format\": \"gguf\",\n    \"family\": \"llama\",\n    \"families\": [\n      \"llama\"\n    ],\n    \"parameter_size\": \"15000000\",\n    \"quantization_level\": \"Q4_0\"\n  },\n  \"model_info\": {\n    \"general.architecture\": \"llama\",\n    \"general.parameter_count\": 15000000,\n    \"llama.context_length\": 2048,\n    \"sharpai.trained_context_length\": 2048,\n    \"sharpai.effective_context_length\": 2048\n  },\n  \"capabilities\": [\n    \"completion\",\n    \"tools\"\n  ],\n  \"size\": 19077344,\n  \"digest\": \"example-sha256\",\n  \"created_at\": \"2026-01-01T00:00:00Z\"\n}"
                 },
                 {
                   "name": "401 bearer challenge",
@@ -1420,7 +1430,7 @@
                         "show"
                       ]
                     },
-                    "description": "Show model information\n\n**Authorization:** Model Read.\n\n**Required inputs:** model.\n\n**Success response:** OllamaShowModelInfoResult with model metadata, parameters and capabilities.\n\n**Field reference:** [`OllamaShowModelInfoRequest`](#ollamashowmodelinforequest), [`OllamaShowModelInfoResult`](#ollamashowmodelinforesult) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Show model information\n\n**Authorization:** Model Read.\n\n**Required inputs:** model.\n\n**Success response:** {model, modelfile, parameters, template, details: {parent_model, format, family, families, parameter_size, quantization_level}, model_info: {general.architecture, general.parameter_count, <arch>.context_length, sharpai.trained_context_length, sharpai.effective_context_length}, capabilities: string array, size, digest, created_at}. capabilities uses Ollama names: completion, embedding, tools (chat template mentions tools), insert (fill-in-the-middle), vision/audio (mmproj projector beside the model), thinking (template supports reasoning).\n\n**Field reference:** [`OllamaShowModelInfoRequest`](#ollamashowmodelinforequest), [`OllamaShowModelInfoResult`](#ollamashowmodelinforesult) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"model\": \"{{model}}\"\n}",
@@ -1477,7 +1487,7 @@
                     "tags"
                   ]
                 },
-                "description": "List local models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: {embeddings: boolean, completions: boolean}}]}; returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.\n\n**Field reference:** [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\n**Server description:** Returns the list of locally available models.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                "description": "List local models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: string array}]}; capabilities uses Ollama names (completion, embedding, tools, insert, vision, audio, thinking); returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.\n\n**Field reference:** [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\n**Server description:** Returns the list of locally available models.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
               },
               "response": [
                 {
@@ -1497,7 +1507,7 @@
                         "tags"
                       ]
                     },
-                    "description": "List local models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: {embeddings: boolean, completions: boolean}}]}; returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.\n\n**Field reference:** [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\n**Server description:** Returns the list of locally available models.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                    "description": "List local models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: string array}]}; capabilities uses Ollama names (completion, embedding, tools, insert, vision, audio, thinking); returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.\n\n**Field reference:** [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\n**Server description:** Returns the list of locally available models.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
                   },
                   "status": "OK",
                   "code": 200,
@@ -1526,7 +1536,7 @@
                         "tags"
                       ]
                     },
-                    "description": "List local models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: {embeddings: boolean, completions: boolean}}]}; returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.\n\n**Field reference:** [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\n**Server description:** Returns the list of locally available models.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                    "description": "List local models\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: string array}]}; capabilities uses Ollama names (completion, embedding, tools, insert, vision, audio, thinking); returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.\n\n**Field reference:** [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.\n\n**Server description:** Returns the list of locally available models.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
                   },
                   "status": "Unauthorized",
                   "code": 401,
@@ -1580,10 +1590,10 @@
                     "unload"
                   ]
                 },
-                "description": "Unload a model from memory\n\n**Authorization:** Model Write.\n\n**Required inputs:** No required model field; name selects one model, an empty object unloads all.\n\n**Success response:** {status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.\n\n**Field reference:** [`OllamaUnloadModelRequest`](#ollamaunloadmodelrequest) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Unloads a model from memory, freeing GPU/CPU resources. If no model name is provided, all loaded models are unloaded. This is useful when switching between models on memory-constrained systems.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                "description": "Unload a model from memory\n\n**Authorization:** Model Write.\n\n**Required inputs:** No required model field; name selects one model, an empty object unloads all.\n\n**Success response:** {status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.\n\n**Field reference:** [`OllamaUnloadModelRequest`](#ollamaunloadmodelrequest) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Unloads a model from memory, freeing GPU/CPU resources. If no model name is provided, all loaded models are unloaded. This is useful when switching between models on memory-constrained systems.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"{{model}}\"\n}",
+                  "raw": "{\n  \"model\": \"{{model}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1615,10 +1625,10 @@
                         "unload"
                       ]
                     },
-                    "description": "Unload a model from memory\n\n**Authorization:** Model Write.\n\n**Required inputs:** No required model field; name selects one model, an empty object unloads all.\n\n**Success response:** {status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.\n\n**Field reference:** [`OllamaUnloadModelRequest`](#ollamaunloadmodelrequest) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Unloads a model from memory, freeing GPU/CPU resources. If no model name is provided, all loaded models are unloaded. This is useful when switching between models on memory-constrained systems.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Unload a model from memory\n\n**Authorization:** Model Write.\n\n**Required inputs:** No required model field; name selects one model, an empty object unloads all.\n\n**Success response:** {status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.\n\n**Field reference:** [`OllamaUnloadModelRequest`](#ollamaunloadmodelrequest) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Unloads a model from memory, freeing GPU/CPU resources. If no model name is provided, all loaded models are unloaded. This is useful when switching between models on memory-constrained systems.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"{{model}}\"\n}",
+                      "raw": "{\n  \"model\": \"{{model}}\"\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -1659,10 +1669,10 @@
                         "unload"
                       ]
                     },
-                    "description": "Unload a model from memory\n\n**Authorization:** Model Write.\n\n**Required inputs:** No required model field; name selects one model, an empty object unloads all.\n\n**Success response:** {status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.\n\n**Field reference:** [`OllamaUnloadModelRequest`](#ollamaunloadmodelrequest) in REST_API.md.\n\nshow requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Unloads a model from memory, freeing GPU/CPU resources. If no model name is provided, all loaded models are unloaded. This is useful when switching between models on memory-constrained systems.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Unload a model from memory\n\n**Authorization:** Model Write.\n\n**Required inputs:** No required model field; name selects one model, an empty object unloads all.\n\n**Success response:** {status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.\n\n**Field reference:** [`OllamaUnloadModelRequest`](#ollamaunloadmodelrequest) in REST_API.md.\n\nEach accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.\n\n**Server description:** Unloads a model from memory, freeing GPU/CPU resources. If no model name is provided, all loaded models are unloaded. This is useful when switching between models on memory-constrained systems.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"{{model}}\"\n}",
+                      "raw": "{\n  \"model\": \"{{model}}\"\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -2535,6 +2545,412 @@
                       ]
                     },
                     "description": "List models (OpenAI-compatible)\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Query parameters (optional):**\n- `include_context`: Add trained_context_length and effective_context_length without loading weights.\n\n**Success response:** {object: \"list\", data: [{id, object: \"model\", created: Unix seconds, owned_by: \"sharpai\"}]}; returns all registered models.\n\n**Server description:** OpenAI-compatible model list; returns locally available models. Optional include_context=true adds trained_context_length and effective_context_length without loading weights.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "f1aefd82-5c72-50c1-a18e-4468250d31ef",
+              "name": "GET /v1/models/{id}",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{model}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "models",
+                    "{{model}}"
+                  ]
+                },
+                "description": "Retrieve a model (OpenAI-compatible)\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", created: Unix seconds, owned_by: \"sharpai\"}.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{model}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{model}}"
+                      ]
+                    },
+                    "description": "Retrieve a model (OpenAI-compatible)\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", created: Unix seconds, owned_by: \"sharpai\"}.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"example-model\",\n  \"object\": \"model\",\n  \"created\": 1767225600,\n  \"owned_by\": \"sharpai\"\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{model}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{model}}"
+                      ]
+                    },
+                    "description": "Retrieve a model (OpenAI-compatible)\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", created: Unix seconds, owned_by: \"sharpai\"}.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "93150c7e-84b1-5aec-ad96-d0f59a974e03",
+              "name": "DELETE /v1/models/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{model}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "models",
+                    "{{model}}"
+                  ]
+                },
+                "description": "Delete a model (OpenAI-compatible)\n\n**Authorization:** Model Delete.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", deleted: true}; removes the registered model and its managed files like /api/delete.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{model}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{model}}"
+                      ]
+                    },
+                    "description": "Delete a model (OpenAI-compatible)\n\n**Authorization:** Model Delete.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", deleted: true}; removes the registered model and its managed files like /api/delete.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"example-model\",\n  \"object\": \"model\",\n  \"deleted\": true\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{model}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{model}}"
+                      ]
+                    },
+                    "description": "Delete a model (OpenAI-compatible)\n\n**Authorization:** Model Delete.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", deleted: true}; removes the registered model and its managed files like /api/delete.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "9a519771-e252-59ed-a43d-0a5fd6dcd66e",
+              "name": "GET /v1/models/{owner}/{name}",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{modelOwner}}/{{modelRepository}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "models",
+                    "{{modelOwner}}",
+                    "{{modelRepository}}"
+                  ]
+                },
+                "description": "Retrieve a model (OpenAI-compatible)\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", created: Unix seconds, owned_by: \"sharpai\"}.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{modelOwner}}/{{modelRepository}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{modelOwner}}",
+                        "{{modelRepository}}"
+                      ]
+                    },
+                    "description": "Retrieve a model (OpenAI-compatible)\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", created: Unix seconds, owned_by: \"sharpai\"}.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"example-model\",\n  \"object\": \"model\",\n  \"created\": 1767225600,\n  \"owned_by\": \"sharpai\"\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{modelOwner}}/{{modelRepository}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{modelOwner}}",
+                        "{{modelRepository}}"
+                      ]
+                    },
+                    "description": "Retrieve a model (OpenAI-compatible)\n\n**Authorization:** Model Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", created: Unix seconds, owned_by: \"sharpai\"}.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "85882bb9-390d-5616-9f4e-63b79d3b298d",
+              "name": "DELETE /v1/models/{owner}/{name}",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{modelOwner}}/{{modelRepository}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "models",
+                    "{{modelOwner}}",
+                    "{{modelRepository}}"
+                  ]
+                },
+                "description": "Delete a model (OpenAI-compatible)\n\n**Authorization:** Model Delete.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", deleted: true}; removes the registered model and its managed files like /api/delete.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{modelOwner}}/{{modelRepository}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{modelOwner}}",
+                        "{{modelRepository}}"
+                      ]
+                    },
+                    "description": "Delete a model (OpenAI-compatible)\n\n**Authorization:** Model Delete.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", deleted: true}; removes the registered model and its managed files like /api/delete.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"example-model\",\n  \"object\": \"model\",\n  \"deleted\": true\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/models/{{modelOwner}}/{{modelRepository}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "models",
+                        "{{modelOwner}}",
+                        "{{modelRepository}}"
+                      ]
+                    },
+                    "description": "Delete a model (OpenAI-compatible)\n\n**Authorization:** Model Delete.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", deleted: true}; removes the registered model and its managed files like /api/delete.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
                   },
                   "status": "Unauthorized",
                   "code": 401,

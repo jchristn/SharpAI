@@ -1,6 +1,8 @@
 namespace SharpAI.Models
 {
     using System;
+    using System.Collections.Generic;
+    using SharpAI.Helpers;
 
     /// <summary>
     /// Metadata about a model.
@@ -141,10 +143,22 @@ namespace SharpAI.Models
         #region Public-Methods
 
         /// <summary>
-        /// Convert to an Ollama model details API object.
+        /// Convert to an Ollama model details API object. <c>capabilities</c> is an Ollama capability-name array
+        /// derived from <see cref="Completions"/> and <see cref="Embeddings"/> only (<c>completion</c>, <c>embedding</c>).
         /// </summary>
         /// <returns>Object.</returns>
         public object ToOllamaModelDetails()
+        {
+            return ToOllamaModelDetails(null);
+        }
+
+        /// <summary>
+        /// Convert to an Ollama model details API object with an explicit capability list, such as one from
+        /// <see cref="ModelCapabilityDetector"/>.
+        /// </summary>
+        /// <param name="capabilities">Ollama capability names; null derives <c>completion</c>/<c>embedding</c> from the flags.</param>
+        /// <returns>Object.</returns>
+        public object ToOllamaModelDetails(List<string> capabilities)
         {
             return new
             {
@@ -162,11 +176,7 @@ namespace SharpAI.Models
                     parameter_size = ParameterCount.ToString(),
                     quantization_level = Quantization
                 },
-                capabilities = new
-                {
-                    embeddings = Embeddings,
-                    completions = Completions
-                }
+                capabilities = capabilities ?? ModelCapabilityDetector.Basic(Completions, Embeddings)
             };
         }
 

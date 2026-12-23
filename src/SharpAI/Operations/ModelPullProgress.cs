@@ -23,6 +23,12 @@ namespace SharpAI.Operations
         public string FileName { get; set; } = null;
 
         /// <summary>
+        /// Content digest of the file currently downloading as <c>sha256:&lt;lowercase hex&gt;</c>, from the upstream
+        /// Hugging Face LFS object id, or null when unknown or for the final report.
+        /// </summary>
+        public string Digest { get; set; } = null;
+
+        /// <summary>
         /// One-based position of the current file within the model's files. Minimum 1; default 1.
         /// </summary>
         public int FileIndex

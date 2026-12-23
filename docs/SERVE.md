@@ -230,11 +230,12 @@ permissions, model lifecycle, and management endpoints do **not** apply to this 
 | GET | `/api/tags` | Ollama; one configured model |
 | GET | `/api/ps` | Ollama; the resident configured model |
 | GET | `/api/version` | Ollama; SharpAI version |
-| POST | `/api/show` | Ollama; model details, context, capability flags |
-| POST | `/api/generate` | Ollama text generation; `prompt` required |
-| POST | `/api/chat` | Ollama chat; nonempty `messages` required |
+| POST | `/api/show` | Ollama; model details, context, template, Ollama capability names (`model` or `name`) |
+| POST | `/api/generate` | Ollama text generation; an empty or missing `prompt` only answers `done_reason: "load"` |
+| POST | `/api/chat` | Ollama chat; empty or missing `messages` only answers `done_reason: "load"` |
 | POST | `/api/embed` | Ollama embeddings; string or nonempty string-array `input` |
 | GET | `/v1/models` | OpenAI; one model in `data` |
+| GET | `/v1/models/{id}` | OpenAI; the configured model object, or 404 `model_not_found`; slash names as `owner%2Fname` or `owner/name` |
 | POST | `/v1/completions` | OpenAI text generation |
 | POST | `/v1/chat/completions` | OpenAI chat; nonempty `messages` required |
 | POST | `/v1/embeddings` | OpenAI embeddings; string or nonempty string-array `input` |
@@ -242,8 +243,10 @@ permissions, model lifecycle, and management endpoints do **not** apply to this 
 Ollama generation defaults to streaming NDJSON; OpenAI defaults to a single JSON response.
 Set `stream` explicitly to choose behavior. OpenAI streams finish with `data: [DONE]`; optional
 `stream_options.include_usage` supplies final usage. Embedding-only models reject generation;
-generation-only models reject embeddings. `/api/show` returns SharpAI capability flags as
-`{"embeddings":true,"completions":false}` rather than Ollama's capability-name array.
+generation-only models reject embeddings. `/api/show` and `/api/tags` return Ollama capability names
+such as `["completion","tools","thinking"]` (from GGUF metadata and the chat template). `keep_alive`
+is validated (seconds or a duration such as `"5m"`) but the single model stays resident for the process
+lifetime, so `keep_alive: 0` with an empty prompt still answers `done_reason: "load"`.
 
 Invalid JSON/request/context is 400, unknown model or disabled/absent route is 404, incompatible
 model capability is 403, saturated generation capacity is 429, and unexpected inference failures

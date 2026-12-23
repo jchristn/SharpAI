@@ -49,8 +49,8 @@ export class OllamaMethods implements IOllamaMethods {
     signal?: AbortSignal
   ): Promise<object | null> {
     const url = `${this.sdk.endpoint}/api/delete`;
-    // Ollama uses 'name' instead of 'model' for the delete endpoint
-    const body = { name: request.model };
+    // Ollama accepts 'model' (preferred) or the legacy 'name'; send both for older servers.
+    const body = { model: request.model, name: request.model };
     return this.sdk.deleteAsync<object>(url, body, signal);
   }
 

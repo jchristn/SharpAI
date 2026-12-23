@@ -75,7 +75,7 @@ export const SharpAIPullModelResponseHelpers = {
  * Ollama delete model request.
  */
 export interface OllamaDeleteModelRequest {
-  /** Name of the model to delete (maps to 'name' in JSON). */
+  /** Name of the model to delete (sent as both 'model' and the legacy 'name'). */
   model: string;
 }
 
@@ -162,8 +162,11 @@ export interface OllamaGenerateEmbeddingsRequest {
   input: string | string[];
   /** Options for generating embeddings. */
   options?: OllamaEmbeddingsOptions;
-  /** How long to keep the model loaded in memory. */
-  keep_alive?: string;
+  /**
+   * How long to keep the model loaded after the request: a number of seconds, or a string of seconds or a
+   * duration such as "5m", "1h30m", "300ms". 0 unloads when the request finishes; negative keeps it loaded.
+   */
+  keep_alive?: string | number;
   /** Truncate inputs that exceed the model's context window. */
   truncate?: boolean;
 }
@@ -294,8 +297,11 @@ export interface OllamaGenerateCompletionRequest {
   format?: string;
   /** Base64-encoded images for multimodal models. */
   images?: string[];
-  /** How long to keep the model loaded in memory. */
-  keep_alive?: string;
+  /**
+   * How long to keep the model loaded after the request: a number of seconds, or a string of seconds or a
+   * duration such as "5m", "1h30m", "300ms". 0 unloads when the request finishes; negative keeps it loaded.
+   */
+  keep_alive?: string | number;
 }
 
 /**
@@ -470,8 +476,11 @@ export interface OllamaGenerateChatCompletionRequest {
   template?: string;
   /** Enable streaming of generated text. */
   stream?: boolean;
-  /** How long to keep the model loaded in memory. */
-  keep_alive?: string;
+  /**
+   * How long to keep the model loaded after the request: a number of seconds, or a string of seconds or a
+   * duration such as "5m", "1h30m", "300ms". 0 unloads when the request finishes; negative keeps it loaded.
+   */
+  keep_alive?: string | number;
   /** Tools/functions available for the model to use. */
   tools?: OllamaTool[];
 }

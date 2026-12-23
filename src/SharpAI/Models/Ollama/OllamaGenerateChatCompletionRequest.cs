@@ -51,10 +51,13 @@
         public bool? Stream { get; set; } = null;
 
         /// <summary>
-        /// How long to keep the model loaded in memory (optional).
-        /// Examples: "5m", "10m", "1h", "never"
+        /// How long to keep the model loaded in memory after this request (optional; null uses the server default).
+        /// Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms".
+        /// 0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely.
+        /// Numbers are stored as their invariant string form; parse with <see cref="SharpAI.Helpers.KeepAliveParser.Parse"/>.
         /// </summary>
         [JsonPropertyName("keep_alive")]
+        [JsonConverter(typeof(SharpAI.Serialization.KeepAliveJsonConverter))]
         public string KeepAlive { get; set; } = null;
 
         /// <summary>

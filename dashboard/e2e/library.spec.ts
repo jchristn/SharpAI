@@ -178,17 +178,21 @@ for (const streaming of [true,false]) for (const finish of ['stop','length']) {
  });
 }
 
-for (const mode of ['inference','fallback','unknown','empty']) {
+for (const mode of ['inference','legacy','fallback','unknown','empty']) {
  test(`playground automatically selects the first ${mode} model`,async({page})=>{
   await install(page);
-  const models=mode==='empty'?[]:mode==='unknown'?[{name:'first-unknown'},{name:'second-unknown'}]:[
+  const models=mode==='empty'?[]:mode==='unknown'?[{name:'first-unknown'},{name:'second-unknown'}]:mode==='legacy'?[
    {name:'first-embedding',capabilities:{embeddings:true,completions:false}},
-   {name:'first-inference',capabilities:{completions:mode==='inference'}},
-   {name:'second-inference',capabilities:{completions:mode==='inference'}},
+   {name:'first-inference',capabilities:{completions:true}},
+   {name:'second-inference',capabilities:{completions:true}},
+  ]:[
+   {name:'first-embedding',capabilities:['embedding']},
+   {name:'first-inference',capabilities:mode==='inference'?['completion','tools']:[]},
+   {name:'second-inference',capabilities:mode==='inference'?['completion']:[]},
   ];
   await page.route('**/api/tags',route=>route.fulfill({json:{models}}));
   await page.goto('/playground');
-  await expect(page.getByRole('combobox',{name:'Model',exact:true})).toHaveValue(mode==='inference'?'first-inference':mode==='fallback'?'first-embedding':mode==='unknown'?'first-unknown':'');
+  await expect(page.getByRole('combobox',{name:'Model',exact:true})).toHaveValue(mode==='inference'||mode==='legacy'?'first-inference':mode==='fallback'?'first-embedding':mode==='unknown'?'first-unknown':'');
   if(mode==='inference'){
    await page.getByRole('combobox',{name:'Model',exact:true}).selectOption('second-inference');
    await page.getByLabel('Prompt',{exact:true}).fill('Hello');
