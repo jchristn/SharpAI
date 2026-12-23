@@ -1,6 +1,6 @@
 # Request and inference history
 
-The v4.0.1 dashboard fetches a metadata-only page from `/v1.0/api/request-history` and loads a complete record from `/v1.0/api/request-history/{id}` when a row is opened. Request and inference pages put UTC start time first. Inference rows include duration meters relative to the longest request on the current page. The large inspector separates identity, timings, token counts, headers and payloads rather than showing the record as one JSON document.
+The v4.1.0 dashboard fetches a metadata-only page from `/v1.0/api/request-history` and loads a complete record from `/v1.0/api/request-history/{id}` when a row is opened. Request and inference pages put UTC start time first. Inference rows include duration meters relative to the longest request on the current page. The large inspector separates identity, timings, token counts, headers and payloads rather than showing the record as one JSON document.
 
 Schema migration 6 adds nullable typed columns for model, streaming state, input/output/cached tokens, TTFT, stream duration, queue/load/prompt/generation/engine durations, cancellation, timing approximation and trace/span IDs. The migration is defined for SQLite, PostgreSQL, MySQL and SQL Server. Existing rows retain null for unavailable measurements. The current engine does not report cached tokens, so that field remains null rather than a fabricated zero. Body-bearing detail responses remain distinct from lightweight list responses.
 

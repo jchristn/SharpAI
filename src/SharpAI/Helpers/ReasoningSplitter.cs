@@ -77,6 +77,23 @@ namespace SharpAI.Helpers
         }
 
         /// <summary>
+        /// Prepare a rendered prompt so the model answers without reasoning. When the prompt already opens a
+        /// <c>&lt;think&gt;</c> block, the block is closed; otherwise, when the model's template uses
+        /// <c>&lt;think&gt;</c> tags, an empty reasoning block is appended (as Qwen3's <c>enable_thinking=false</c>
+        /// does). Other prompts are returned unchanged.
+        /// </summary>
+        /// <param name="prompt">Rendered prompt; null is treated as empty.</param>
+        /// <param name="templateUsesThinkingTags">True when the model's chat template uses <c>&lt;think&gt;</c> tags.</param>
+        /// <returns>The prompt to generate from.</returns>
+        public static string SuppressReasoning(string prompt, bool templateUsesThinkingTags)
+        {
+            string text = prompt ?? String.Empty;
+            if (PromptOpensReasoning(text)) return text + "\n\n</think>\n\n";
+            if (templateUsesThinkingTags && text.Length > 0) return text + "<think>\n\n</think>\n\n";
+            return text;
+        }
+
+        /// <summary>
         /// Process the next piece of output.
         /// </summary>
         /// <param name="token">Output text; null is treated as empty.</param>

@@ -2,13 +2,18 @@
 
 ## Current Version
 
+v4.1.0
+
+- Version aligned with the SharpAI 4.1.0 platform (Ollama and OpenAI compatibility release)
+- Model `capabilities` are an Ollama-style string array; delete and show send the model name as both `model` and `name`
+
+## Previous Versions
+
 v4.0.1
 
 - Version aligned with the SharpAI platform
 - Fix installation: the required SharpAI.Client package is now published (SDK 2.0.1 could not be restored)
 - Update System.Text.Json and System.Security.Cryptography.Pkcs to 10.0.16 (CVE-2026-128145, CVE-2026-136570)
-
-## Previous Versions
 
 v1.0.0
 
@@ -48,6 +53,5 @@ v1.0.0
   - .NET 8.0 minimum requirement
   - Cross-platform compatibility
 
-## Previous Versions
 
 Notes from previous versions will be placed here.

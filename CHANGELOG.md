@@ -1,5 +1,58 @@
 # Changelog
 
+## v4.1.0
+
+Ollama and OpenAI compatibility release. Every NuGet package (`SharpAI`, `SharpAI.Client`, `SharpAI.Sdk`, `SharpAI.Serve`), the Python and JavaScript SDKs, and the `jchristn77/sharpai` / `jchristn77/sharpai-ui` images are versioned 4.1.0.
+
+### Breaking changes
+
+- `capabilities` in `/api/show`, `/api/tags`, and the import response is now an Ollama string array (`completion`, `embedding`, `tools`, `insert`, `vision`, `audio`, `thinking`) instead of `{embeddings, completions}`. The dashboard, TUI, and SDKs read both shapes.
+- `/api/chat` and `/api/generate` stream unless the request sets `"stream": false`, as Ollama does. Before this, omitting `stream` returned a single response.
+- `/api/generate` applies the model's chat template to `system` and `prompt` unless `"raw": true`, as Ollama does. Before this, the prompt was sent to the model untemplated.
+- Reasoning models no longer put `<think>…</think>` text in the answer. Ollama responses carry it in `message.thinking` / `thinking`; OpenAI responses carry it in `reasoning_content`. Set `"think": false` (Ollama) or `"reasoning_effort": "none"` (OpenAI) to skip reasoning, or `display_thinking` with no `think` on Ollama to get the raw text.
+- Tool call ids are `call_` plus 24 random hex characters instead of `call_0`, `call_1`, …
+
+### Images and audio
+
+- Restore image and audio input through LLamaSharp MTMD. A model with an `mmproj` projector GGUF next to it accepts images (Ollama `images`, OpenAI `image_url` data URLs and `input_image`) and audio (OpenAI `input_audio`). Pulling a repository downloads its projector; `/api/import` takes a `projector` path; `sharpai serve` takes `--mmproj`. Requests with media for a model without a projector get a 400 explaining what to pull.
+- New `MediaInput` API and media overloads of `GenerateChatCompletionAsync` / `GenerateChatCompletionStreamAsync` / `ValidateContext` on `LlamaSharpEngine`, plus `SupportsVision`, `SupportsAudio`, and `ProjectorPath`.
+- `libmtmd` is loaded with the other native libraries, and its log output goes through SharpAI logging.
+- Known limits: WEBP images and OGG audio are recognized but not decoded; the projector's memory isn't counted when deciding whether a model fits; media encoding runs one request at a time.
+
+### Chat, tools, and reasoning
+
+- Multi-turn tool history: assistant `tool_calls` and `tool` results (`tool_call_id` on OpenAI, `tool_name` on Ollama) are replayed to the model as `<tool_call>` / `<tool_response>` turns, so agents can run tool loops.
+- Requests with tools stream normally. Text streams as it is generated, and tool calls are sent as a `tool_calls` delta (OpenAI, with `index`) or chunk (Ollama) once complete.
+- Ollama `tool_calls[].function.arguments` is accepted as a JSON object as well as a string, and `format` accepts a JSON schema object (now applied as a grammar on `/api/generate` too).
+- OpenAI `tool_choice` `"none"`, `"required"`, and `{"type":"function","function":{"name":…}}` are honored, along with `parallel_tool_calls: false`.
+- Ollama `think` accepts `true`, `false`, `"low"`, `"medium"`, and `"high"`. OpenAI `reasoning_effort` accepts `none`, `minimal`, `low`, `medium`, `high`, and `xhigh`. `usage.completion_tokens_details.reasoning_tokens` reports reasoning length.
+- OpenAI content parts: `text`, `input_text`, `image_url`, `input_image`, and `input_audio`. Unknown part types return 400 instead of being dropped. Remote image URLs return 400; send a data URL.
+
+### OpenAI request fields
+
+- `n` (up to 16 choices) on chat and completions, `best_of` on completions (ranked by mean token log probability), and `echo`.
+- `logprobs` / `top_logprobs` (up to 20 alternatives) on chat and completions.
+- `logit_bias`, `max_completion_tokens`, and completions `suffix` (fill-in-the-middle, using the model's FIM tokens; Ollama `/api/generate` `suffix` too).
+- Embeddings `encoding_format: "base64"` and `dimensions` (truncated and L2-renormalized); Ollama `/api/embed` `dimensions`.
+- Invalid values (an unknown part type, a malformed `logit_bias`, `best_of` with `stream`) return 400 `invalid_request_error`.
+
+### Model management
+
+- `/api/delete`, `/api/unload`, and `/api/show` accept the model name as `model` or `name`. A missing name returns 400 instead of 500.
+- `keep_alive` accepts a number of seconds or a duration string (`"5m"`, `"1h30m"`, `"300ms"`, `"0"`, `"-1"`) and applies per model: `0` unloads after the request, negative never unloads, positive unloads after that much idle time. `/api/ps` `expires_at` shows it. `sharpai serve` validates `keep_alive` but always keeps its model loaded.
+- `/api/generate` with an empty prompt, or `/api/chat` with no messages, loads the model (`done_reason: "load"`); with `keep_alive: 0` it unloads it (`done_reason: "unload"`).
+- `/api/show` adds `modelfile`, `parameters`, `template`, `details.families` / `parent_model`, and `model_info` (`general.architecture`, `general.parameter_count`, `<arch>.context_length`).
+- New `GET /v1/models/{id}` (server and `sharpai serve`) and `DELETE /v1/models/{id}` (server). Names containing a slash work as `owner%2Fname` or `owner/name`. Unknown models return OpenAI's `model_not_found` error.
+- `/api/pull` progress adds Ollama's `digest` and `completed` fields and status sequence (`pulling <digest>`, `verifying sha256 digest`, `writing manifest`, `success`), keeping the existing fields.
+- New public helpers: `KeepAliveParser`, `ModelCapabilityDetector`, `OllamaPullProgressFormatter`, `ReasoningSplitter`, `ToolCallStreamFilter`, `ToolHistoryRenderer`, `EmbeddingFormatter`, and `TokenLogprobCollector`.
+
+### Fixes
+
+- Pulling a repository whose Hugging Face card lists `base_model` (or another card field) as an array no longer fails with 502.
+- GGUF selection skips speculative-decoding draft files, so pulling a repository no longer picks a tiny draft model instead of the real one.
+- The dashboard's Pull a model dialog shows the total download size, and the API Explorer has Response and Headers tabs with a status, timing, and size strip. The server exposes response headers to the browser for this.
+- A model whose architecture this build of llama.cpp doesn't support fails to load with a message naming the architecture instead of a bare native error.
+
 ### v4.0.1 packages
 
 - Version the NuGet, npm, and PyPI packages with the platform: `SharpAI`, `SharpAI.Client`, `SharpAI.Sdk`, `SharpAI.Serve`, `@sharpai/sdk`, and Python `sharpai` are all 4.0.1.

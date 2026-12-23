@@ -1764,6 +1764,13 @@
             engine is initialized.
             </summary>
         </member>
+        <member name="P:SharpAI.Engines.LlamaSharpEngine.UsesThinkingTags">
+            <summary>
+            Gets whether the model's embedded chat template uses <c>&lt;think&gt;</c> reasoning tags (for example
+            Qwen3 and DeepSeek-R1). Used to suppress reasoning by pre-filling an empty reasoning block. False before
+            initialization or when the model has no embedded template.
+            </summary>
+        </member>
         <member name="P:SharpAI.Engines.LlamaSharpEngine.DefaultMaxTokens">
             <summary>
             Number of tokens to generate when a caller does not specify a positive value.
@@ -3038,6 +3045,17 @@
             </summary>
             <param name="prompt">Rendered prompt.</param>
             <returns>True when the prompt ends with <c>&lt;think&gt;</c> (ignoring trailing whitespace).</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.SuppressReasoning(System.String,System.Boolean)">
+            <summary>
+            Prepare a rendered prompt so the model answers without reasoning. When the prompt already opens a
+            <c>&lt;think&gt;</c> block, the block is closed; otherwise, when the model's template uses
+            <c>&lt;think&gt;</c> tags, an empty reasoning block is appended (as Qwen3's <c>enable_thinking=false</c>
+            does). Other prompts are returned unchanged.
+            </summary>
+            <param name="prompt">Rendered prompt; null is treated as empty.</param>
+            <param name="templateUsesThinkingTags">True when the model's chat template uses <c>&lt;think&gt;</c> tags.</param>
+            <returns>The prompt to generate from.</returns>
         </member>
         <member name="M:SharpAI.Helpers.ReasoningSplitter.Process(System.String)">
             <summary>

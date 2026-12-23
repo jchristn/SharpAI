@@ -136,6 +136,21 @@ namespace SharpAI.Engines
         }
 
         /// <summary>
+        /// Gets whether the model's embedded chat template uses <c>&lt;think&gt;</c> reasoning tags (for example
+        /// Qwen3 and DeepSeek-R1). Used to suppress reasoning by pre-filling an empty reasoning block. False before
+        /// initialization or when the model has no embedded template.
+        /// </summary>
+        public bool UsesThinkingTags
+        {
+            get
+            {
+                if (!_IsInitialized || _Model == null) return false;
+                if (!_Model.Metadata.TryGetValue("tokenizer.chat_template", out string template) || template == null) return false;
+                return template.Contains("<think>", StringComparison.Ordinal);
+            }
+        }
+
+        /// <summary>
         /// Number of tokens to generate when a caller does not specify a positive value.
         /// Applied only when the requested maximum is zero or negative; a positive request is honored
         /// exactly (including small values). Default 512, minimum 1.

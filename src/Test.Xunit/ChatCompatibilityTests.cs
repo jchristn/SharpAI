@@ -46,6 +46,17 @@ namespace Test.Xunit
             Assert.Equal("weighing options", split.Reasoning);
         }
 
+        /// <summary>Suppressing reasoning closes an opened block, or pre-fills an empty one for templates that use think tags.</summary>
+        [Fact]
+        public void SuppressReasoningPrefillsAnEmptyBlock()
+        {
+            Assert.Equal("<|im_start|>assistant\n<think>\n\n\n</think>\n\n", ReasoningSplitter.SuppressReasoning("<|im_start|>assistant\n<think>\n", false));
+            Assert.Equal("<|im_start|>assistant\n<think>\n\n</think>\n\n", ReasoningSplitter.SuppressReasoning("<|im_start|>assistant\n", true));
+            Assert.Equal("<|im_start|>assistant\n", ReasoningSplitter.SuppressReasoning("<|im_start|>assistant\n", false));
+            Assert.Equal(String.Empty, ReasoningSplitter.SuppressReasoning(null, true));
+            Assert.False(ReasoningSplitter.PromptOpensReasoning(ReasoningSplitter.SuppressReasoning("<|im_start|>assistant\n", true)));
+        }
+
         /// <summary>Unclosed reasoning (output budget ran out) is returned as reasoning, not as the answer.</summary>
         [Fact]
         public void ReasoningSplitterKeepsUnclosedReasoningOutOfContent()

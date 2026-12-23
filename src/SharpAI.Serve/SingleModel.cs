@@ -58,6 +58,8 @@ namespace SharpAI.Serve
         }
         internal ModelFile Metadata { get { return _Model; } }
         internal int ContextSize { get { return _Engine.GetContextSize(); } }
+        internal bool SupportsVision { get { return _Engine.SupportsVision; } }
+        internal bool SupportsAudio { get { return _Engine.SupportsAudio; } }
         public ModelFile? Find(string name) { return String.Equals(name, _Model.Name, StringComparison.Ordinal) ? _Model : null; }
         public ModelPreset? FindPreset(string name) { return null; }
         public string GetPath(ModelFile model)

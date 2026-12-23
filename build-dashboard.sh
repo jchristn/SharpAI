@@ -4,7 +4,7 @@ set -euo pipefail
 if [ -z "${1:-}" ]; then
   echo
   echo "Provide a tag argument."
-  echo "Example: ./build-dashboard.sh v4.0.1"
+  echo "Example: ./build-dashboard.sh v4.1.0"
   exit 1
 fi
 

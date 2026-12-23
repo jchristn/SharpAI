@@ -80,6 +80,7 @@ API compatibility covers the implemented Ollama and OpenAI operations; see the
 | Area | Capabilities |
 | --- | --- |
 | Inference | Chat, text completion, embeddings, streaming responses, cancellation, and configurable generation parameters |
+| Multimodal and agents | Image and audio input with mmproj projector models, tool calling with multi-turn tool history, separated reasoning (`thinking` / `reasoning_content`), log probabilities, and audio transcription |
 | Model management | GGUF downloads, capability detection, model inspection, resident-model visibility, unload, and deletion |
 | Hardware | CPU inference on x64 and ARM64, NVIDIA CUDA 12 on Windows/Linux x64, and Metal on native Apple Silicon macOS ([compatibility matrix](docs/COMPATIBILITY.md)) |
 | Web dashboard | Overview, models, playground, API explorer, histories, observability, access administration, and settings |
@@ -88,7 +89,7 @@ API compatibility covers the implemented Ollama and OpenAI operations; see the
 | Access control | Authentication, tenants, users, bearer credentials, roles, permissions, and audit history |
 | Operations | Request/inference history, token and timing details, JSON logs, and OpenTelemetry integration |
 | Storage | SQLite by default; PostgreSQL, MySQL, and SQL Server support |
-| Integration | Ollama-compatible and OpenAI-compatible APIs, built-in OpenAPI/Swagger documentation, and three client SDKs |
+| Integration | Ollama-compatible and OpenAI-compatible APIs (chat completions, completions, embeddings, models, Responses, Files, and audio transcriptions), built-in OpenAPI/Swagger documentation, and three client SDKs |
 
 Docker runs Linux containers. For Metal acceleration on Apple Silicon, run SharpAI natively on
 macOS; Docker on macOS does not expose Metal to the container. NVIDIA container deployments require
@@ -147,7 +148,7 @@ git clone https://github.com/jchristn/SharpAI.git
 cd SharpAI
 ```
 
-The checked-in deployment uses server and dashboard images tagged `v4.0.1`.
+The checked-in deployment uses server and dashboard images tagged `v4.1.0`.
 On macOS or Linux, start the bundled stack from the repository root:
 
 ```sh

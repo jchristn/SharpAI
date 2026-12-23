@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {libraryFixture} from './library-fixture';
 
 const configuration = {
-  SoftwareVersion: '4.0.1', SchemaVersion: '2.0.0',
+  SoftwareVersion: '4.1.0', SchemaVersion: '2.0.0',
   Storage: { ModelsDirectory: './models', TempDirectory: './temp' },
   Runtime: { ForceBackend: null, EnableNativeLogging: false },
   Auth: { Enabled: false, AdminApiKeys: ['keep-this-key'], SessionTtlMinutes: 60 },
@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
     if (path === '/v1.0/auth/context') body = {isAdmin:true,tenantId:'default',userId:'user-a',capabilities:{}};
     else if (path === '/v1.0/tenants') body = {Objects:[{Guid:'default',Name:'default'}],EndOfResults:true};
     else if (path === '/api/settings') body = route.request().method() === 'PUT' ? route.request().postDataJSON() : configuration;
-    else if (path === '/health' || path === '/ready') body = { version: '4.0.1', backend: 'cpu' };
+    else if (path === '/health' || path === '/ready') body = { version: '4.1.0', backend: 'cpu' };
     else if (path === '/api/tags' || path === '/api/ps') body = { models: [] };
     else if (path === '/openapi.json') body = { paths: { '/health': { get: { tags: ['Health'], summary: 'Server health' } } } };
     else if (path.startsWith('/v1.0/api/request-history')) body = { Objects: [], TotalCount: 0, Buckets: [] };
@@ -130,7 +130,7 @@ test('API explorer selects and executes a request', async ({ page }) => {
   await expect(response.getByText('Content type')).toBeVisible();
   await expect(response.getByText('Time')).toBeVisible();
   await expect(response.getByRole('tab', { name: 'Response' })).toHaveAttribute('aria-selected', 'true');
-  await expect(response.locator('pre').filter({ hasText: '4.0.1' })).toBeVisible();
+  await expect(response.locator('pre').filter({ hasText: '4.1.0' })).toBeVisible();
   await expect(response.getByRole('button', { name: 'Copy response' })).toBeVisible();
   await response.getByRole('tab', { name: /Headers/ }).click();
   await expect(response.getByRole('cell', { name: 'application/json' })).toBeVisible();

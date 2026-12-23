@@ -16,7 +16,7 @@ namespace SharpAI.Http
         }
 
         /// <summary>Per-token log probabilities, or null when not collected.</summary>
-        public TokenLogprobCollector Logprobs { get; set; }
+        public TokenLogprobCollector? Logprobs { get; set; }
 
         /// <summary>Finish reason: stop or length.</summary>
         public string FinishReason { get; set; } = "stop";

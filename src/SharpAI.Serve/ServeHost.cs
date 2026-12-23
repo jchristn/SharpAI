@@ -131,13 +131,15 @@ namespace SharpAI.Serve
         }
         private ModelCapabilityInfo Capabilities()
         {
-            // Serve has no projector option, so no mmproj search: vision/audio are reported only when usable.
+            // Vision and audio come from the loaded projector (--mmproj or a sibling mmproj*.gguf), not a directory search.
             if (_Capabilities != null) return _Capabilities;
             try { _Capabilities = ModelCapabilityDetector.Detect(_Options.ModelPath, null, _Model.Metadata.Completions, _Model.Metadata.Embeddings); }
             catch (Exception error) when (error is System.IO.IOException || error is System.IO.InvalidDataException || error is UnauthorizedAccessException)
             {
                 _Capabilities = new ModelCapabilityInfo { Capabilities = ModelCapabilityDetector.Basic(_Model.Metadata.Completions, _Model.Metadata.Embeddings) };
             }
+            if (_Model.SupportsVision && !_Capabilities.Capabilities.Contains(ModelCapabilityDetector.Vision)) _Capabilities.Capabilities.Add(ModelCapabilityDetector.Vision);
+            if (_Model.SupportsAudio && !_Capabilities.Capabilities.Contains(ModelCapabilityDetector.Audio)) _Capabilities.Capabilities.Add(ModelCapabilityDetector.Audio);
             return _Capabilities;
         }
 

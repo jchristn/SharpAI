@@ -1,7 +1,7 @@
 # SharpAI observability stack
 
 This directory holds the configuration for the Prometheus + Loki + Grafana + Tempo stack
-that ships with the v4.0.1 server/dashboard in `docker/compose.yaml`. It gives an operator a live view of how a SharpAI
+that ships with the v4.1.0 server/dashboard in `docker/compose.yaml`. It gives an operator a live view of how a SharpAI
 deployment is behaving — request rate and latency, inference throughput, resident models,
 and logs — without wiring up an external monitoring system first.
 

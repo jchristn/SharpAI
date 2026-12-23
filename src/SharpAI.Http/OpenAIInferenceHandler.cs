@@ -360,10 +360,15 @@ namespace SharpAI.Http
                     List<CompletionCandidate> candidates = new List<CompletionCandidate>();
                     for (int c = 0; c < candidateCount; c++)
                     {
-                        TokenLogprobCollector collector = gcr.Logprobs.HasValue || candidateCount > choiceCount ? new TokenLogprobCollector(gcr.Logprobs ?? 0) : null;
+                        TokenLogprobCollector? collector = gcr.Logprobs.HasValue || candidateCount > choiceCount ? new TokenLogprobCollector(gcr.Logprobs ?? 0) : null;
                         int before = statistics.CompletionTokens;
-                        string output = await engine.GenerateTextAsync(modelPrompts[p], maxTokens, temperature, stop, null, token, statistics,
-                            BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false);
+                        StringBuilder generated = new StringBuilder();
+                        await foreach (string piece in engine.GenerateTextStreamAsync(modelPrompts[p], maxTokens, temperature, stop, null, token, statistics,
+                            BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, ChoiceSeed(gcr.Seed, c), collector, logitBias)).ConfigureAwait(false))
+                        {
+                            generated.Append(piece);
+                        }
+                        string output = generated.ToString();
                         candidates.Add(new CompletionCandidate
                         {
                             Text = output,
@@ -398,7 +403,7 @@ namespace SharpAI.Http
                 for (int c = 0; c < choiceCount; c++)
                 {
                     int index = p * choiceCount + c;
-                    TokenLogprobCollector collector = gcr.Logprobs.HasValue ? new TokenLogprobCollector(gcr.Logprobs.Value) : null;
+                    TokenLogprobCollector? collector = gcr.Logprobs.HasValue ? new TokenLogprobCollector(gcr.Logprobs.Value) : null;
                     int sent = 0;
                     int offset = 0;
                     int before = statistics.CompletionTokens;
@@ -408,7 +413,7 @@ namespace SharpAI.Http
                         offset = prompts[p].Length;
                     }
                     await foreach (string text in engine.GenerateTextStreamAsync(modelPrompts[p], maxTokens, temperature, stop, null, token, statistics,
-                        BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false))
+                        BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, ChoiceSeed(gcr.Seed, c), collector, logitBias)).ConfigureAwait(false))
                     {
                         OpenAILogprobs? chunkLogprobs = null;
                         if (collector != null)
@@ -547,12 +552,12 @@ namespace SharpAI.Http
             // Prefer the model's embedded GGUF chat template; fall back to the family template.
             ChatTemplateResult templateResult = _Models.FormatChat(engine, modelFile, messages);
             ReasoningModeEnum reasoningMode = String.Equals(gcr.ReasoningEffort, "none", StringComparison.Ordinal) ? ReasoningModeEnum.Suppress : ReasoningModeEnum.Split;
-            string prompt = PrepareReasoningPrompt(templateResult.Prompt, reasoningMode);
+            string prompt = PrepareReasoningPrompt(templateResult.Prompt, reasoningMode, engine);
             bool startInsideReasoning = ReasoningSplitter.PromptOpensReasoning(prompt);
 
             engine.ValidateContext(prompt, media, effectiveMaxTokens);
 
-            string requestId = req.Http.Response.Headers.Get(Constants.RequestIdHeader);
+            string requestId = req.Http.Response.Headers.Get(Constants.RequestIdHeader) ?? Guid.NewGuid().ToString();
             long created = ToUnixTimestamp(DateTime.UtcNow);
 
             if (gcr.Stream != true)
@@ -575,7 +580,7 @@ namespace SharpAI.Http
                     int before = statistics.CompletionTokens;
                     await foreach (string curr in engine.GenerateChatCompletionStreamAsync(prompt, media, effectiveMaxTokens, effectiveTemperature,
                         effectiveStop, jsonGrammar, token, statistics,
-                        BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false))
+                        BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, ChoiceSeed(gcr.Seed, c), collector, logitBias)).ConfigureAwait(false))
                     {
                         processor.Process(curr);
                     }
@@ -621,7 +626,7 @@ namespace SharpAI.Http
 
                 await foreach (string curr in engine.GenerateChatCompletionStreamAsync(prompt, media, effectiveMaxTokens, effectiveTemperature,
                     effectiveStop, jsonGrammar, token, statistics,
-                    BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false))
+                    BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, ChoiceSeed(gcr.Seed, c), collector, logitBias)).ConfigureAwait(false))
                 {
                     ChatDelta delta = processor.Process(curr);
                     if (delta.IsEmpty) continue;
@@ -746,7 +751,7 @@ namespace SharpAI.Http
                 if (role == "tool")
                 {
                     string toolName = msg.Name;
-                    if (String.IsNullOrEmpty(toolName) && !String.IsNullOrEmpty(msg.ToolCallId)) toolNames.TryGetValue(msg.ToolCallId, out toolName);
+                    if (String.IsNullOrEmpty(toolName) && !String.IsNullOrEmpty(msg.ToolCallId)) toolNames.TryGetValue(msg.ToolCallId, out toolName!);
                     ToolHistoryRenderer.AddResult(messages, toolName, content.Text);
                     continue;
                 }
@@ -780,8 +785,8 @@ namespace SharpAI.Http
         {
             if (part.Kind == "audio")
             {
-                string format = String.IsNullOrEmpty(part.Format) ? null : part.Format.ToLowerInvariant();
-                string mediaType = format == null ? null : format == "mp3" ? "audio/mpeg" : "audio/" + format;
+                string? format = String.IsNullOrEmpty(part.Format) ? null : part.Format.ToLowerInvariant();
+                string? mediaType = format == null ? null : format == "mp3" ? "audio/mpeg" : "audio/" + format;
                 return MediaInput.FromBase64(part.Data, mediaType);
             }
 
@@ -808,9 +813,15 @@ namespace SharpAI.Http
 
         // Prepare the rendered prompt for the requested reasoning mode. When reasoning is suppressed and the template
         // opened a <think> block, close it immediately so the model answers without reasoning.
-        private static string PrepareReasoningPrompt(string prompt, ReasoningModeEnum mode)
+        private static int? ChoiceSeed(int? seed, int choice)
         {
-            if (mode == ReasoningModeEnum.Suppress && ReasoningSplitter.PromptOpensReasoning(prompt)) return prompt + "\n\n</think>\n\n";
+            if (!seed.HasValue) return null;
+            return unchecked(seed.Value + choice);
+        }
+
+        private static string PrepareReasoningPrompt(string prompt, ReasoningModeEnum mode, LlamaSharpEngine engine)
+        {
+            if (mode == ReasoningModeEnum.Suppress) return ReasoningSplitter.SuppressReasoning(prompt, engine.UsesThinkingTags);
             return prompt;
         }
 
