@@ -46,6 +46,28 @@ namespace Test.Xunit
             Assert.Equal("weighing options", split.Reasoning);
         }
 
+        /// <summary>Templates whose generation prompt opens a think block (Qwen4, DeepSeek-R1) are detected; Qwen3's
+        /// disabled-thinking prefill and templates without think tags are not.</summary>
+        [Fact]
+        public void TemplateGenerationOpensReasoningDetectsOpeningThinkTag()
+        {
+            const string qwen4 = "{%- if add_generation_prompt -%}\n    {{- '<|im_start|>assistant\\n' -}}\n    {{- '<think>' -}}\n"
+                + "    {%- if effort == 'off' -%}\n        {{- '</think>' -}}\n    {%- endif -%}\n{%- endif -%}";
+            const string qwen3 = "{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n"
+                + "    {%- if enable_thinking is defined and enable_thinking is false %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- endif %}\n{%- endif %}";
+            const string deepSeek = "{% for message in messages %}{{ message['content'] }}{% endfor %}"
+                + "{% if add_generation_prompt %}{{\"<\uFF5CAssistant\uFF5C><think>\\n\"}}{% endif %}";
+            const string historyOnly = "{%- for m in messages %}{{- '<think>' + m.reasoning }}{%- endfor %}"
+                + "{%- if add_generation_prompt %}{{- '<|im_start|>assistant\\n' }}{%- endif %}";
+
+            Assert.True(ReasoningSplitter.TemplateGenerationOpensReasoning(qwen4));
+            Assert.True(ReasoningSplitter.TemplateGenerationOpensReasoning(deepSeek));
+            Assert.False(ReasoningSplitter.TemplateGenerationOpensReasoning(qwen3));
+            Assert.False(ReasoningSplitter.TemplateGenerationOpensReasoning(historyOnly));
+            Assert.False(ReasoningSplitter.TemplateGenerationOpensReasoning("{{ messages }}"));
+            Assert.False(ReasoningSplitter.TemplateGenerationOpensReasoning(null));
+        }
+
         /// <summary>Suppressing reasoning closes an opened block, or pre-fills an empty one for templates that use think tags.</summary>
         [Fact]
         public void SuppressReasoningPrefillsAnEmptyBlock()
@@ -82,6 +104,29 @@ namespace Test.Xunit
             ParsedToolCall call = Assert.Single(calls);
             Assert.Equal("get_weather", call.Name);
             Assert.Contains("Paris", call.ArgumentsJson);
+        }
+
+        /// <summary>Qwen3-Coder/Qwen4 XML tool-call bodies parse into a name and typed JSON arguments, including
+        /// several calls and a call whose closing tags are missing.</summary>
+        [Fact]
+        public void ToolCallParserReadsXmlFunctionBodies()
+        {
+            string output = "<tool_call>\n<function=get_weather>\n<parameter=city>\nParis, France\n</parameter>\n"
+                + "<parameter=days>\n3\n</parameter>\n<parameter=units>\n{\"temp\": \"c\"}\n</parameter>\n</function>\n</tool_call>\n"
+                + "<tool_call>\n<function=get_time>\n<parameter=zone>\nCET\n";
+            List<ParsedToolCall> calls = ToolCallParser.Parse(output);
+            Assert.Equal(2, calls.Count);
+            Assert.Equal("get_weather", calls[0].Name);
+            using (JsonDocument arguments = JsonDocument.Parse(calls[0].ArgumentsJson))
+            {
+                Assert.Equal("Paris, France", arguments.RootElement.GetProperty("city").GetString());
+                Assert.Equal(3, arguments.RootElement.GetProperty("days").GetInt32());
+                Assert.Equal("c", arguments.RootElement.GetProperty("units").GetProperty("temp").GetString());
+            }
+            Assert.Equal("get_time", calls[1].Name);
+            Assert.Equal("{\"zone\":\"CET\"}", calls[1].ArgumentsJson);
+            Assert.Equal("{}", Assert.Single(ToolCallParser.Parse("<tool_call>\n<function=ping>\n</function>\n</tool_call>")).ArgumentsJson);
+            Assert.Equal("get_weather", Assert.Single(ToolCallParser.Parse("<tool_call>{\"name\": \"get_weather\", \"arguments\": {}}</tool_call>")).Name);
         }
 
         /// <summary>Ordinary text streams token by token, and a lone '&lt;' is not held forever.</summary>

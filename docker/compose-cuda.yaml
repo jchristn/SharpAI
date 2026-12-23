@@ -26,6 +26,7 @@ services:
       - ./logs/:/app/logs/
       - sharpai-models:/app/models/
       - sharpai-files:/app/files/
+      - sharpai-cuda-cache:/app/cuda-cache/
     environment:
       DOTNET_GC_SERVER: "1"
       SHARPAI_FORCE_BACKEND: "cuda"
@@ -44,6 +45,10 @@ services:
       SHARPAI_FLASH_ATTENTION: "false"
       NVIDIA_VISIBLE_DEVICES: "all"
       NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
+      # Most GPUs JIT-compile the CUDA kernels from PTX on first load (only sm_86 ships native code).
+      # Persist the driver's compute cache so later starts reuse the compiled kernels.
+      CUDA_CACHE_PATH: "/app/cuda-cache"
+      CUDA_CACHE_MAXSIZE: "4294967296"
     deploy:
       resources:
         reservations:
@@ -76,3 +81,4 @@ services:
 volumes:
   sharpai-models:
   sharpai-files:
+  sharpai-cuda-cache:
