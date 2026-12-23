@@ -181,6 +181,18 @@ namespace SharpAI.Server.API.REST.Ollama
                 return new { error = "The specified file is not a valid GGUF model (missing GGUF magic header)." };
             }
 
+            string projectorPath = String.IsNullOrWhiteSpace(imr.Projector) ? null : imr.Projector;
+            if (projectorPath != null && (!File.Exists(projectorPath) || !IsGgufFile(projectorPath)))
+            {
+                req.Http.Response.StatusCode = 400;
+                return new { error = "The specified projector does not exist or is not a GGUF file: " + projectorPath };
+            }
+            if (projectorPath != null && !sourcePath.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase))
+            {
+                req.Http.Response.StatusCode = 400;
+                return new { error = "A model imported with a projector must have a .gguf file name." };
+            }
+
             #endregion
 
             #region Resolve-Name
@@ -221,7 +233,7 @@ namespace SharpAI.Server.API.REST.Ollama
                 SharpAI.Logging.JsonLog.Info(_Logging, _Header + "importing local GGUF '" + sourcePath + "' as model '" + modelName + "' (" + modelFile.GUID + ")");
 
                 List<string> sourceFiles = GgufShards.Files(sourcePath);
-                if (sourceFiles.Count > 1)
+                if (sourceFiles.Count > 1 || projectorPath != null)
                 {
                     Directory.CreateDirectory(stagingPath);
                     foreach (string file in sourceFiles)
@@ -230,6 +242,13 @@ namespace SharpAI.Server.API.REST.Ollama
                         await Task.Run(() => File.Copy(file, Path.Combine(stagingPath, Path.GetFileName(file)), false), token).ConfigureAwait(false);
                     }
                     destination = Path.Combine(stagingPath, Path.GetFileName(sourceFiles[0]));
+                    if (projectorPath != null)
+                    {
+                        string projectorName = Path.GetFileName(projectorPath);
+                        if (!projectorName.StartsWith("mmproj", StringComparison.OrdinalIgnoreCase)) projectorName = "mmproj-" + projectorName;
+                        if (!projectorName.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)) projectorName += ".gguf";
+                        await Task.Run(() => File.Copy(projectorPath, Path.Combine(stagingPath, projectorName), false), token).ConfigureAwait(false);
+                    }
                 }
                 else await Task.Run(() => File.Copy(sourcePath, destination, false), token).ConfigureAwait(false);
                 ModelInspection inspection = ModelInspector.Inspect(destination);
@@ -243,7 +262,7 @@ namespace SharpAI.Server.API.REST.Ollama
                 SharpAI.Helpers.GgufMetadataReader.DetectCapabilities(destination, out string detectedArchitecture,
                     out bool supportsEmbeddings, out bool supportsCompletions);
 
-                long fileLength = inspection.WeightsBytes;
+                long fileLength = inspection.WeightsBytes + (projectorPath != null ? new FileInfo(projectorPath).Length : 0);
 
                 using (FileStream fs = new FileStream(destination, FileMode.Open, FileAccess.Read))
                 {

@@ -25,6 +25,15 @@ namespace SharpAI.Server.Classes.Requests
         [JsonPropertyName("name")]
         public string Name { get; set; } = null;
 
+        /// <summary>
+        /// Optional absolute or relative path to a local multimodal projector (<c>mmproj</c>) GGUF readable by
+        /// the server process. When set, it is copied into the model's folder as <c>mmproj-&lt;original
+        /// name&gt;</c> (unchanged when the name already starts with <c>mmproj</c>) so the model can accept
+        /// images or audio. Null or empty imports a text-only model.
+        /// </summary>
+        [JsonPropertyName("projector")]
+        public string Projector { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

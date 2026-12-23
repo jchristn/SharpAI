@@ -24,6 +24,7 @@ namespace SharpAI.Serve
         internal float Temperature { get; private set; } = 0.6f;
         internal int? Seed { get; private set; }
         internal string? ChatTemplatePath { get; private set; }
+        internal string? ProjectorPath { get; private set; }
         internal string? LogFile { get; private set; }
         internal string LogLevel { get; private set; } = "debug";
         internal string? NativeLibrary { get; private set; }
@@ -82,6 +83,7 @@ namespace SharpAI.Serve
                         result.Temperature = temperature; break;
                     case "--seed": result.Seed = Number(option, value, Int32.MinValue, Int32.MaxValue); break;
                     case "--chat-template": result.ChatTemplatePath = Path.GetFullPath(value); break;
+                    case "--mmproj": result.ProjectorPath = Path.GetFullPath(value); break;
                     case "--native-library": result.NativeLibrary = Path.GetFullPath(value); break;
                     case "--log-file": result.LogFile = Path.GetFullPath(value); break;
                     case "--log-format": result.LogFormat = Choice(option, value, "text", "json"); break;
@@ -95,6 +97,7 @@ namespace SharpAI.Serve
             if (result.ModelName.Length == 0) result.ModelName = Path.GetFileNameWithoutExtension(result.ModelPath);
             if (result.ModelName.Length > 256 || Array.Exists(result.ModelName.ToCharArray(), Char.IsControl)) throw new ArgumentException("Model name must be at most 256 characters without control separators.");
             if (result.ChatTemplatePath != null && !File.Exists(result.ChatTemplatePath)) throw new ArgumentException("Chat template file does not exist: " + result.ChatTemplatePath);
+            if (result.ProjectorPath != null && !File.Exists(result.ProjectorPath)) throw new ArgumentException("Projector file does not exist: " + result.ProjectorPath);
             if (result.NativeLibrary != null && !File.Exists(result.NativeLibrary)) throw new ArgumentException("Native library file does not exist: " + result.NativeLibrary);
             if (result.NativeLibrary != null && result.Backend == "auto") throw new ArgumentException("--native-library requires an explicit --backend.");
             return result;

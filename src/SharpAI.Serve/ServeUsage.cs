@@ -32,6 +32,8 @@ INFERENCE
 
 FILES AND LOGGING
   --chat-template <path>        Override chat template; validated before serving
+  --mmproj <path>               Multimodal projector for image/audio input.
+                               Default: a sibling mmproj*.gguf, when present
   --native-library <path>       Backend library override; requires --backend
                                CUDA requires external matching native binaries
   --log-file <path>             Optional log file; no file logging by default

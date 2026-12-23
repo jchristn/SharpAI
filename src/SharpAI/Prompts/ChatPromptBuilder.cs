@@ -16,10 +16,14 @@
         /// <param name="chatFormat">The chat format to use for formatting the messages.</param>
         /// <param name="messages">List of chat messages to format into a prompt.</param>
         /// <returns>A formatted prompt string ready for model inference.</returns>
+        /// <remarks>Messages carrying <see cref="ChatMessage.Media"/> are rendered with one
+        /// <see cref="MediaInput.DefaultMarker"/> per item ahead of their text.</remarks>
         public static string Build(ChatFormatEnum chatFormat, List<ChatMessage> messages)
         {
             if (messages == null) return "";
             if (messages.Count == 0) return "";
+
+            messages = WithMediaMarkers(messages);
 
             return chatFormat switch
             {
@@ -39,6 +43,29 @@
                 ChatFormatEnum.StableLM => BuildStableLM(messages),
                 _ => BuildSimple(messages) // Default fallback
             };
+        }
+
+        private static List<ChatMessage> WithMediaMarkers(List<ChatMessage> messages)
+        {
+            if (!messages.Any(m => m != null && m.Media != null && m.Media.Count > 0)) return messages;
+
+            List<ChatMessage> rendered = new List<ChatMessage>(messages.Count);
+            foreach (ChatMessage message in messages)
+            {
+                if (message == null || message.Media == null || message.Media.Count == 0)
+                {
+                    rendered.Add(message);
+                    continue;
+                }
+
+                rendered.Add(new ChatMessage
+                {
+                    Role = message.Role,
+                    Content = message.GetContentWithMediaMarkers(MediaInput.DefaultMarker),
+                    Timestamp = message.Timestamp
+                });
+            }
+            return rendered;
         }
 
         private static string BuildSimple(List<ChatMessage> messages)

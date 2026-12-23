@@ -39,12 +39,13 @@ namespace SharpAI.Operations
 
         /// <summary>Resolve the entry file for registered storage and verify shard completeness.</summary>
         /// <param name="directory">Model storage root.</param><param name="id">Registry identifier.</param>
-        /// <returns>Legacy GUID path or first shard.</returns>
+        /// <returns>Legacy GUID path or first shard. A projector stored in the model directory is ignored.</returns>
         public static string Resolve(string directory, Guid id)
         {
             string path = Path.Combine(directory, id.ToString());
             if (!Directory.Exists(path)) return path;
-            List<string> files = Directory.GetFiles(path).Where(f => f.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            // A multimodal projector (mmproj*.gguf) may sit next to the model; it is never the entry file.
+            List<string> files = Directory.GetFiles(path).Where(f => f.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase) && !SharpAI.Helpers.GgufSelector.IsProjectorFile(f)).OrderBy(f => f, StringComparer.Ordinal).ToList();
             if (files.Count == 0) throw new InvalidDataException("Model directory contains no GGUF files.");
             List<GgufFileInfo> descriptors = files.Select(f => new GgufFileInfo { Path = f }).ToList();
             if (Select(descriptors, descriptors[0]).Count != files.Count) throw new InvalidDataException("Unexpected files in model shard set.");

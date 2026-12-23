@@ -39,6 +39,7 @@ namespace SharpAI.Serve
                 if (String.IsNullOrWhiteSpace(_Template)) throw new InvalidDataException("Chat template must not be empty.");
             }
             _Engine = new LlamaSharpEngine(logging);
+            if (options.ProjectorPath != null) _Engine.ProjectorPath = options.ProjectorPath;
         }
         internal async Task InitializeAsync(CancellationToken cancellationToken)
         {
@@ -75,7 +76,7 @@ namespace SharpAI.Serve
         {
             if (_Template == null) return ChatTemplateResolver.Resolve(engine, model.Family, messages);
             LLamaTemplate template = new LLamaTemplate(_Template) { AddAssistant = true };
-            foreach (ChatMessage message in messages) template.Add(message.Role ?? "user", message.Content ?? String.Empty);
+            foreach (ChatMessage message in messages) template.Add(message.Role ?? "user", message.GetContentWithMediaMarkers(engine.MediaMarker));
             string rendered = Encoding.UTF8.GetString(template.Apply());
             if (String.IsNullOrWhiteSpace(rendered)) throw new InvalidDataException("The explicit chat template rendered an empty prompt.");
             return new ChatTemplateResult { Prompt = rendered, StopSequences = Array.Empty<string>(), UsedEmbeddedTemplate = true };

@@ -31,6 +31,69 @@
         }
 
         /// <summary>
+        /// Determines whether a GGUF file is a multimodal projector (an <c>mmproj*</c> file, matched
+        /// case-insensitively on the file name, ending in <c>.gguf</c>).
+        /// </summary>
+        /// <param name="path">File path or repository-relative path. Null or empty returns false.</param>
+        /// <returns>True when the file is a projector.</returns>
+        public static bool IsProjectorFile(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            string fileName = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+            if (string.IsNullOrEmpty(fileName)) return false;
+            return fileName.StartsWith("mmproj", StringComparison.OrdinalIgnoreCase)
+                && fileName.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Choose the multimodal projector to download alongside a model. Only projector files are
+        /// considered; when any share the model's folder those are preferred over projectors elsewhere in
+        /// the repository. Among the remaining files the order is F16, then BF16, then F32, then Q8_0, then
+        /// the smallest file (unknown sizes last), then the path for determinism.
+        /// </summary>
+        /// <param name="files">Repository files. Null yields null.</param>
+        /// <param name="modelPath">Repository-relative path of the selected model. May be null.</param>
+        /// <returns>The chosen projector, or null when the repository has none.</returns>
+        public static GgufFileInfo SelectProjector(IEnumerable<GgufFileInfo> files, string modelPath)
+        {
+            if (files == null) return null;
+            List<GgufFileInfo> projectors = files.Where(f => f != null && IsProjectorFile(f.Path)).ToList();
+            if (projectors.Count == 0) return null;
+
+            string modelFolder = FolderOf(modelPath);
+            List<GgufFileInfo> sameFolder = projectors.Where(f => FolderOf(f.Path) == modelFolder).ToList();
+            if (sameFolder.Count > 0) projectors = sameFolder;
+
+            return projectors
+                .OrderBy(f => ProjectorPrecisionRank(f.Path))
+                .ThenBy(f => f.Size.HasValue && f.Size.Value > 0 ? f.Size.Value : long.MaxValue)
+                .ThenBy(f => f.Path, StringComparer.Ordinal)
+                .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Choose a projector among local files (for example the siblings of a model file), using the same
+        /// preference order as <see cref="SelectProjector(IEnumerable{GgufFileInfo}, string)"/> with sizes
+        /// taken from disk.
+        /// </summary>
+        /// <param name="paths">Candidate file paths. Null yields null. Non-projector paths are ignored.</param>
+        /// <returns>The chosen projector path, or null when none is a projector.</returns>
+        public static string SelectProjectorPath(IEnumerable<string> paths)
+        {
+            if (paths == null) return null;
+            List<GgufFileInfo> files = new List<GgufFileInfo>();
+            foreach (string path in paths)
+            {
+                if (!IsProjectorFile(path)) continue;
+                long size = 0;
+                try { size = new System.IO.FileInfo(path).Length; } catch { size = 0; }
+                files.Add(new GgufFileInfo { Path = path, Size = size });
+            }
+            GgufFileInfo chosen = SelectProjector(files, null);
+            return chosen?.Path;
+        }
+
+        /// <summary>
         /// Sorts a list of GGUF files based on Ollama's quantization preference order.
         /// </summary>
         /// <param name="files">The list of GGUF files to sort.</param>
@@ -153,6 +216,26 @@
                 .ThenBy(f => f.QuantizationType) // Secondary sort by quantization name
                 .ThenBy(f => f.Path) // Tertiary sort by filename for consistency
                 .ToList();
+        }
+
+        private static string FolderOf(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return string.Empty;
+            string normalized = path.Replace('\\', '/');
+            int slash = normalized.LastIndexOf('/');
+            return slash < 0 ? string.Empty : normalized.Substring(0, slash);
+        }
+
+        private static int ProjectorPrecisionRank(string path)
+        {
+            string fileName = System.IO.Path.GetFileNameWithoutExtension(path ?? string.Empty);
+            string[] preferred = new[] { "f16", "bf16", "f32", "q8_0" };
+            for (int i = 0; i < preferred.Length; i++)
+            {
+                if (Regex.IsMatch(fileName, @"(?<![A-Za-z0-9])" + Regex.Escape(preferred[i]) + @"(?![A-Za-z0-9])", RegexOptions.IgnoreCase))
+                    return i;
+            }
+            return preferred.Length;
         }
 
         /// <summary>

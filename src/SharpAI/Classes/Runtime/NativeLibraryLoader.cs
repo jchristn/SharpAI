@@ -43,12 +43,30 @@ namespace SharpAI.Classes.Runtime
             {
 #if NET10_0_OR_GREATER
                 NativeLibraryConfig.LLama.WithLibrary(fullPath);
+                // The multimodal helper must come from the same build directory as llama so both share
+                // one backend. Without this LLamaSharp would select an mtmd variant on its own.
+                string mtmdPath = MtmdPathFor(fullPath);
+                if (mtmdPath != null) NativeLibraryConfig.Mtmd.WithLibrary(mtmdPath);
 #else
                 if (_Handles.ContainsKey("llama")) throw new InvalidOperationException("The native backend has already loaded.");
 #endif
                 _LibraryPath = fullPath;
                 NativeBackendInfo.SelectedBackend = normalized;
             }
+        }
+
+        /// <summary>Gets the multimodal (mtmd) library that accompanies a llama library: the file in the same
+        /// directory named <c>mtmd.dll</c>, <c>libmtmd.dylib</c>, or <c>libmtmd.so</c> for the current OS.</summary>
+        /// <param name="llamaLibraryPath">Path to the llama library. Null or empty returns null.</param>
+        /// <returns>The full mtmd path when the file exists; otherwise null (multimodal input is unavailable).</returns>
+        public static string MtmdPathFor(string llamaLibraryPath)
+        {
+            if (String.IsNullOrWhiteSpace(llamaLibraryPath)) return null;
+            string directory = Path.GetDirectoryName(Path.GetFullPath(llamaLibraryPath));
+            if (String.IsNullOrEmpty(directory)) return null;
+            string name = OperatingSystem.IsWindows() ? "mtmd.dll" : "libmtmd" + (OperatingSystem.IsMacOS() ? ".dylib" : ".so");
+            string path = Path.Combine(directory, name);
+            return File.Exists(path) ? path : null;
         }
 
         /// <summary>Gets the explicit library path, or null before configuration. Access is synchronized.</summary>
@@ -72,10 +90,20 @@ namespace SharpAI.Classes.Runtime
 
         private static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? searchPath)
         {
-            if (name != "llama" && name != "ggml" && name != "ggml-base") return IntPtr.Zero;
+            if (name != "llama" && name != "ggml" && name != "ggml-base" && name != "mtmd") return IntPtr.Zero;
             lock (_Lock)
             {
                 if (_Handles.TryGetValue(name, out IntPtr handle)) return handle;
+                if (name == "mtmd")
+                {
+                    // mtmd links against llama and ggml; load those from the selected directory first
+                    // so the helper binds to the same backend build.
+                    if (!_Handles.ContainsKey("llama")) Resolve("llama", assembly, searchPath);
+                    string mtmd = MtmdPathFor(_LibraryPath ?? FindCpuLibrary());
+                    if (mtmd == null) return IntPtr.Zero;
+                    _Handles["mtmd"] = NativeLibrary.Load(mtmd);
+                    return _Handles["mtmd"];
+                }
                 string path = _LibraryPath ?? FindCpuLibrary();
                 string directory = Path.GetDirectoryName(path);
                 // The macOS binaries refer to versioned install names. Load the packaged

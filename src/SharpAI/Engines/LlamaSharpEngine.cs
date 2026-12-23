@@ -207,6 +207,67 @@ namespace SharpAI.Engines
         }
 
         /// <summary>
+        /// Gets whether a multimodal projector with image support is loaded, so chat generations may attach
+        /// <see cref="MediaKindEnum.Image"/> media. False before initialization, when no projector was found,
+        /// or when the projector failed to load.
+        /// </summary>
+        public bool SupportsVision
+        {
+            get
+            {
+                return _SupportsVision;
+            }
+        }
+
+        /// <summary>
+        /// Gets whether a multimodal projector with audio support is loaded, so chat generations may attach
+        /// <see cref="MediaKindEnum.Audio"/> media. False before initialization, when no projector was found,
+        /// or when the projector failed to load.
+        /// </summary>
+        public bool SupportsAudio
+        {
+            get
+            {
+                return _SupportsAudio;
+            }
+        }
+
+        /// <summary>
+        /// Gets the MTMD media marker that stands for one attached media item in a rendered prompt. Defaults
+        /// to <see cref="MediaInput.DefaultMarker"/> (<c>&lt;__media__&gt;</c>); after a projector loads it is
+        /// the marker reported by the native library. Never null.
+        /// </summary>
+        public string MediaMarker
+        {
+            get
+            {
+                return _MediaMarker;
+            }
+        }
+
+        /// <summary>
+        /// Path of the multimodal projector (<c>mmproj*.gguf</c>). Before initialization this may be set to
+        /// override discovery; when left null, <see cref="InitializeAsync(string)"/> looks in the model
+        /// file's directory for a file whose name starts with <c>mmproj</c> (case-insensitive) and ends with
+        /// <c>.gguf</c>, preferring F16, BF16, F32, Q8_0, then the smallest. After initialization this is
+        /// the projector that loaded, or null when none loaded. A projector that fails to load is logged
+        /// and leaves the text model usable. Default null.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Thrown when set after initialization.</exception>
+        public string ProjectorPath
+        {
+            get
+            {
+                return _ProjectorPath;
+            }
+            set
+            {
+                if (_IsInitialized) throw new InvalidOperationException("ProjectorPath must be set before the engine is initialized.");
+                _ProjectorPath = String.IsNullOrWhiteSpace(value) ? null : value;
+            }
+        }
+
+        /// <summary>
         /// Gets the context window size (maximum number of tokens) for this model.
         /// </summary>
         /// <returns>The context window size in tokens, or -1 if not available.</returns>
@@ -268,6 +329,15 @@ namespace SharpAI.Engines
         private readonly SemaphoreSlim _EmbedderSemaphore = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim _EmbedderInitSemaphore = new SemaphoreSlim(1, 1);
         private SemaphoreSlim _GenerationSemaphore = new SemaphoreSlim(1, 1);
+        private MtmdWeights _Mtmd = null;
+        private string _ProjectorPath = null;
+        private bool _SupportsVision = false;
+        private bool _SupportsAudio = false;
+        private string _MediaMarker = MediaInput.DefaultMarker;
+        // The MTMD context (vision/audio encoder) keeps per-encode scratch state and is not thread-safe.
+        // Every tokenize/encode against it is serialized here; token decoding afterwards runs unlocked
+        // on the call's own llama context.
+        private readonly SemaphoreSlim _MediaSemaphore = new SemaphoreSlim(1, 1);
         #endregion
 
         #region Constructors-and-Factories
@@ -303,12 +373,15 @@ namespace SharpAI.Engines
 
                 _Embedder?.Dispose();
                 _EmbeddingModel?.Dispose();
+                _Mtmd?.Dispose();
+                _Mtmd = null;
                 _Context?.Dispose();
                 _Model?.Dispose();
 
                 _EmbedderSemaphore?.Dispose();
                 _EmbedderInitSemaphore?.Dispose();
                 _GenerationSemaphore?.Dispose();
+                _MediaSemaphore?.Dispose();
             }
             catch (Exception ex)
             {
@@ -363,6 +436,9 @@ namespace SharpAI.Engines
                     // context requires.
                     _GpuLayers = gpuLayers;
 
+                    // A multimodal projector is optional; failure never fails the text model.
+                    LoadProjector(modelPath, gpuLayers);
+
                     // Concurrency and admission configuration (env overrides the property defaults).
                     _MaxConcurrentGenerations = SharpAIEnvironment.GetInt(SharpAIEnvironment.MaxConcurrentGenerations, _MaxConcurrentGenerations, 1);
                     _GenerationQueueTimeoutMs = SharpAIEnvironment.GetInt(SharpAIEnvironment.GenerationQueueTimeoutMs, _GenerationQueueTimeoutMs, 0);
@@ -384,7 +460,7 @@ namespace SharpAI.Engines
                         event_name = "engine.model.loaded", model = TelemetryModelLabel(),
                         trace_id = loadActivity?.TraceId.ToHexString(), span_id = loadActivity?.SpanId.ToHexString(),
                         load_duration_ns = LoadDurationNanoseconds, slots = _MaxConcurrentGenerations,
-                        backend = NativeBackendInfo.SelectedBackend
+                        backend = NativeBackendInfo.SelectedBackend, vision = _SupportsVision, audio = _SupportsAudio
                     }));
 
                     SharpAI.Logging.JsonLog.Debug(_Logging, _Header + "LlamaSharp provider initialized successfully");
@@ -759,6 +835,88 @@ namespace SharpAI.Engines
                 gbnfGrammar, "chat", statistics, token, sampling).ConfigureAwait(false)) yield return text;
         }
 
+        /// <summary>
+        /// Generate a chat completion whose prompt carries images and/or audio. The rendered
+        /// <paramref name="prompt"/> must contain exactly one <see cref="MediaMarker"/> per item of
+        /// <paramref name="media"/>, in the same order (the chat renderers place them via
+        /// <see cref="ChatMessage.Media"/>; collect the list with <see cref="ChatMessage.CollectMedia"/>).
+        /// With null or empty <paramref name="media"/> this behaves exactly like the text-only overload.
+        /// </summary>
+        /// <remarks>
+        /// Media generations share the generation slots, queue timeout, statistics, telemetry, sampling,
+        /// grammar, stop sequences, and context-limit checks of text generations. Prompt token statistics
+        /// include the media embedding tokens. Encoding media against the projector is serialized across
+        /// concurrent calls because the native MTMD context is not thread-safe; token decoding is not.
+        /// </remarks>
+        /// <param name="prompt">Rendered prompt containing the media markers.</param>
+        /// <param name="media">Media in marker order. May be null or empty.</param>
+        /// <param name="maxTokens">Maximum tokens to generate; zero or negative uses <see cref="DefaultMaxTokens"/>.</param>
+        /// <param name="temperature">Sampling temperature.</param>
+        /// <param name="stopSequences">Anti-prompt stop sequences, or null for the chat defaults.</param>
+        /// <param name="gbnfGrammar">GBNF grammar to constrain sampling, or null for unconstrained sampling.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <param name="statistics">Optional caller-owned statistics accumulator; do not share concurrently.</param>
+        /// <param name="sampling">Optional request-scoped sampling controls.</param>
+        /// <returns>The generated text.</returns>
+        /// <exception cref="NotSupportedException">Media requires a modality the loaded projector lacks, or no projector is loaded.</exception>
+        /// <exception cref="ArgumentException">The marker count differs from the media count, or a media item cannot be decoded.</exception>
+        /// <exception cref="ContextLimitException">The prompt including media tokens plus the output budget exceeds the context.</exception>
+        public async Task<string> GenerateChatCompletionAsync(
+            string prompt,
+            IReadOnlyList<MediaInput> media,
+            int maxTokens,
+            float temperature,
+            string[] stopSequences,
+            string gbnfGrammar,
+            CancellationToken token, InferenceStatistics statistics = null, SharpAI.Models.Ollama.OllamaCompletionOptions sampling = null)
+        {
+            if (media == null || media.Count == 0)
+                return await GenerateChatCompletionAsync(prompt, maxTokens, temperature, stopSequences, gbnfGrammar, token, statistics, sampling).ConfigureAwait(false);
+
+            StringBuilder output = new StringBuilder();
+            await foreach (string text in GenerateMeasuredStreamAsync(prompt, maxTokens, temperature, stopSequences,
+                gbnfGrammar, "chat", statistics, token, sampling, media).ConfigureAwait(false)) output.Append(text);
+            return output.ToString().Trim();
+        }
+
+        /// <summary>
+        /// Stream a chat completion whose prompt carries images and/or audio. The rendered
+        /// <paramref name="prompt"/> must contain exactly one <see cref="MediaMarker"/> per item of
+        /// <paramref name="media"/>, in the same order. With null or empty <paramref name="media"/> this
+        /// behaves exactly like the text-only overload. Validation errors surface on the first iteration.
+        /// </summary>
+        /// <remarks>
+        /// Media encoding against the projector is serialized across concurrent calls because the native
+        /// MTMD context is not thread-safe; all other behavior matches the text-only overload.
+        /// </remarks>
+        /// <param name="prompt">Rendered prompt containing the media markers.</param>
+        /// <param name="media">Media in marker order. May be null or empty.</param>
+        /// <param name="maxTokens">Maximum tokens to generate; zero or negative uses <see cref="DefaultMaxTokens"/>.</param>
+        /// <param name="temperature">Sampling temperature.</param>
+        /// <param name="stopSequences">Anti-prompt stop sequences, or null for the chat defaults.</param>
+        /// <param name="gbnfGrammar">GBNF grammar to constrain sampling, or null for unconstrained sampling.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <param name="statistics">Optional caller-owned statistics accumulator; do not share concurrently.</param>
+        /// <param name="sampling">Optional request-scoped sampling controls.</param>
+        /// <returns>An async stream of generated token strings.</returns>
+        /// <exception cref="NotSupportedException">Media requires a modality the loaded projector lacks, or no projector is loaded.</exception>
+        /// <exception cref="ArgumentException">The marker count differs from the media count, or a media item cannot be decoded.</exception>
+        /// <exception cref="ContextLimitException">The prompt including media tokens plus the output budget exceeds the context.</exception>
+        public async IAsyncEnumerable<string> GenerateChatCompletionStreamAsync(
+            string prompt,
+            IReadOnlyList<MediaInput> media,
+            int maxTokens,
+            float temperature,
+            string[] stopSequences,
+            string gbnfGrammar,
+            [EnumeratorCancellation] CancellationToken token, InferenceStatistics statistics = null, SharpAI.Models.Ollama.OllamaCompletionOptions sampling = null)
+        {
+            IAsyncEnumerable<string> source = media == null || media.Count == 0
+                ? GenerateMeasuredStreamAsync(prompt, maxTokens, temperature, stopSequences, gbnfGrammar, "chat", statistics, token, sampling)
+                : GenerateMeasuredStreamAsync(prompt, maxTokens, temperature, stopSequences, gbnfGrammar, "chat", statistics, token, sampling, media);
+            await foreach (string text in source.ConfigureAwait(false)) yield return text;
+        }
+
         #endregion
 
         #region Chat-Template
@@ -776,7 +934,8 @@ namespace SharpAI.Engines
             {
                 if (message == null) continue;
                 string role = String.IsNullOrEmpty(message.Role) ? "user" : message.Role;
-                template.Add(role, message.Content ?? String.Empty);
+                // One media marker per attached item precedes the text (see ChatMessage.GetContentWithMediaMarkers).
+                template.Add(role, message.GetContentWithMediaMarkers(_MediaMarker));
             }
 
             ReadOnlySpan<byte> rendered = template.Apply();
@@ -1012,14 +1171,48 @@ namespace SharpAI.Engines
             ContextLimitException.Validate(count, EffectiveMaxTokens(maxTokens), GetContextSize());
         }
 
+        /// <summary>Validate a rendered prompt with attached media, counting the media embedding tokens
+        /// reported by the projector, and reserve the requested output within the effective context. With
+        /// null or empty <paramref name="media"/> this is identical to <see cref="ValidateContext(string, int)"/>.</summary>
+        /// <param name="prompt">Rendered prompt containing one <see cref="MediaMarker"/> per media item.</param>
+        /// <param name="media">Media in marker order. May be null or empty.</param>
+        /// <param name="maxTokens">Requested output tokens.</param>
+        /// <exception cref="NotSupportedException">Media requires a modality the loaded projector lacks.</exception>
+        /// <exception cref="ArgumentException">The marker count differs from the media count, or media cannot be decoded.</exception>
+        /// <exception cref="ContextLimitException">The prompt plus output budget exceeds the context.</exception>
+        /// <remarks>Tokenizing media is serialized with other media work on this engine.</remarks>
+        public void ValidateContext(string prompt, IReadOnlyList<MediaInput> media, int maxTokens)
+        {
+            if (media == null || media.Count == 0)
+            {
+                ValidateContext(prompt, maxTokens);
+                return;
+            }
+
+            ThrowIfNotInitialized();
+            using SafeMtmdInputChunks chunks = TokenizeMediaPromptAsync(prompt, media, CancellationToken.None).GetAwaiter().GetResult();
+            ContextLimitException.Validate(MediaPromptFootprint(chunks), EffectiveMaxTokens(maxTokens), GetContextSize());
+        }
+
         private async IAsyncEnumerable<string> GenerateMeasuredStreamAsync(string prompt, int maxTokens, float temperature,
             string[] stopSequences, string grammar, string operation, InferenceStatistics target,
-            [EnumeratorCancellation] CancellationToken token, SharpAI.Models.Ollama.OllamaCompletionOptions sampling = null)
+            [EnumeratorCancellation] CancellationToken token, SharpAI.Models.Ollama.OllamaCompletionOptions sampling = null,
+            IReadOnlyList<MediaInput> media = null)
         {
             ThrowIfNotInitialized();
-            ValidateContext(prompt, maxTokens);
+            bool hasMedia = media != null && media.Count > 0;
+            using SafeMtmdInputChunks mediaChunks = hasMedia ? await TokenizeMediaPromptAsync(prompt, media, token).ConfigureAwait(false) : null;
             InferenceStatistics measured = new InferenceStatistics();
-            measured.PromptTokens = _Context.Tokenize(prompt ?? String.Empty, true, true).Length;
+            if (hasMedia)
+            {
+                ContextLimitException.Validate(MediaPromptFootprint(mediaChunks), EffectiveMaxTokens(maxTokens), GetContextSize());
+                measured.PromptTokens = checked((int)mediaChunks.CountTokens());
+            }
+            else
+            {
+                ValidateContext(prompt, maxTokens);
+                measured.PromptTokens = _Context.Tokenize(prompt ?? String.Empty, true, true).Length;
+            }
             using Activity activity = SharpAITelemetry.StartInference(operation, TelemetryModelLabel());
             measured.CaptureTrace(activity);
             Stopwatch watch = Stopwatch.StartNew();
@@ -1050,11 +1243,13 @@ namespace SharpAI.Engines
                     SamplingPipeline = pipeline,
                     OverflowStrategy = ContextOverflowStrategy.ThrowException
                 };
-                StatelessExecutor executor = CreateExecutorForCall();
+                IAsyncEnumerable<string> inference = hasMedia
+                    ? InferWithMediaAsync(mediaChunks, parameters, token)
+                    : CreateExecutorForCall().InferAsync(prompt ?? String.Empty, parameters, token);
                 long promptWall = 0;
                 long generationWall = 0;
                 bool firstStep = true;
-                await using (IAsyncEnumerator<string> sequence = executor.InferAsync(prompt ?? String.Empty, parameters, token).GetAsyncEnumerator(token))
+                await using (IAsyncEnumerator<string> sequence = inference.GetAsyncEnumerator(token))
                 {
                     while (true)
                     {
@@ -1099,6 +1294,195 @@ namespace SharpAI.Engines
                 SharpAI.Logging.JsonLog.Info(_Logging, "[EngineOperation] " + SharpAITelemetry.FormatCompletion(activity, operation, TelemetryModelLabel(), measured, success));
                 SharpAITelemetry.RecordDetails(TelemetryModelLabel(), measured);
                 SharpAITelemetry.RecordInference(operation, TelemetryModelLabel(), watch.Elapsed.TotalSeconds, measured.CompletionTokens, success);
+            }
+        }
+
+        private void LoadProjector(string modelPath, int gpuLayers)
+        {
+            string path = _ProjectorPath ?? FindProjector(modelPath);
+            _ProjectorPath = null;
+            if (String.IsNullOrEmpty(path)) return;
+
+            long nativeErrorMarker = SharpAI.Classes.Runtime.NativeErrorLog.Current;
+            try
+            {
+                if (!File.Exists(path)) throw new FileNotFoundException("Projector file not found.", path);
+                SharpAI.Classes.Runtime.MtmdNativeLog.Configure(_Logging);
+                MtmdContextParams mtmdParams = MtmdContextParams.Default();
+                mtmdParams.UseGpu = gpuLayers > 0;
+                mtmdParams.NThreads = GetConfiguredThreadCount();
+                mtmdParams.PrintTimings = false;
+                MtmdWeights weights = MtmdWeights.LoadFromFile(path, _Model, mtmdParams);
+                _Mtmd = weights;
+                _SupportsVision = weights.SupportsVision;
+                _SupportsAudio = weights.SupportsAudio;
+                _MediaMarker = NativeApi.MtmdDefaultMarker() ?? MediaInput.DefaultMarker;
+                _ProjectorPath = path;
+                SharpAI.Logging.JsonLog.Info(_Logging, _Header + "loaded projector " + Path.GetFileName(path)
+                    + " (vision=" + _SupportsVision + ", audio=" + _SupportsAudio + ", gpu=" + mtmdParams.UseGpu + ")");
+            }
+            catch (Exception ex)
+            {
+                try { _Mtmd?.Dispose(); } catch { }
+                _Mtmd = null;
+                _SupportsVision = false;
+                _SupportsAudio = false;
+                _ProjectorPath = null;
+                List<string> nativeErrors = SharpAI.Classes.Runtime.NativeErrorLog.Since(nativeErrorMarker);
+                string reason = nativeErrors.Count > 0 ? String.Join("; ", nativeErrors) : ex.Message;
+                SharpAI.Logging.JsonLog.Warn(_Logging, _Header + "projector " + Path.GetFileName(path)
+                    + " failed to load; continuing text-only: " + reason + Environment.NewLine + ex.ToString());
+            }
+        }
+
+        private static string FindProjector(string modelPath)
+        {
+            try
+            {
+                string directory = Path.GetDirectoryName(Path.GetFullPath(modelPath));
+                if (String.IsNullOrEmpty(directory) || !Directory.Exists(directory)) return null;
+                return SharpAI.Helpers.GgufSelector.SelectProjectorPath(Directory.GetFiles(directory));
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        private string ModelDisplayName()
+        {
+            if (!String.IsNullOrEmpty(ModelPath)) return Path.GetFileName(ModelPath);
+            return TelemetryModelLabel();
+        }
+
+        private void ValidateMediaRequest(string prompt, IReadOnlyList<MediaInput> media)
+        {
+            ValidateMediaRequest(prompt, media, _MediaMarker, _SupportsVision, _SupportsAudio, ModelDisplayName());
+        }
+
+        internal static void ValidateMediaRequest(string prompt, IReadOnlyList<MediaInput> media, string marker,
+            bool supportsVision, bool supportsAudio, string modelName)
+        {
+            if (media == null) throw new ArgumentNullException(nameof(media));
+            for (int i = 0; i < media.Count; i++)
+            {
+                MediaInput item = media[i];
+                if (item == null) throw new ArgumentException("Media item " + (i + 1) + " is null.", nameof(media));
+                if (item.Data == null || item.Data.Length == 0) throw new ArgumentException("Media item " + (i + 1) + " has no data.", nameof(media));
+                string sniffed = MediaInput.SniffMediaType(item.Data);
+                MediaKindEnum kind = sniffed == null ? item.Kind : (sniffed.StartsWith("audio/", StringComparison.Ordinal) ? MediaKindEnum.Audio : MediaKindEnum.Image);
+                if (kind == MediaKindEnum.Image && !supportsVision)
+                    throw new NotSupportedException("Model " + modelName + " has no vision projector; pull a repository that includes an mmproj file.");
+                if (kind == MediaKindEnum.Audio && !supportsAudio)
+                    throw new NotSupportedException("Model " + modelName + " has no audio projector; pull a repository that includes an audio-capable mmproj file.");
+            }
+
+            int markers = CountMarkers(prompt ?? String.Empty, marker);
+            if (markers != media.Count)
+                throw new ArgumentException("The prompt contains " + markers + " media marker(s) '" + marker + "' but " + media.Count + " media item(s) were supplied; each media item needs exactly one marker.", nameof(media));
+        }
+
+        internal static int CountMarkers(string text, string marker)
+        {
+            if (String.IsNullOrEmpty(text) || String.IsNullOrEmpty(marker)) return 0;
+            int count = 0;
+            int index = text.IndexOf(marker, StringComparison.Ordinal);
+            while (index >= 0)
+            {
+                count++;
+                index = text.IndexOf(marker, index + marker.Length, StringComparison.Ordinal);
+            }
+            return count;
+        }
+
+        private int MediaPromptFootprint(SafeMtmdInputChunks chunks)
+        {
+            // KV cells hold one entry per token; M-RoPE models advance positions differently. Reserve the larger.
+            long tokens = checked((long)chunks.CountTokens());
+            long positions = chunks.CountPositions();
+            return checked((int)Math.Max(tokens, positions));
+        }
+
+        private async Task<SafeMtmdInputChunks> TokenizeMediaPromptAsync(string prompt, IReadOnlyList<MediaInput> media, CancellationToken token)
+        {
+            ValidateMediaRequest(prompt, media);
+            await _MediaSemaphore.WaitAsync(token).ConfigureAwait(false);
+            List<SafeMtmdEmbed> embeds = new List<SafeMtmdEmbed>();
+            try
+            {
+                for (int i = 0; i < media.Count; i++)
+                {
+                    SafeMtmdEmbed embed = SafeMtmdEmbed.FromMediaBuffer(_Mtmd.NativeHandle, media[i].Data);
+                    if (embed == null)
+                        throw new ArgumentException("Media item " + (i + 1) + " (" + (media[i].MediaType ?? MediaInput.SniffMediaType(media[i].Data) ?? "unknown type")
+                            + ") could not be decoded. Supported: PNG, JPEG, GIF, BMP images; WAV, MP3, FLAC audio.", nameof(media));
+                    embeds.Add(embed);
+                }
+
+                // The chunks own copies of the preprocessed media, so the bitmaps are released afterwards.
+                int status = _Mtmd.Tokenize(prompt ?? String.Empty, true, true, embeds.ToArray(), out SafeMtmdInputChunks chunks);
+                if (status != 0 || chunks == null)
+                {
+                    chunks?.Dispose();
+                    if (status == 1) throw new ArgumentException("The number of media markers does not match the number of media items.", nameof(media));
+                    throw new ArgumentException("The multimodal prompt could not be tokenized (mtmd status " + status + "); a media item may be unsupported by this projector.", nameof(media));
+                }
+                return chunks;
+            }
+            finally
+            {
+                foreach (SafeMtmdEmbed embed in embeds) embed.Dispose();
+                _MediaSemaphore.Release();
+            }
+        }
+
+        // Mirrors LLamaSharp's StatelessExecutor (fresh context per call, same sampling, anti-prompt, and
+        // max-token semantics) but prefills with the MTMD helper so media embeddings enter the KV cache.
+        private async IAsyncEnumerable<string> InferWithMediaAsync(SafeMtmdInputChunks chunks, InferenceParams parameters,
+            [EnumeratorCancellation] CancellationToken token)
+        {
+            using LLamaContext context = _Model.CreateContext(_GenerationParams);
+            parameters.SamplingPipeline?.Reset();
+
+            int nPast = await Task.Run(async () =>
+            {
+                await _MediaSemaphore.WaitAsync(token).ConfigureAwait(false);
+                try
+                {
+                    int past = 0;
+                    int status = _Mtmd.EvaluateChunks(chunks, context.NativeHandle, ref past, 0, checked((int)context.BatchSize), true);
+                    if (status != 0) throw new InvalidOperationException("Evaluating the multimodal prompt failed (mtmd status " + status + ").");
+                    return past;
+                }
+                finally
+                {
+                    _MediaSemaphore.Release();
+                }
+            }, token).ConfigureAwait(false);
+
+            StreamingTokenDecoder decoder = new StreamingTokenDecoder(context) { DecodeSpecialTokens = parameters.DecodeSpecialTokens };
+            AntipromptProcessor antiprompts = new AntipromptProcessor(parameters.AntiPrompts);
+            LLamaBatch batch = new LLamaBatch();
+            int limit = parameters.MaxTokens < 0 ? Int32.MaxValue : parameters.MaxTokens;
+            for (int i = 0; i < limit; i++)
+            {
+                if (token.IsCancellationRequested) break;
+                // Index -1 reads the logits of the last prefilled position; afterwards the single-token batch.
+                LLamaToken id = parameters.SamplingPipeline.Sample(context.NativeHandle, batch.TokenCount - 1);
+                if (id.IsEndOfGeneration(_Model.Vocab)) break;
+                decoder.Add(id);
+                string decoded = decoder.Read();
+                yield return decoded;
+                if (antiprompts.Add(decoded)) break;
+                if (nPast + 1 >= context.ContextSize) throw new LLama.Exceptions.ContextOverflowException();
+                batch.Clear();
+                batch.Add(id, nPast++, LLamaSeqId.Zero, true);
+                DecodeResult result = await context.DecodeAsync(batch, token).ConfigureAwait(false);
+                if (result != DecodeResult.Ok) throw new LLama.Exceptions.LLamaDecodeError(result);
             }
         }
 

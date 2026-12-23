@@ -94,6 +94,7 @@ TUI/web administration require the managed server and cannot operate against thi
 | `--temperature` | `0.6` | Sampling temperature, 0–2 |
 | `--seed` | Unspecified | Signed 32-bit sampling seed |
 | `--chat-template` | Embedded template/family fallback | Existing nonempty template file, at most 1 MiB; validated before listening |
+| `--mmproj` | Sibling `mmproj*.gguf` beside the model, if any | Existing multimodal projector enabling image/audio chat input; a projector that fails to load leaves the model text-only |
 | `--native-library` | Automatic native resolution | Existing backend library; requires an explicit `--backend` |
 | `--log-file` | None | Optional log file; creates its parent directory |
 | `--log-level` | `debug` | `debug`, `info`, `warning`, or `error` |

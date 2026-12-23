@@ -508,6 +508,14 @@
             extension) is used.
             </summary>
         </member>
+        <member name="P:SharpAI.Server.Classes.Requests.ImportModelRequest.Projector">
+            <summary>
+            Optional absolute or relative path to a local multimodal projector (<c>mmproj</c>) GGUF readable by
+            the server process. When set, it is copied into the model's folder as <c>mmproj-&lt;original
+            name&gt;</c> (unchanged when the name already starts with <c>mmproj</c>) so the model can accept
+            images or audio. Null or empty imports a text-only model.
+            </summary>
+        </member>
         <member name="M:SharpAI.Server.Classes.Requests.ImportModelRequest.#ctor">
             <summary>
             Request to import a local GGUF model into the registry.

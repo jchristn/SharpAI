@@ -74,13 +74,22 @@ namespace SharpAI.Operations
                 if (String.IsNullOrWhiteSpace(metadata.Sha)) throw new InvalidDataException("Repository has no immutable revision.");
                 List<GgufFileInfo> files = await client.GetGgufFilesAsync(source.Repository, token, metadata.Sha).ConfigureAwait(false);
                 if (files == null || files.Count == 0) throw new KeyNotFoundException("Repository contains no GGUF models.");
-                files = files.Where(f => !Path.GetFileName(f.Path).StartsWith("mmproj", StringComparison.OrdinalIgnoreCase)).ToList();
-                if (files.Count == 0) throw new InvalidDataException("Vision projectors are not supported.");
+                // Multimodal projectors are never the model; one is downloaded next to the selected model.
+                List<GgufFileInfo> projectors = files.Where(f => GgufSelector.IsProjectorFile(f.Path)).ToList();
+                if (source.FilePath != null && GgufSelector.IsProjectorFile(source.FilePath))
+                    throw new InvalidDataException("The requested file is a multimodal projector; name the model GGUF instead. The projector is downloaded with it automatically.");
+                files = files.Where(f => !GgufSelector.IsProjectorFile(f.Path)).ToList();
+                if (files.Count == 0) throw new InvalidDataException("Repository contains only multimodal projector GGUF files and no model.");
                 // Automatic selection never picks a speculative-decoding draft; an explicit file path is honored.
                 List<GgufFileInfo> candidates = files.Where(f => !GgufSelector.IsAuxiliaryFile(f.Path)).ToList();
                 if (source.FilePath == null && candidates.Count == 0) throw new InvalidDataException("Repository contains only draft or projector GGUF files; name a model file explicitly.");
                 GgufFileInfo selected = source.FilePath != null ? files.FirstOrDefault(file => file.Path == source.FilePath) ?? throw new InvalidDataException("The requested GGUF file is absent from the resolved revision.") : (priority == null || priority.Count == 0 ? GgufSelector.SortByOllamaPreference(candidates) : GgufSelector.SortByPreference(candidates, priority)).First();
-                List<GgufFileInfo> shards = GgufShards.Select(files, selected);
+                List<GgufFileInfo> modelShards = GgufShards.Select(files, selected);
+                // The download set is the model's shards followed by at most one projector.
+                GgufFileInfo projector = GgufSelector.SelectProjector(projectors, selected.Path);
+                List<GgufFileInfo> shards = projector == null ? modelShards : modelShards.Concat(new[] { projector }).ToList();
+                if (shards.Select(f => Path.GetFileName(f.Path)).Distinct(StringComparer.OrdinalIgnoreCase).Count() != shards.Count)
+                    throw new InvalidDataException("Model and projector file names collide.");
                 string stage = Path.Combine(storage, ".pull-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name.ToLowerInvariant() + "|" + metadata.Sha + "|" + selected.Path))));
                 Directory.CreateDirectory(stage);
                 long total = 0;
@@ -118,12 +127,12 @@ namespace SharpAI.Operations
                 ModelFile model = new ModelFile
                 {
                     Name = name, ContentLength = total, Quantization = selected.QuantizationType,
-                    SHA256Hash = shards.Count == 1 ? hashes[0] : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(String.Join("\n", hashes)))),
+                    SHA256Hash = modelShards.Count == 1 ? hashes[0] : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(String.Join("\n", hashes.Take(modelShards.Count))))),
                     Family = architecture, Embeddings = embeddings, Completions = generation,
                     SourceUrl = "https://huggingface.co/" + source.Repository + "/tree/" + metadata.Sha,
                     ParameterCount = inspection.ParameterCount > 0 ? inspection.ParameterCount : metadata.SafeTensors?.Total ?? 0, ModelCreationUtc = selected.LastModified
                 };
-                if (shards.Count == 1)
+                if (modelShards.Count == 1)
                 {
                     using FileStream stream = File.OpenRead(entry);
                     HashResults hashResults = HashHelper.ComputeAllHashes(stream);

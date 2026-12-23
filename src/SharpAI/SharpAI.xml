@@ -95,6 +95,15 @@
             <param name="token">Cancellation token.</param>
             <returns>String.</returns>
         </member>
+        <member name="T:SharpAI.Classes.Runtime.MtmdNativeLog">
+            <summary>
+            Routes the multimodal (mtmd) library's own log output, which LLamaSharp does not redirect, into the
+            SharpAI log. Without this the library prints to the console, including debug lines that echo prompt
+            text. Debug output is always discarded; warnings and errors are logged; informational output is
+            logged only when native logging is enabled. Errors are also kept in <see cref="T:SharpAI.Classes.Runtime.NativeErrorLog"/>.
+            </summary>
+            <remarks>Thread-safe; configuration happens once per process.</remarks>
+        </member>
         <member name="T:SharpAI.Classes.Runtime.NativeBackendInfo">
             <summary>
             Provides information about the native backend that was selected during initialization.
@@ -258,6 +267,12 @@
             <exception cref="T:System.ArgumentNullException">The path or backend is null.</exception>
             <exception cref="T:System.InvalidOperationException">The native backend has already loaded.</exception>
             <remarks>Thread-safe. Configure before starting native work. Automatic engine initialization preserves this selection.</remarks>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.NativeLibraryLoader.MtmdPathFor(System.String)">
+            <summary>Gets the multimodal (mtmd) library that accompanies a llama library: the file in the same
+            directory named <c>mtmd.dll</c>, <c>libmtmd.dylib</c>, or <c>libmtmd.so</c> for the current OS.</summary>
+            <param name="llamaLibraryPath">Path to the llama library. Null or empty returns null.</param>
+            <returns>The full mtmd path when the file exists; otherwise null (multimodal input is unavailable).</returns>
         </member>
         <member name="P:SharpAI.Classes.Runtime.NativeLibraryLoader.ConfiguredLibraryPath">
             <summary>Gets the explicit library path, or null before configuration. Access is synchronized.</summary>
@@ -1777,6 +1792,38 @@
             Minimum 0.
             </summary>
         </member>
+        <member name="P:SharpAI.Engines.LlamaSharpEngine.SupportsVision">
+            <summary>
+            Gets whether a multimodal projector with image support is loaded, so chat generations may attach
+            <see cref="F:SharpAI.Prompts.MediaKindEnum.Image"/> media. False before initialization, when no projector was found,
+            or when the projector failed to load.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Engines.LlamaSharpEngine.SupportsAudio">
+            <summary>
+            Gets whether a multimodal projector with audio support is loaded, so chat generations may attach
+            <see cref="F:SharpAI.Prompts.MediaKindEnum.Audio"/> media. False before initialization, when no projector was found,
+            or when the projector failed to load.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Engines.LlamaSharpEngine.MediaMarker">
+            <summary>
+            Gets the MTMD media marker that stands for one attached media item in a rendered prompt. Defaults
+            to <see cref="F:SharpAI.Prompts.MediaInput.DefaultMarker"/> (<c>&lt;__media__&gt;</c>); after a projector loads it is
+            the marker reported by the native library. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Engines.LlamaSharpEngine.ProjectorPath">
+            <summary>
+            Path of the multimodal projector (<c>mmproj*.gguf</c>). Before initialization this may be set to
+            override discovery; when left null, <see cref="M:SharpAI.Engines.LlamaSharpEngine.InitializeAsync(System.String)"/> looks in the model
+            file's directory for a file whose name starts with <c>mmproj</c> (case-insensitive) and ends with
+            <c>.gguf</c>, preferring F16, BF16, F32, Q8_0, then the smallest. After initialization this is
+            the projector that loaded, or null when none loaded. A projector that fails to load is logged
+            and leaves the text model usable. Default null.
+            </summary>
+            <exception cref="T:System.InvalidOperationException">Thrown when set after initialization.</exception>
+        </member>
         <member name="M:SharpAI.Engines.LlamaSharpEngine.GetContextSize">
             <summary>
             Gets the context window size (maximum number of tokens) for this model.
@@ -1931,6 +1978,59 @@
             <param name="sampling">Optional request-scoped sampling controls.</param>
             <returns>An async stream of generated token strings.</returns>
         </member>
+        <member name="M:SharpAI.Engines.LlamaSharpEngine.GenerateChatCompletionAsync(System.String,System.Collections.Generic.IReadOnlyList{SharpAI.Prompts.MediaInput},System.Int32,System.Single,System.String[],System.String,System.Threading.CancellationToken,SharpAI.Operations.InferenceStatistics,SharpAI.Models.Ollama.OllamaCompletionOptions)">
+            <summary>
+            Generate a chat completion whose prompt carries images and/or audio. The rendered
+            <paramref name="prompt"/> must contain exactly one <see cref="P:SharpAI.Engines.LlamaSharpEngine.MediaMarker"/> per item of
+            <paramref name="media"/>, in the same order (the chat renderers place them via
+            <see cref="P:SharpAI.Prompts.ChatMessage.Media"/>; collect the list with <see cref="M:SharpAI.Prompts.ChatMessage.CollectMedia(System.Collections.Generic.IEnumerable{SharpAI.Prompts.ChatMessage})"/>).
+            With null or empty <paramref name="media"/> this behaves exactly like the text-only overload.
+            </summary>
+            <remarks>
+            Media generations share the generation slots, queue timeout, statistics, telemetry, sampling,
+            grammar, stop sequences, and context-limit checks of text generations. Prompt token statistics
+            include the media embedding tokens. Encoding media against the projector is serialized across
+            concurrent calls because the native MTMD context is not thread-safe; token decoding is not.
+            </remarks>
+            <param name="prompt">Rendered prompt containing the media markers.</param>
+            <param name="media">Media in marker order. May be null or empty.</param>
+            <param name="maxTokens">Maximum tokens to generate; zero or negative uses <see cref="P:SharpAI.Engines.LlamaSharpEngine.DefaultMaxTokens"/>.</param>
+            <param name="temperature">Sampling temperature.</param>
+            <param name="stopSequences">Anti-prompt stop sequences, or null for the chat defaults.</param>
+            <param name="gbnfGrammar">GBNF grammar to constrain sampling, or null for unconstrained sampling.</param>
+            <param name="token">Cancellation token.</param>
+            <param name="statistics">Optional caller-owned statistics accumulator; do not share concurrently.</param>
+            <param name="sampling">Optional request-scoped sampling controls.</param>
+            <returns>The generated text.</returns>
+            <exception cref="T:System.NotSupportedException">Media requires a modality the loaded projector lacks, or no projector is loaded.</exception>
+            <exception cref="T:System.ArgumentException">The marker count differs from the media count, or a media item cannot be decoded.</exception>
+            <exception cref="T:SharpAI.Exceptions.ContextLimitException">The prompt including media tokens plus the output budget exceeds the context.</exception>
+        </member>
+        <member name="M:SharpAI.Engines.LlamaSharpEngine.GenerateChatCompletionStreamAsync(System.String,System.Collections.Generic.IReadOnlyList{SharpAI.Prompts.MediaInput},System.Int32,System.Single,System.String[],System.String,System.Threading.CancellationToken,SharpAI.Operations.InferenceStatistics,SharpAI.Models.Ollama.OllamaCompletionOptions)">
+            <summary>
+            Stream a chat completion whose prompt carries images and/or audio. The rendered
+            <paramref name="prompt"/> must contain exactly one <see cref="P:SharpAI.Engines.LlamaSharpEngine.MediaMarker"/> per item of
+            <paramref name="media"/>, in the same order. With null or empty <paramref name="media"/> this
+            behaves exactly like the text-only overload. Validation errors surface on the first iteration.
+            </summary>
+            <remarks>
+            Media encoding against the projector is serialized across concurrent calls because the native
+            MTMD context is not thread-safe; all other behavior matches the text-only overload.
+            </remarks>
+            <param name="prompt">Rendered prompt containing the media markers.</param>
+            <param name="media">Media in marker order. May be null or empty.</param>
+            <param name="maxTokens">Maximum tokens to generate; zero or negative uses <see cref="P:SharpAI.Engines.LlamaSharpEngine.DefaultMaxTokens"/>.</param>
+            <param name="temperature">Sampling temperature.</param>
+            <param name="stopSequences">Anti-prompt stop sequences, or null for the chat defaults.</param>
+            <param name="gbnfGrammar">GBNF grammar to constrain sampling, or null for unconstrained sampling.</param>
+            <param name="token">Cancellation token.</param>
+            <param name="statistics">Optional caller-owned statistics accumulator; do not share concurrently.</param>
+            <param name="sampling">Optional request-scoped sampling controls.</param>
+            <returns>An async stream of generated token strings.</returns>
+            <exception cref="T:System.NotSupportedException">Media requires a modality the loaded projector lacks, or no projector is loaded.</exception>
+            <exception cref="T:System.ArgumentException">The marker count differs from the media count, or a media item cannot be decoded.</exception>
+            <exception cref="T:SharpAI.Exceptions.ContextLimitException">The prompt including media tokens plus the output budget exceeds the context.</exception>
+        </member>
         <member name="M:SharpAI.Engines.LlamaSharpEngine.RenderEmbeddedChatPrompt(System.Collections.Generic.IReadOnlyList{SharpAI.Prompts.ChatMessage},System.Boolean)">
             <inheritdoc />
         </member>
@@ -1941,6 +2041,18 @@
         <member name="M:SharpAI.Engines.LlamaSharpEngine.ValidateContext(System.String,System.Int32)">
             <summary>Validate the exact rendered prompt and reserve the requested output within effective context.</summary>
             <param name="prompt">Rendered prompt.</param><param name="maxTokens">Requested output tokens.</param>
+        </member>
+        <member name="M:SharpAI.Engines.LlamaSharpEngine.ValidateContext(System.String,System.Collections.Generic.IReadOnlyList{SharpAI.Prompts.MediaInput},System.Int32)">
+            <summary>Validate a rendered prompt with attached media, counting the media embedding tokens
+            reported by the projector, and reserve the requested output within the effective context. With
+            null or empty <paramref name="media"/> this is identical to <see cref="M:SharpAI.Engines.LlamaSharpEngine.ValidateContext(System.String,System.Int32)"/>.</summary>
+            <param name="prompt">Rendered prompt containing one <see cref="P:SharpAI.Engines.LlamaSharpEngine.MediaMarker"/> per media item.</param>
+            <param name="media">Media in marker order. May be null or empty.</param>
+            <param name="maxTokens">Requested output tokens.</param>
+            <exception cref="T:System.NotSupportedException">Media requires a modality the loaded projector lacks.</exception>
+            <exception cref="T:System.ArgumentException">The marker count differs from the media count, or media cannot be decoded.</exception>
+            <exception cref="T:SharpAI.Exceptions.ContextLimitException">The prompt plus output budget exceeds the context.</exception>
+            <remarks>Tokenizing media is serialized with other media work on this engine.</remarks>
         </member>
         <member name="T:SharpAI.Exceptions.ContextLimitException">
             <summary>A rendered prompt and requested generation cannot fit in the configured context.</summary>
@@ -2321,6 +2433,34 @@
             </summary>
             <param name="path">Repository-relative file path. Null or empty returns false.</param>
             <returns>True when the file should not be chosen automatically.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.GgufSelector.IsProjectorFile(System.String)">
+            <summary>
+            Determines whether a GGUF file is a multimodal projector (an <c>mmproj*</c> file, matched
+            case-insensitively on the file name, ending in <c>.gguf</c>).
+            </summary>
+            <param name="path">File path or repository-relative path. Null or empty returns false.</param>
+            <returns>True when the file is a projector.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.GgufSelector.SelectProjector(System.Collections.Generic.IEnumerable{SharpAI.Hosting.HuggingFace.GgufFileInfo},System.String)">
+            <summary>
+            Choose the multimodal projector to download alongside a model. Only projector files are
+            considered; when any share the model's folder those are preferred over projectors elsewhere in
+            the repository. Among the remaining files the order is F16, then BF16, then F32, then Q8_0, then
+            the smallest file (unknown sizes last), then the path for determinism.
+            </summary>
+            <param name="files">Repository files. Null yields null.</param>
+            <param name="modelPath">Repository-relative path of the selected model. May be null.</param>
+            <returns>The chosen projector, or null when the repository has none.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.GgufSelector.SelectProjectorPath(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Choose a projector among local files (for example the siblings of a model file), using the same
+            preference order as <see cref="M:SharpAI.Helpers.GgufSelector.SelectProjector(System.Collections.Generic.IEnumerable{SharpAI.Hosting.HuggingFace.GgufFileInfo},System.String)"/> with sizes
+            taken from disk.
+            </summary>
+            <param name="paths">Candidate file paths. Null yields null. Non-projector paths are ignored.</param>
+            <returns>The chosen projector path, or null when none is a projector.</returns>
         </member>
         <member name="M:SharpAI.Helpers.GgufSelector.SortByOllamaPreference(System.Collections.Generic.IEnumerable{SharpAI.Hosting.HuggingFace.GgufFileInfo})">
             <summary>
@@ -8121,7 +8261,7 @@
         <member name="M:SharpAI.Operations.GgufShards.Resolve(System.String,System.Guid)">
             <summary>Resolve the entry file for registered storage and verify shard completeness.</summary>
             <param name="directory">Model storage root.</param><param name="id">Registry identifier.</param>
-            <returns>Legacy GUID path or first shard.</returns>
+            <returns>Legacy GUID path or first shard. A projector stored in the model directory is ignored.</returns>
         </member>
         <member name="M:SharpAI.Operations.GgufShards.Files(System.String)">
             <summary>List and validate the files belonging to an entry path.</summary>
@@ -8636,11 +8776,38 @@
             Defaults to the current UTC time when the ChatMessage instance is created.
             </summary>
         </member>
+        <member name="P:SharpAI.Prompts.ChatMessage.Media">
+            <summary>
+            Gets or sets images or audio clips attached to this message for a multimodal model. May be null or
+            empty (the default, null) for a text-only message. When rendered, one media marker per item is
+            placed before the text (see <see cref="M:SharpAI.Prompts.ChatMessage.GetContentWithMediaMarkers(System.String)"/>).
+            </summary>
+        </member>
         <member name="M:SharpAI.Prompts.ChatMessage.#ctor">
             <summary>
             Represents a chat message with role, content, and timestamp information.
             Used for building conversation histories in chat completion scenarios.
             </summary>
+        </member>
+        <member name="M:SharpAI.Prompts.ChatMessage.GetContentWithMediaMarkers(System.String)">
+            <summary>
+            Gets the message content as it should be rendered into a prompt: when <see cref="P:SharpAI.Prompts.ChatMessage.Media"/> holds
+            items, one <paramref name="marker"/> per item (concatenated, in order), then a newline, then the
+            text. This matches how llama.cpp's MTMD tooling places media ahead of the user text. Without media
+            the content is returned unchanged.
+            </summary>
+            <param name="marker">Media marker. Null or empty uses <see cref="F:SharpAI.Prompts.MediaInput.DefaultMarker"/>.</param>
+            <returns>The content with markers. Never null.</returns>
+        </member>
+        <member name="M:SharpAI.Prompts.ChatMessage.CollectMedia(System.Collections.Generic.IEnumerable{SharpAI.Prompts.ChatMessage})">
+            <summary>
+            Collect the media attached to <paramref name="messages"/> in rendering order (message order, then
+            item order), skipping null items. The result pairs one-to-one with the markers produced by
+            <see cref="M:SharpAI.Prompts.ChatMessage.GetContentWithMediaMarkers(System.String)"/> and is the list to pass to the engine's media
+            generation overloads.
+            </summary>
+            <param name="messages">Messages. May be null, which yields an empty list.</param>
+            <returns>Collected media. Never null; empty when no message carries media.</returns>
         </member>
         <member name="T:SharpAI.Prompts.ChatPromptBuilder">
             <summary>
@@ -8654,6 +8821,8 @@
             <param name="chatFormat">The chat format to use for formatting the messages.</param>
             <param name="messages">List of chat messages to format into a prompt.</param>
             <returns>A formatted prompt string ready for model inference.</returns>
+            <remarks>Messages carrying <see cref="P:SharpAI.Prompts.ChatMessage.Media"/> are rendered with one
+            <see cref="F:SharpAI.Prompts.MediaInput.DefaultMarker"/> per item ahead of their text.</remarks>
         </member>
         <member name="T:SharpAI.Prompts.ChatTemplateResolver">
             <summary>
@@ -8720,6 +8889,95 @@
             <param name="addGenerationPrompt">When true, append the assistant generation prefix so the
             model continues as the assistant.</param>
             <returns>The rendered prompt.</returns>
+        </member>
+        <member name="T:SharpAI.Prompts.MediaInput">
+            <summary>
+            One image or audio clip attached to a chat message for a multimodal (MTMD) model. The bytes are the
+            encoded file (for example a PNG or a WAV), not decoded pixels or samples; the native MTMD helper
+            decodes them at generation time.
+            </summary>
+            <remarks>
+            Instances are plain data holders and are not synchronized. Do not mutate an instance while a
+            generation that references it is running.
+            </remarks>
+        </member>
+        <member name="F:SharpAI.Prompts.MediaInput.DefaultMarker">
+            <summary>
+            Default MTMD media marker used by llama.cpp (<c>&lt;__media__&gt;</c>). One marker in the rendered
+            prompt stands for one attached media item, in order.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Prompts.MediaInput.Data">
+            <summary>
+            Encoded media bytes. Never null; must be non-empty when assigned. Defaults to an empty array until
+            assigned.
+            </summary>
+            <exception cref="T:System.ArgumentNullException">Thrown when assigned null.</exception>
+            <exception cref="T:System.ArgumentException">Thrown when assigned an empty array.</exception>
+        </member>
+        <member name="P:SharpAI.Prompts.MediaInput.MediaType">
+            <summary>
+            MIME type of the media, for example <c>image/png</c>, <c>image/jpeg</c>, <c>audio/wav</c>, or
+            <c>audio/mpeg</c>. May be null, in which case the type is sniffed from the bytes when needed.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Prompts.MediaInput.Kind">
+            <summary>
+            Kind of media: <see cref="F:SharpAI.Prompts.MediaKindEnum.Image"/> (default) or <see cref="F:SharpAI.Prompts.MediaKindEnum.Audio"/>.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Prompts.MediaInput.#ctor">
+            <summary>
+            Create an empty media input. Assign <see cref="P:SharpAI.Prompts.MediaInput.Data"/> before use.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Prompts.MediaInput.FromBase64(System.String,System.String)">
+            <summary>
+            Create a media input from raw base64 or a <c>data:&lt;mime&gt;;base64,...</c> URL. The bytes are
+            sniffed to determine <see cref="P:SharpAI.Prompts.MediaInput.Kind"/> and <see cref="P:SharpAI.Prompts.MediaInput.MediaType"/>: PNG, JPEG, GIF, WEBP, and BMP
+            are images; RIFF/WAVE, ID3 or MPEG-frame MP3, FLAC, and OGG are audio.
+            </summary>
+            <param name="base64OrDataUrl">Raw base64 text or a base64 data URL. May not be null or empty.
+            Whitespace inside the base64 payload is ignored.</param>
+            <param name="mediaTypeHint">Optional declared MIME type. Used as <see cref="P:SharpAI.Prompts.MediaInput.MediaType"/> only when
+            it agrees with the sniffed kind; otherwise the sniffed type wins. May be null.</param>
+            <returns>A populated media input. Never null.</returns>
+            <exception cref="T:System.FormatException">Thrown when the text is empty, is not valid base64, is a
+            non-base64 data URL, or decodes to bytes of an unrecognized media type.</exception>
+        </member>
+        <member name="M:SharpAI.Prompts.MediaInput.FromBytes(System.Byte[],System.String)">
+            <summary>
+            Create a media input from encoded bytes, sniffing <see cref="P:SharpAI.Prompts.MediaInput.Kind"/> and <see cref="P:SharpAI.Prompts.MediaInput.MediaType"/>.
+            </summary>
+            <param name="data">Encoded media bytes. May not be null or empty.</param>
+            <param name="mediaTypeHint">Optional declared MIME type. Used as <see cref="P:SharpAI.Prompts.MediaInput.MediaType"/> only when
+            it agrees with the sniffed kind. May be null.</param>
+            <returns>A populated media input. Never null.</returns>
+            <exception cref="T:System.FormatException">Thrown when the data is empty or of an unrecognized media type.</exception>
+        </member>
+        <member name="M:SharpAI.Prompts.MediaInput.SniffMediaType(System.Byte[])">
+            <summary>
+            Identify a media type from its leading magic bytes.
+            </summary>
+            <param name="data">Encoded bytes. May be null.</param>
+            <returns>The MIME type (<c>image/png</c>, <c>image/jpeg</c>, <c>image/gif</c>, <c>image/webp</c>,
+            <c>image/bmp</c>, <c>audio/wav</c>, <c>audio/mpeg</c>, <c>audio/flac</c>, <c>audio/ogg</c>), or null
+            when unrecognized.</returns>
+        </member>
+        <member name="T:SharpAI.Prompts.MediaKindEnum">
+            <summary>
+            Kind of media attached to a chat message for a multimodal (MTMD) model.
+            </summary>
+        </member>
+        <member name="F:SharpAI.Prompts.MediaKindEnum.Image">
+            <summary>
+            A still image such as PNG, JPEG, GIF, or BMP. Requires a projector that supports vision.
+            </summary>
+        </member>
+        <member name="F:SharpAI.Prompts.MediaKindEnum.Audio">
+            <summary>
+            An audio clip such as WAV, MP3, or FLAC. Requires a projector that supports audio.
+            </summary>
         </member>
         <member name="T:SharpAI.Prompts.PromptExample">
             <summary>An input and expected output used for few-shot prompting. Instances are immutable and safe to share between threads.</summary>
