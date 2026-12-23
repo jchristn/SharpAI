@@ -14,6 +14,12 @@ namespace SharpAI.Tui.Services
         }
         internal static string Id(JsonNode node) { return Text(node, "Id", "Guid", "id", "name", "model"); }
         internal static bool Flag(JsonNode? node, string key) { return Text(node, key).Equals("true", StringComparison.OrdinalIgnoreCase); }
+        internal static bool HasCapability(JsonNode? capabilities, string capability)
+        {
+            // Ollama capability arrays (["completion", ...]); older servers sent {"completions": true}.
+            if (capabilities is JsonArray names) return names.Any(item => item is JsonValue value && value.TryGetValue(out string? name) && String.Equals(name, capability, StringComparison.OrdinalIgnoreCase));
+            return Flag(capabilities, capability + "s");
+        }
         internal static IReadOnlyList<JsonNode> Rows(JsonNode? node)
         {
             JsonArray? array = node as JsonArray;

@@ -3852,7 +3852,7 @@
     "/api/delete": {
       "delete": {
         "summary": "Delete a model",
-        "description": "Deletes a locally stored model by name.",
+        "description": "Deletes a locally stored model by name. The name may be supplied as 'model' (preferred) or 'name' (legacy); a missing name returns 400.",
         "tags": [
           "Ollama - Models"
         ],
@@ -3877,6 +3877,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request"
           },
           "404": {
             "description": "Resource not found"
@@ -3957,7 +3960,7 @@
     "/api/ps": {
       "get": {
         "summary": "List running (loaded) models",
-        "description": "Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. When keep-alive eviction is enabled (SHARPAI_KEEP_ALIVE_SECONDS), expires_at reports the eviction time; otherwise it is null.",
+        "description": "Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. expires_at reports the idle-eviction time from the model's keep_alive (set per model by the last generate/chat/embed request that carried keep_alive, else SHARPAI_KEEP_ALIVE_SECONDS); it is null when the model is never idle-evicted.",
         "tags": [
           "Ollama - Models"
         ],
@@ -4009,7 +4012,7 @@
     "/api/show": {
       "post": {
         "summary": "Show model information",
-        "description": "Returns metadata and capabilities for a local model, matching Ollama's /api/show.",
+        "description": "Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.",
         "tags": [
           "Ollama - Models"
         ],
@@ -4027,6 +4030,174 @@
         "responses": {
           "200": {
             "description": "Model info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/models/{id}": {
+      "get": {
+        "summary": "Retrieve a model (OpenAI-compatible)",
+        "description": "OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.",
+        "tags": [
+          "OpenAI - Models"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Model",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete a model (OpenAI-compatible)",
+        "description": "Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.",
+        "tags": [
+          "OpenAI - Models"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/models/{owner}/{name}": {
+      "get": {
+        "summary": "Retrieve a model (OpenAI-compatible)",
+        "description": "OpenAI-compatible model retrieval: {id, object:\"model\", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.",
+        "tags": [
+          "OpenAI - Models"
+        ],
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Model",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete a model (OpenAI-compatible)",
+        "description": "Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.",
+        "tags": [
+          "OpenAI - Models"
+        ],
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion result",
             "content": {
               "application/json": {
                 "schema": {

@@ -2412,6 +2412,16 @@
             <param name="supportsEmbeddings">True if the model supports embeddings.</param>
             <param name="supportsCompletions">True if the model supports text generation.</param>
         </member>
+        <member name="M:SharpAI.Helpers.GgufMetadataReader.DetectCapabilities(System.Collections.Generic.IReadOnlyDictionary{System.String,System.Object},System.String@,System.Boolean@,System.Boolean@)">
+            <summary>
+            Detect model capabilities from already-read GGUF metadata.
+            </summary>
+            <param name="metadata">Metadata from <see cref="M:SharpAI.Helpers.GgufMetadataReader.ReadMetadata(System.String)"/>.</param>
+            <param name="architecture">Detected architecture string, or null if not found.</param>
+            <param name="supportsEmbeddings">True if the model supports embeddings.</param>
+            <param name="supportsCompletions">True if the model supports text generation.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when metadata is null.</exception>
+        </member>
         <member name="F:SharpAI.Helpers.GgufMetadataReader.EmbeddingOnlyArchitectures">
             <summary>
             Architectures that produce embeddings only (encoder-only, BERT family, etc.).
@@ -2736,6 +2746,181 @@
             Generate a mapping/assignment identifier.
             </summary>
             <returns>Identifier.</returns>
+        </member>
+        <member name="T:SharpAI.Helpers.KeepAliveParser">
+            <summary>
+            Parses Ollama <c>keep_alive</c> values. A value is either a number of seconds (JSON number or a plain
+            numeric string such as <c>"300"</c>, <c>"0"</c>, <c>"-1"</c>) or a Go-style duration string such as
+            <c>"5m"</c>, <c>"1h30m"</c>, <c>"300ms"</c>, <c>"10s"</c> (units <c>ns</c>, <c>us</c>, <c>µs</c>, <c>ms</c>,
+            <c>s</c>, <c>m</c>, <c>h</c>). Zero means unload as soon as the request finishes; any negative value means
+            keep the model loaded indefinitely and is normalized to <see cref="F:System.Threading.Timeout.InfiniteTimeSpan"/>.
+            Thread-safe; all members are stateless.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Helpers.KeepAliveParser.Parse(System.String)">
+            <summary>
+            Parse a keep-alive value.
+            </summary>
+            <param name="value">Keep-alive string; null, empty, or whitespace means no value was supplied.</param>
+            <returns>
+            Null when no value was supplied; <see cref="F:System.TimeSpan.Zero"/> to unload after the request;
+            <see cref="F:System.Threading.Timeout.InfiniteTimeSpan"/> (negative) to never evict; otherwise the idle duration.
+            </returns>
+            <exception cref="T:System.FormatException">Thrown when the value is neither a number nor a valid duration.</exception>
+        </member>
+        <member name="M:SharpAI.Helpers.KeepAliveParser.TryParse(System.String,System.Nullable{System.TimeSpan}@)">
+            <summary>
+            Try to parse a keep-alive value.
+            </summary>
+            <param name="value">Keep-alive string; null, empty, or whitespace means no value was supplied.</param>
+            <param name="result">Parsed value (see <see cref="M:SharpAI.Helpers.KeepAliveParser.Parse(System.String)"/>); null when no value was supplied or parsing failed.</param>
+            <returns>True when the value is absent or valid; false when it is malformed.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.KeepAliveParser.Format(System.Nullable{System.TimeSpan})">
+            <summary>
+            Format a keep-alive duration as the numeric-seconds string accepted by Ollama and SharpAI.
+            </summary>
+            <param name="value">Duration; null yields null, negative yields <c>"-1"</c>.</param>
+            <returns>Seconds as an invariant-culture string, or null.</returns>
+        </member>
+        <member name="T:SharpAI.Helpers.ModelCapabilityDetector">
+            <summary>
+            Derives Ollama-style capability names (<c>completion</c>, <c>embedding</c>, <c>tools</c>, <c>insert</c>,
+            <c>vision</c>, <c>audio</c>, <c>thinking</c>) from GGUF metadata without loading weights, and locates a
+            model's multimodal projector (<c>mmproj*</c>) file. File-based detection is cached per file path, size,
+            and modification time. Thread-safe.
+            </summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.Completion">
+            <summary>Text generation.</summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.Embedding">
+            <summary>Embedding generation.</summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.Tools">
+            <summary>Tool (function) calling, detected from the chat template.</summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.Insert">
+            <summary>Fill-in-the-middle (prompt plus suffix) completion.</summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.Vision">
+            <summary>Image input through a multimodal projector.</summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.Audio">
+            <summary>Audio input through a multimodal projector.</summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.Thinking">
+            <summary>Reasoning (thinking) output, detected from the chat template.</summary>
+        </member>
+        <member name="F:SharpAI.Helpers.ModelCapabilityDetector.ProjectorFilePrefix">
+            <summary>File-name prefix identifying multimodal projector GGUF files (case-insensitive).</summary>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityDetector.Basic(System.Boolean,System.Boolean)">
+            <summary>
+            Capability names implied by the completion and embedding flags alone, without reading files.
+            </summary>
+            <param name="completions">Model supports text generation.</param>
+            <param name="embeddings">Model supports embeddings.</param>
+            <returns>New list; never null.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityDetector.FindProjectorPath(System.String)">
+            <summary>
+            Find the multimodal projector file in a model directory: the first file (ordinal order) whose name starts
+            with <see cref="F:SharpAI.Helpers.ModelCapabilityDetector.ProjectorFilePrefix"/> and ends with <c>.gguf</c>, case-insensitive.
+            </summary>
+            <param name="modelDirectory">Directory holding the model's files (for registered models,
+            <c>&lt;models&gt;/&lt;model GUID&gt;</c>). Null, empty, or missing yields null.</param>
+            <returns>Full projector path, or null.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityDetector.IsProjectorFileName(System.String)">
+            <summary>
+            Whether a file name denotes a multimodal projector GGUF.
+            </summary>
+            <param name="fileName">File name without directory.</param>
+            <returns>True for names like <c>mmproj-model-f16.gguf</c>.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityDetector.Detect(System.String,System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean})">
+            <summary>
+            Detect capabilities for a model file. Reads GGUF metadata from <paramref name="modelPath"/> (the entry or
+            first shard) and from the projector found in <paramref name="modelDirectory"/>, if any. Results are cached.
+            </summary>
+            <param name="modelPath">Entry GGUF path.</param>
+            <param name="modelDirectory">Directory to search for a projector; null skips the search.</param>
+            <param name="completions">Known completion support (for example from the registry); null derives it from metadata.</param>
+            <param name="embeddings">Known embedding support; null derives it from metadata.</param>
+            <returns>New capability report; never null.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="modelPath"/> is null or empty.</exception>
+            <exception cref="T:System.IO.FileNotFoundException">Thrown when the model file does not exist.</exception>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the model file is not a valid GGUF.</exception>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityDetector.FromMetadata(System.Collections.Generic.IReadOnlyDictionary{System.String,System.Object},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Object},System.Nullable{System.Boolean},System.Nullable{System.Boolean})">
+            <summary>
+            Detect capabilities from already-read metadata.
+            </summary>
+            <param name="metadata">Model GGUF metadata.</param>
+            <param name="projectorMetadata">Projector GGUF metadata, or null when the model has no projector. When
+            supplied, <c>clip.has_vision_encoder</c> and <c>clip.has_audio_encoder</c> select <c>vision</c> and
+            <c>audio</c>; if neither key exists, <c>vision</c> is assumed.</param>
+            <param name="completions">Known completion support; null derives it from metadata.</param>
+            <param name="embeddings">Known embedding support; null derives it from metadata.</param>
+            <returns>New capability report; never null. <see cref="P:SharpAI.Helpers.ModelCapabilityInfo.ProjectorPath"/> is not set.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="metadata"/> is null.</exception>
+        </member>
+        <member name="T:SharpAI.Helpers.ModelCapabilityInfo">
+            <summary>
+            Capabilities and cheap descriptive metadata detected from a GGUF model (and its optional multimodal
+            projector) by <see cref="T:SharpAI.Helpers.ModelCapabilityDetector"/>. Instances returned by the detector are copies and
+            may be modified by the caller; an instance is not thread-safe for concurrent mutation.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ModelCapabilityInfo.Capabilities">
+            <summary>
+            Ollama capability names, in Ollama order: <c>completion</c>, <c>embedding</c>, <c>tools</c>,
+            <c>insert</c>, <c>vision</c>, <c>audio</c>, <c>thinking</c>. Never null; may be empty.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ModelCapabilityInfo.ChatTemplate">
+            <summary>
+            Embedded chat template (<c>tokenizer.chat_template</c>), or null when the model has none.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ModelCapabilityInfo.Architecture">
+            <summary>
+            Model architecture (<c>general.architecture</c>), or null when absent.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ModelCapabilityInfo.ContextLength">
+            <summary>
+            Trained context length (<c>&lt;architecture&gt;.context_length</c>), or null when absent.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ModelCapabilityInfo.ParameterCount">
+            <summary>
+            Parameter count (<c>general.parameter_count</c>, else the tensor-derived count), or null when unknown.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ModelCapabilityInfo.ProjectorPath">
+            <summary>
+            Full path of the multimodal projector (<c>mmproj*</c>) file found beside the model, or null.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityInfo.#ctor">
+            <summary>
+            Instantiate an empty capability report.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityInfo.Has(System.String)">
+            <summary>
+            Whether the report lists a capability (case-insensitive).
+            </summary>
+            <param name="capability">Capability name such as <c>tools</c>.</param>
+            <returns>True when listed.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ModelCapabilityInfo.Clone">
+            <summary>
+            Create a deep copy.
+            </summary>
+            <returns>Copy.</returns>
         </member>
         <member name="T:SharpAI.Helpers.StreamHelper">
             <summary>
@@ -4208,8 +4393,17 @@
         </member>
         <member name="M:SharpAI.Models.ModelFile.ToOllamaModelDetails">
             <summary>
-            Convert to an Ollama model details API object.
+            Convert to an Ollama model details API object. <c>capabilities</c> is an Ollama capability-name array
+            derived from <see cref="P:SharpAI.Models.ModelFile.Completions"/> and <see cref="P:SharpAI.Models.ModelFile.Embeddings"/> only (<c>completion</c>, <c>embedding</c>).
             </summary>
+            <returns>Object.</returns>
+        </member>
+        <member name="M:SharpAI.Models.ModelFile.ToOllamaModelDetails(System.Collections.Generic.List{System.String})">
+            <summary>
+            Convert to an Ollama model details API object with an explicit capability list, such as one from
+            <see cref="T:SharpAI.Helpers.ModelCapabilityDetector"/>.
+            </summary>
+            <param name="capabilities">Ollama capability names; null derives <c>completion</c>/<c>embedding</c> from the flags.</param>
             <returns>Object.</returns>
         </member>
         <member name="T:SharpAI.Models.ModelPreset">
@@ -4707,8 +4901,15 @@
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaDeleteModelRequest.Model">
             <summary>
-            Name of the model to delete (required).
-            No one knows why Ollama chose to use the 'name' property here instead of 'model', which is used by the other APIs.
+            Name of the model to delete (required). Ollama accepts the model name as either <c>model</c> (preferred) or
+            <c>name</c> (legacy); both bind. When only one is supplied the other reads the same value, so serializing a
+            request emits both properties for compatibility with older servers. When both are supplied and differ,
+            <see cref="P:SharpAI.Models.Ollama.OllamaDeleteModelRequest.Model"/> wins. Null when neither is supplied; hosts reject that with HTTP 400.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaDeleteModelRequest.Name">
+            <summary>
+            Legacy alias for <see cref="P:SharpAI.Models.Ollama.OllamaDeleteModelRequest.Model"/>, serialized as <c>name</c>. Reads <see cref="P:SharpAI.Models.Ollama.OllamaDeleteModelRequest.Model"/> when not set explicitly.
             </summary>
         </member>
         <member name="M:SharpAI.Models.Ollama.OllamaDeleteModelRequest.#ctor">
@@ -4931,8 +5132,10 @@
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateChatCompletionRequest.KeepAlive">
             <summary>
-            How long to keep the model loaded in memory (optional).
-            Examples: "5m", "10m", "1h", "never"
+            How long to keep the model loaded in memory after this request (optional; null uses the server default).
+            Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms".
+            0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely.
+            Numbers are stored as their invariant string form; parse with <see cref="M:SharpAI.Helpers.KeepAliveParser.Parse(System.String)"/>.
             </summary>
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateChatCompletionRequest.Tools">
@@ -5195,8 +5398,10 @@
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateCompletionRequest.KeepAlive">
             <summary>
-            How long to keep the model loaded in memory (optional).
-            Examples: "5m", "10m", "1h", "never"
+            How long to keep the model loaded in memory after this request (optional; null uses the server default).
+            Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms".
+            0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely.
+            Numbers are stored as their invariant string form; parse with <see cref="M:SharpAI.Helpers.KeepAliveParser.Parse(System.String)"/>.
             </summary>
         </member>
         <member name="M:SharpAI.Models.Ollama.OllamaGenerateCompletionRequest.#ctor">
@@ -5360,8 +5565,10 @@
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateEmbeddingsRequest.KeepAlive">
             <summary>
-            How long to keep the model loaded in memory (optional).
-            Examples: "5m", "10m", "1h", "never"
+            How long to keep the model loaded in memory after this request (optional; null uses the server default).
+            Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms".
+            0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely.
+            Numbers are stored as their invariant string form; parse with <see cref="M:SharpAI.Helpers.KeepAliveParser.Parse(System.String)"/>.
             </summary>
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateEmbeddingsRequest.Truncate">
@@ -6415,7 +6622,15 @@
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaShowModelInfoRequest.Model">
             <summary>
-            Name of the model to show (required).
+            Name of the model to show (required). Ollama accepts the model name as either <c>model</c> (preferred) or
+            <c>name</c> (legacy); both bind. When only one is supplied the other reads the same value, so serializing a
+            request emits both properties for compatibility with older servers. When both are supplied and differ,
+            <see cref="P:SharpAI.Models.Ollama.OllamaShowModelInfoRequest.Model"/> wins. Null when neither is supplied; hosts reject that with HTTP 400.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaShowModelInfoRequest.Name">
+            <summary>
+            Legacy alias for <see cref="P:SharpAI.Models.Ollama.OllamaShowModelInfoRequest.Model"/>, serialized as <c>name</c>. Reads <see cref="P:SharpAI.Models.Ollama.OllamaShowModelInfoRequest.Model"/> when not set explicitly.
             </summary>
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaShowModelInfoRequest.Verbose">
@@ -6697,8 +6912,15 @@
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaUnloadModelRequest.Model">
             <summary>
-            Name of the model to unload (required).
-            Following Ollama convention, this uses 'name' in JSON but 'Model' in code.
+            Name of the model to unload (optional; null unloads every model). Ollama accepts the model name as either <c>model</c> (preferred) or
+            <c>name</c> (legacy); both bind. When only one is supplied the other reads the same value, so serializing a
+            request emits both properties for compatibility with older servers. When both are supplied and differ,
+            <see cref="P:SharpAI.Models.Ollama.OllamaUnloadModelRequest.Model"/> wins. Null when neither is supplied.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaUnloadModelRequest.Name">
+            <summary>
+            Legacy alias for <see cref="P:SharpAI.Models.Ollama.OllamaUnloadModelRequest.Model"/>, serialized as <c>name</c>. Reads <see cref="P:SharpAI.Models.Ollama.OllamaUnloadModelRequest.Model"/> when not set explicitly.
             </summary>
         </member>
         <member name="M:SharpAI.Models.Ollama.OllamaUnloadModelRequest.#ctor">
@@ -8409,6 +8631,12 @@
             Repository file name currently downloading, or null for the final report.
             </summary>
         </member>
+        <member name="P:SharpAI.Operations.ModelPullProgress.Digest">
+            <summary>
+            Content digest of the file currently downloading as <c>sha256:&lt;lowercase hex&gt;</c>, from the upstream
+            Hugging Face LFS object id, or null when unknown or for the final report.
+            </summary>
+        </member>
         <member name="P:SharpAI.Operations.ModelPullProgress.FileIndex">
             <summary>
             One-based position of the current file within the model's files. Minimum 1; default 1.
@@ -8478,6 +8706,52 @@
             <param name="input">Nonempty source without user information, query strings or fragments.</param>
             <returns>A source restricted to Hugging Face. Network requests still use the configured repository client origin.</returns>
             <exception cref="T:System.ArgumentException">Input is invalid, ambiguous or points at an unsupported host/path.</exception>
+        </member>
+        <member name="T:SharpAI.Operations.OllamaPullProgressFormatter">
+            <summary>
+            Builds Ollama-compatible <c>/api/pull</c> NDJSON progress records from <see cref="T:SharpAI.Operations.ModelPullProgress"/> reports.
+            Records carry Ollama's <c>status</c>, <c>digest</c>, <c>total</c>, and <c>completed</c> plus SharpAI's
+            <c>file</c>, <c>downloaded</c>, <c>percent</c>, <c>fileIndex</c>, and <c>fileCount</c>. Thread-safe; stateless.
+            </summary>
+        </member>
+        <member name="F:SharpAI.Operations.OllamaPullProgressFormatter.PullingManifest">
+            <summary>First status line, before any download begins.</summary>
+        </member>
+        <member name="F:SharpAI.Operations.OllamaPullProgressFormatter.VerifyingDigest">
+            <summary>Closing status line after all files are downloaded and hash-verified.</summary>
+        </member>
+        <member name="F:SharpAI.Operations.OllamaPullProgressFormatter.WritingManifest">
+            <summary>Closing status line while the model is registered.</summary>
+        </member>
+        <member name="F:SharpAI.Operations.OllamaPullProgressFormatter.Success">
+            <summary>Terminal status line.</summary>
+        </member>
+        <member name="M:SharpAI.Operations.OllamaPullProgressFormatter.PullingStatus(SharpAI.Operations.ModelPullProgress)">
+            <summary>
+            Ollama download status: <c>pulling &lt;first 12 hex digits of the digest&gt;</c> when the digest is
+            known, else <c>pulling &lt;file name&gt;</c>.
+            </summary>
+            <param name="report">Progress report.</param>
+            <returns>Status text.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="report"/> is null.</exception>
+        </member>
+        <member name="M:SharpAI.Operations.OllamaPullProgressFormatter.Downloading(SharpAI.Operations.ModelPullProgress)">
+            <summary>
+            Build a download progress record. <c>digest</c> is omitted when unknown.
+            </summary>
+            <param name="report">Progress report.</param>
+            <returns>Ordered record suitable for JSON serialization.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="report"/> is null.</exception>
+        </member>
+        <member name="M:SharpAI.Operations.OllamaPullProgressFormatter.Closing(System.String,System.Int64)">
+            <summary>
+            Build a closing record (<see cref="F:SharpAI.Operations.OllamaPullProgressFormatter.VerifyingDigest"/>, <see cref="F:SharpAI.Operations.OllamaPullProgressFormatter.WritingManifest"/>, or <see cref="F:SharpAI.Operations.OllamaPullProgressFormatter.Success"/>).
+            </summary>
+            <param name="status">Status text.</param>
+            <param name="totalBytes">Total model bytes; reported as completed, downloaded, and total. Minimum 0.</param>
+            <returns>Ordered record; percent is 1 for <see cref="F:SharpAI.Operations.OllamaPullProgressFormatter.Success"/>, else 0.99.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="status"/> is null or empty.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when <paramref name="totalBytes"/> is negative.</exception>
         </member>
         <member name="T:SharpAI.Operations.VerifiedDownload">
             <summary>Verified, resumable transfers. The caller must serialize writes to each destination.</summary>
@@ -10615,6 +10889,37 @@
             <param name="value">Value.</param>
             <param name="options">JSON serializer options.</param>
         </member>
+        <member name="T:SharpAI.Serialization.KeepAliveJsonConverter">
+            <summary>
+            JSON converter for Ollama <c>keep_alive</c> values. Reads a JSON number (seconds) or a string (number of
+            seconds or a Go-style duration such as <c>"5m"</c>) into a validated string, so <c>"keep_alive": 0</c> and
+            <c>"keep_alive": "5m"</c> both bind. Malformed values raise <see cref="T:System.Text.Json.JsonException"/>, which hosts report as
+            HTTP 400. Use <see cref="M:SharpAI.Helpers.KeepAliveParser.Parse(System.String)"/> to obtain the parsed duration. Thread-safe.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Serialization.KeepAliveJsonConverter.HandleNull">
+            <summary>
+            Null values are passed to the converter so they bind as no value.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Serialization.KeepAliveJsonConverter.Read(System.Text.Json.Utf8JsonReader@,System.Type,System.Text.Json.JsonSerializerOptions)">
+            <summary>
+            Read a keep-alive value.
+            </summary>
+            <param name="reader">Reader.</param>
+            <param name="typeToConvert">Type to convert.</param>
+            <param name="options">Serializer options.</param>
+            <returns>Validated keep-alive string, or null.</returns>
+            <exception cref="T:System.Text.Json.JsonException">Thrown when the value is not a number, string, or null, or is malformed.</exception>
+        </member>
+        <member name="M:SharpAI.Serialization.KeepAliveJsonConverter.Write(System.Text.Json.Utf8JsonWriter,System.String,System.Text.Json.JsonSerializerOptions)">
+            <summary>
+            Write a keep-alive value as a JSON string.
+            </summary>
+            <param name="writer">Writer.</param>
+            <param name="value">Value; null writes JSON null.</param>
+            <param name="options">Serializer options.</param>
+        </member>
         <member name="T:SharpAI.Serialization.NameValueCollectionConverter">
             <summary>
             NameValueCollection converter.
@@ -10822,7 +11127,9 @@
             Manages the lifecycle of loaded model engines. Each model is loaded at most once and cached;
             loading one model never blocks access to a different, already-loaded model. Admission enforces an
             optional resident-count cap and memory budget (evicting least-recently-used models to make room),
-            and an optional keep-alive timeout evicts idle models. Thread-safe.
+            and an optional keep-alive timeout evicts idle models. The global keep-alive
+            (<c>SHARPAI_KEEP_ALIVE_SECONDS</c>) can be overridden per loaded model with <see cref="M:SharpAI.Services.ModelEngineService.ApplyKeepAlive(System.String,System.Nullable{System.TimeSpan})"/>,
+            which is how Ollama request <c>keep_alive</c> values are honored. Thread-safe.
             </summary>
         </member>
         <member name="P:SharpAI.Services.ModelEngineService.KeepAliveSeconds">
@@ -10880,10 +11187,37 @@
         <member name="M:SharpAI.Services.ModelEngineService.GetExpiryUtc(System.String)">
             <summary>
             Get the UTC time at which a loaded model will be evicted for inactivity, or null when idle
-            eviction is disabled or the model is not loaded.
+            eviction is disabled for it (no global keep-alive and no per-model override, or a negative override)
+            or the model is not loaded. Reflects per-model overrides set by <see cref="M:SharpAI.Services.ModelEngineService.ApplyKeepAlive(System.String,System.Nullable{System.TimeSpan})"/>.
             </summary>
             <param name="filename">Path and filename to the model.</param>
             <returns>Eviction time in UTC, or null.</returns>
+        </member>
+        <member name="M:SharpAI.Services.ModelEngineService.GetEffectiveKeepAlive(System.String)">
+            <summary>
+            Get the effective keep-alive for a model: its per-model override when one is set, otherwise the global
+            <see cref="P:SharpAI.Services.ModelEngineService.KeepAliveSeconds"/>.
+            </summary>
+            <param name="filename">Path and filename to the model.</param>
+            <returns>
+            Null when the model is never idle-evicted (no global keep-alive and no override, or a negative override);
+            <see cref="F:System.TimeSpan.Zero"/> when it is unloaded as soon as it is idle; otherwise the idle duration.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
+        </member>
+        <member name="M:SharpAI.Services.ModelEngineService.ApplyKeepAlive(System.String,System.Nullable{System.TimeSpan})">
+            <summary>
+            Record that a request using a loaded model has finished and apply the request's keep-alive (Ollama
+            <c>keep_alive</c> semantics). The model's idle clock restarts now. When <paramref name="keepAlive"/> has a
+            value it becomes the model's per-model override until the model is unloaded: zero unloads the model now
+            when no other generation is active (otherwise as soon as it becomes idle); a negative value disables idle
+            eviction; a positive value evicts after that idle duration. Null keeps the current override, if any, or
+            the global keep-alive. Has no effect when the model is not loaded.
+            </summary>
+            <param name="filename">Path and filename to the model.</param>
+            <param name="keepAlive">Requested keep-alive, or null for none.</param>
+            <returns>True when the model was unloaded by this call.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
         </member>
         <member name="M:SharpAI.Services.ModelEngineService.UnloadModel(System.String)">
             <summary>

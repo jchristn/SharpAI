@@ -210,8 +210,11 @@ Some compatibility DTO fields are accepted without corresponding behavior:
   implement the full upstream behavior. `parallel_tool_calls` does not create a tool execution service.
 - Embedding inputs accept text or text arrays, not token-ID arrays. Output is floating-point vectors
   at the model's dimensions; do not rely on `encoding_format` or `dimensions` to transform them.
-- Ollama request-level `keep_alive`, raw/template/context compatibility fields, and hardware tuning
-  options do not replace the server's model lifecycle, chat-template resolver, or runtime configuration.
+- Ollama request-level `keep_alive` (seconds or a duration such as `"5m"`) sets a per-model idle-eviction
+  override on the server: `0` unloads after the request, negative never evicts, positive evicts after that
+  idle time. An empty prompt/messages request only loads the model (`done_reason: "load"`), or unloads it with
+  `keep_alive: 0` (`done_reason: "unload"`). Raw/template/context compatibility fields and hardware tuning
+  options do not replace the server's chat-template resolver or runtime configuration.
   Chat rendering uses model metadata and configured presets. Configure residency and hardware on the server.
 - The generation engine honors the implemented temperature, token budget, top-p, top-k, min-p,
   repeat/presence/frequency penalty, repeat window, seed, and stop-sequence paths. Other compatibility
@@ -240,7 +243,7 @@ apply to the managed server. A separate standalone collection lives under `postm
 
 ## Endpoint index
 
-The reference covers **97 registered operations**. Metrics availability depends on server configuration.
+The reference covers **101 registered operations**. Metrics availability depends on server configuration.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -341,6 +344,10 @@ The reference covers **97 registered operations**. Metrics availability depends 
 | POST | [`/v1/completions`](#post-v1-completions) | Generate text completion (OpenAI-compatible) |
 | POST | [`/v1/embeddings`](#post-v1-embeddings) | Generate embeddings (OpenAI-compatible) |
 | GET | [`/v1/models`](#get-v1-models) | List models (OpenAI-compatible) |
+| GET | [`/v1/models/{id}`](#get-v1-models-id) | Retrieve a model (OpenAI-compatible) |
+| DELETE | [`/v1/models/{id}`](#delete-v1-models-id) | Delete a model (OpenAI-compatible) |
+| GET | [`/v1/models/{owner}/{name}`](#get-v1-models-owner-name) | Retrieve a model (OpenAI-compatible) |
+| DELETE | [`/v1/models/{owner}/{name}`](#delete-v1-models-owner-name) | Delete a model (OpenAI-compatible) |
 
 ## Ollama APIs
 
@@ -400,21 +407,21 @@ Delete a model
 
 **Required inputs:** name.
 
-**Success response:** 200 with no JSON result on deletion; 404 with an error if not registered.
+**Success response:** 200 with no JSON result on deletion; 400 when no model name is supplied; 404 with an error if not registered.
 
 **Field reference:** [`OllamaDeleteModelRequest`](#ollamadeletemodelrequest) in REST_API.md.
 
-show requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.
+Each accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.
 
-**Server description:** Deletes a locally stored model by name.
+**Server description:** Deletes a locally stored model by name. The name may be supplied as 'model' (preferred) or 'name' (legacy); a missing name returns 400.
 
-**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+**Declared responses:** 200, 400, 404. Protected operations can also return 401; authorization checks can return 403.
 
 **Example JSON body:**
 
 ```json
 {
-  "name": "{{model}}"
+  "model": "{{model}}"
 }
 ```
 
@@ -517,7 +524,7 @@ Import a local GGUF model
 
 **Required inputs:** path; name is optional.
 
-**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (embeddings/completions booleans).
+**Success response:** Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (Ollama capability-name array such as ["completion"]).
 
 **Field reference:** [`ImportModelRequest`](#importmodelrequest), [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.
 
@@ -558,9 +565,9 @@ List running (loaded) models
 
 **Field reference:** [`OllamaListRunningModelsResult`](#ollamalistrunningmodelsresult), [`OllamaRunningModel`](#ollamarunningmodel) in REST_API.md.
 
-size_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects configured keep-alive eviction or is null when disabled.
+size_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects the model's keep-alive: the keep_alive of the last generate/chat/embed request that carried one (per model, until it unloads), else SHARPAI_KEEP_ALIVE_SECONDS; null when the model is never idle-evicted.
 
-**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. When keep-alive eviction is enabled (SHARPAI_KEEP_ALIVE_SECONDS), expires_at reports the eviction time; otherwise it is null.
+**Server description:** Returns the list of models that are currently loaded in memory, matching the Ollama '/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when the CUDA or Metal backend is active and 0 when the CPU backend is active. expires_at reports the idle-eviction time from the model's keep_alive (set per model by the last generate/chat/embed request that carried keep_alive, else SHARPAI_KEEP_ALIVE_SECONDS); it is null when the model is never idle-evicted.
 
 **Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.
 
@@ -581,7 +588,7 @@ Pull a model
 
 **Required inputs:** model, or legacy name, identifying a supported Hugging Face source.
 
-**Success response:** NDJSON progress records, ending with {status: "success", downloaded, percent: 1}; errors after headers appear as {error: string}.
+**Success response:** NDJSON progress records: {status: "pulling manifest"}, then {status: "pulling <12-hex digest>", digest: "sha256:<hex>", file, completed, downloaded, total, percent, fileIndex, fileCount} while downloading, then "verifying sha256 digest", "writing manifest", and {status: "success", completed, downloaded, total, percent: 1}; errors after headers appear as {error: string}.
 
 **Field reference:** [`OllamaPullModelRequest`](#ollamapullmodelrequest) in REST_API.md.
 
@@ -618,13 +625,13 @@ Show model information
 
 **Required inputs:** model.
 
-**Success response:** OllamaShowModelInfoResult with model metadata, parameters and capabilities.
+**Success response:** {model, modelfile, parameters, template, details: {parent_model, format, family, families, parameter_size, quantization_level}, model_info: {general.architecture, general.parameter_count, <arch>.context_length, sharpai.trained_context_length, sharpai.effective_context_length}, capabilities: string array, size, digest, created_at}. capabilities uses Ollama names: completion, embedding, tools (chat template mentions tools), insert (fill-in-the-middle), vision/audio (mmproj projector beside the model), thinking (template supports reasoning).
 
 **Field reference:** [`OllamaShowModelInfoRequest`](#ollamashowmodelinforequest), [`OllamaShowModelInfoResult`](#ollamashowmodelinforesult) in REST_API.md.
 
-show requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.
+Each accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.
 
-**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show.
+**Server description:** Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.
 
 **Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
 
@@ -654,7 +661,7 @@ List local models
 
 **Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
 
-**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: {embeddings: boolean, completions: boolean}}]}; returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.
+**Success response:** {models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: string array}]}; capabilities uses Ollama names (completion, embedding, tools, insert, vision, audio, thinking); returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.
 
 **Field reference:** [`OllamaLocalModel`](#ollamalocalmodel) in REST_API.md.
 
@@ -683,7 +690,7 @@ Unload a model from memory
 
 **Field reference:** [`OllamaUnloadModelRequest`](#ollamaunloadmodelrequest) in REST_API.md.
 
-show requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.
+Each accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.
 
 **Server description:** Unloads a model from memory, freeing GPU/CPU resources. If no model name is provided, all loaded models are unloaded. This is useful when switching between models on memory-constrained systems.
 
@@ -693,7 +700,7 @@ show requires model; delete and unload use name. Deletion removes the registered
 
 ```json
 {
-  "name": "{{model}}"
+  "model": "{{model}}"
 }
 ```
 
@@ -876,6 +883,114 @@ List models (OpenAI-compatible)
 
 ```sh
 curl -X GET "${SHARPAI_URL}/v1/models" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="get-v1-models-id"></a>
+
+### GET /v1/models/{id}
+
+Retrieve a model (OpenAI-compatible)
+
+**Authorization:** Model Read.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id, object: "model", created: Unix seconds, owned_by: "sharpai"}.
+
+Model names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: "invalid_request_error", param: "model", code: "model_not_found"}}.
+
+**Server description:** OpenAI-compatible model retrieval: {id, object:"model", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X GET "${SHARPAI_URL}/v1/models/${MODEL}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="delete-v1-models-id"></a>
+
+### DELETE /v1/models/{id}
+
+Delete a model (OpenAI-compatible)
+
+**Authorization:** Model Delete.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id, object: "model", deleted: true}; removes the registered model and its managed files like /api/delete.
+
+Model names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: "invalid_request_error", param: "model", code: "model_not_found"}}.
+
+**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:"model", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X DELETE "${SHARPAI_URL}/v1/models/${MODEL}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="get-v1-models-owner-name"></a>
+
+### GET /v1/models/{owner}/{name}
+
+Retrieve a model (OpenAI-compatible)
+
+**Authorization:** Model Read.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id, object: "model", created: Unix seconds, owned_by: "sharpai"}.
+
+Model names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: "invalid_request_error", param: "model", code: "model_not_found"}}.
+
+**Server description:** OpenAI-compatible model retrieval: {id, object:"model", created, owned_by}. Names containing a slash may be sent URL-encoded (owner%2Fname) or as two raw path segments (owner/name). 404 returns the OpenAI error envelope with code model_not_found.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `owner`, `name`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X GET "${SHARPAI_URL}/v1/models/${MODEL_OWNER}/${MODEL_REPOSITORY}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="delete-v1-models-owner-name"></a>
+
+### DELETE /v1/models/{owner}/{name}
+
+Delete a model (OpenAI-compatible)
+
+**Authorization:** Model Delete.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id, object: "model", deleted: true}; removes the registered model and its managed files like /api/delete.
+
+Model names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: "invalid_request_error", param: "model", code: "model_not_found"}}.
+
+**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:"model", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `owner`, `name`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X DELETE "${SHARPAI_URL}/v1/models/${MODEL_OWNER}/${MODEL_REPOSITORY}" \
   -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
 ```
 
@@ -3701,7 +3816,8 @@ Source: [src/SharpAI/Models/Ollama/OllamaDeleteModelRequest.cs](src/SharpAI/Mode
 
 | JSON field | Type | Meaning / validation |
 | --- | --- | --- |
-| `name` | `string` | Registered model name to delete; required. |
+| `model` | `string` | Name of the model to delete (required). Ollama accepts the model name as either model (preferred) or name (legacy); both bind. When only one is supplied the other reads the same value, so serializing a request emits both properties for compatibility with older servers. When both are supplied and differ, Model wins. Null when neither is supplied; hosts reject that with HTTP 400. |
+| `name` | `string` | Legacy alias for Model, serialized as name. Reads Model when not set explicitly. |
 
 ### OllamaEmbeddingsOptions
 
@@ -3749,7 +3865,7 @@ Source: [src/SharpAI/Models/Ollama/OllamaGenerateChatCompletionRequest.cs](src/S
 | `format` | `string` | Format to return the response in. Currently only "json" is supported (optional). |
 | `template` | `string` | The full prompt template (overrides what is defined in the Modelfile) (optional). |
 | `stream` | `bool?` | Enable streaming of generated text (optional, defaults to true). |
-| `keep_alive` | `string` | How long to keep the model loaded in memory (optional). Examples: "5m", "10m", "1h", "never" |
+| `keep_alive` | `string` | How long to keep the model loaded in memory after this request (optional; null uses the server default). Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms". 0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely. Numbers are stored as their invariant string form; parse with SharpAI.Helpers.KeepAliveParser.Parse. |
 | `tools` | `List<OllamaTool>` | Tools/functions available for the model to use (optional). |
 
 ### OllamaGenerateChatCompletionResult
@@ -3812,7 +3928,7 @@ Source: [src/SharpAI/Models/Ollama/OllamaGenerateCompletionRequest.cs](src/Sharp
 | `raw` | `bool?` | If false, the response will not include the prompt (optional). |
 | `format` | `string` | Format to return the response in. Currently only "json" is supported (optional). |
 | `images` | `List<string>` | Base64-encoded images for multimodal models (optional). |
-| `keep_alive` | `string` | How long to keep the model loaded in memory (optional). Examples: "5m", "10m", "1h", "never" |
+| `keep_alive` | `string` | How long to keep the model loaded in memory after this request (optional; null uses the server default). Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms". 0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely. Numbers are stored as their invariant string form; parse with SharpAI.Helpers.KeepAliveParser.Parse. |
 
 ### OllamaGenerateCompletionResult
 
@@ -3848,7 +3964,7 @@ Source: [src/SharpAI/Models/Ollama/OllamaGenerateEmbeddingsRequest.cs](src/Sharp
 | `model` | `string` | Model name to use for generating embeddings (required). |
 | `input` | `object` | Input text(s) to generate embeddings for (required). Can be a single string or an array of strings. Use SetInput() or SetInputs() to set values, and GetInputs() to retrieve as array. |
 | `options` | `OllamaEmbeddingsOptions` | Options for generating embeddings (optional). |
-| `keep_alive` | `string` | How long to keep the model loaded in memory (optional). Examples: "5m", "10m", "1h", "never" |
+| `keep_alive` | `string` | How long to keep the model loaded in memory after this request (optional; null uses the server default). Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms". 0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely. Numbers are stored as their invariant string form; parse with SharpAI.Helpers.KeepAliveParser.Parse. |
 | `truncate` | `bool?` | Truncate inputs that exceed the model's context window (optional). |
 
 ### OllamaGenerateEmbeddingsResult
@@ -4001,7 +4117,8 @@ Source: [src/SharpAI/Models/Ollama/OllamaShowModelInfoRequest.cs](src/SharpAI/Mo
 
 | JSON field | Type | Meaning / validation |
 | --- | --- | --- |
-| `model` | `string` | Name of the model to show (required). |
+| `model` | `string` | Name of the model to show (required). Ollama accepts the model name as either model (preferred) or name (legacy); both bind. When only one is supplied the other reads the same value, so serializing a request emits both properties for compatibility with older servers. When both are supplied and differ, Model wins. Null when neither is supplied; hosts reject that with HTTP 400. |
+| `name` | `string` | Legacy alias for Model, serialized as name. Reads Model when not set explicitly. |
 | `verbose` | `bool?` | Include verbose information about the model (optional). |
 
 ### OllamaShowModelInfoResult
@@ -4094,7 +4211,8 @@ Source: [src/SharpAI/Models/Ollama/OllamaUnloadModelRequest.cs](src/SharpAI/Mode
 
 | JSON field | Type | Meaning / validation |
 | --- | --- | --- |
-| `name` | `string` | Name of the model to unload (required). Following Ollama convention, this uses 'name' in JSON but 'Model' in code. |
+| `model` | `string` | Name of the model to unload (optional; null unloads every model). Ollama accepts the model name as either model (preferred) or name (legacy); both bind. When only one is supplied the other reads the same value, so serializing a request emits both properties for compatibility with older servers. When both are supplied and differ, Model wins. Null when neither is supplied. |
+| `name` | `string` | Legacy alias for Model, serialized as name. Reads Model when not set explicitly. |
 
 ### OpenAIChatChoice
 

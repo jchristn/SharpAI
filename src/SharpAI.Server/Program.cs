@@ -1359,10 +1359,27 @@ namespace SharpAI.Server
                 OllamaDeleteModelRequest dmr = req.GetData<OllamaDeleteModelRequest>();
                 return await _OllamaApiHandler.DeleteModel(req, dmr, _TokenSource.Token).ConfigureAwait(false);
             }, api => Describe(api, "Ollama - Models", "Delete a model")
-                .WithDescription("Deletes a locally stored model by name.")
+                .WithDescription("Deletes a locally stored model by name. The name may be supplied as 'model' (preferred) or 'name' (legacy); a missing name returns 400.")
                 .WithRequestBody(OpenApiRequestBodyMetadata.Json(OpenApiSchemaMetadata.Create("object"), "Delete model request", true))
                 .WithResponse(200, OpenApiResponseMetadata.Json("Deletion result", OpenApiSchemaMetadata.Create("object")))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+
+            foreach (string route in new[] { SharpAI.Http.OpenAIModelRoutes.ModelRoute, SharpAI.Http.OpenAIModelRoutes.OwnedModelRoute })
+            {
+                _Server.Delete(route, async (req) =>
+                {
+                    Authorize(req, SharpAI.Security.ResourceTypes.Model, SharpAI.Security.OperationTypeEnum.Delete, null);
+                    string id = SharpAI.Http.OpenAIModelRoutes.GetModelId(req);
+                    Models.ModelFile mf = String.IsNullOrEmpty(id) ? null : _ModelFileService.GetByName(id);
+                    if (mf == null) return SharpAI.Http.OpenAIModelRoutes.NotFound(req, id);
+                    _OllamaApiHandler.RemoveModel(mf);
+                    return SharpAI.Http.OpenAIModelRoutes.ToDeletedObject(mf.Name);
+                }, api => Describe(api, "OpenAI - Models", "Delete a model (OpenAI-compatible)")
+                    .WithDescription("Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.")
+                    .WithResponse(200, OpenApiResponseMetadata.Json("Deletion result", OpenApiSchemaMetadata.Create("object")))
+                    .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+            }
 
             _Server.Post<OllamaUnloadModelRequest>("/api/unload", async (req) =>
             {
@@ -1394,9 +1411,10 @@ namespace SharpAI.Server
                 .WithDescription(
                     "Returns the list of models that are currently loaded in memory, matching the Ollama " +
                     "'/api/ps' (ollama ps) endpoint. The size_vram field reports the full model size when " +
-                    "the CUDA or Metal backend is active and 0 when the CPU backend is active. When keep-alive " +
-                    "eviction is enabled (SHARPAI_KEEP_ALIVE_SECONDS), expires_at reports the eviction time; " +
-                    "otherwise it is null.")
+                    "the CUDA or Metal backend is active and 0 when the CPU backend is active. expires_at reports " +
+                    "the idle-eviction time from the model's keep_alive (set per model by the last generate/chat/embed " +
+                    "request that carried keep_alive, else SHARPAI_KEEP_ALIVE_SECONDS); it is null when the model is " +
+                    "never idle-evicted.")
                 .WithResponse(200, OpenApiResponseMetadata.Json("Running models", OpenApiSchemaMetadata.Create("object"))));
 
             _Server.Get("/api/version", async (req) =>
@@ -1411,35 +1429,45 @@ namespace SharpAI.Server
                 Authorize(req, SharpAI.Security.ResourceTypes.Model, SharpAI.Security.OperationTypeEnum.Read, null);
                 OllamaShowModelInfoRequest sr = req.GetData<OllamaShowModelInfoRequest>();
                 if (sr == null || String.IsNullOrEmpty(sr.Model))
-                    throw new WebserverException(ApiResultEnum.BadRequest, "A model name is required.");
+                    throw new WebserverException(ApiResultEnum.BadRequest, "A model name is required; supply 'model' (or the legacy 'name').");
 
                 Models.ModelFile mf = _ModelFileService.GetByName(sr.Model);
                 if (mf == null)
                     throw new WebserverException(ApiResultEnum.NotFound, "The specified model was not found.");
 
                 SharpAI.Operations.ModelInspection preflight = SharpAI.Operations.ModelInspector.Inspect(SharpAI.Operations.GgufShards.Resolve(_Settings.Storage.ModelsDirectory, mf.GUID));
+                SharpAI.Helpers.ModelCapabilityInfo detected = _OllamaApiHandler.GetCapabilities(mf);
+                string architecture = detected.Architecture ?? mf.Family;
+                Dictionary<string, object> modelInfo = new Dictionary<string, object>();
+                if (!String.IsNullOrEmpty(architecture)) modelInfo["general.architecture"] = architecture;
+                long? parameterCount = detected.ParameterCount ?? (mf.ParameterCount > 0 ? mf.ParameterCount : null);
+                if (parameterCount != null) modelInfo["general.parameter_count"] = parameterCount.Value;
+                if (!String.IsNullOrEmpty(architecture) && detected.ContextLength != null) modelInfo[architecture + ".context_length"] = detected.ContextLength.Value;
+                modelInfo["sharpai.trained_context_length"] = preflight.TrainedContext;
+                modelInfo["sharpai.effective_context_length"] = preflight.EffectiveContext;
                 return new
                 {
                     model = mf.Name,
+                    modelfile = "",
+                    parameters = "",
+                    template = detected.ChatTemplate ?? "",
                     details = new
                     {
+                        parent_model = mf.ParentModel ?? "",
                         format = "gguf",
                         family = mf.Family,
+                        families = String.IsNullOrEmpty(mf.Family) ? new string[0] : new[] { mf.Family },
                         parameter_size = mf.ParameterSize,
                         quantization_level = mf.Quantization
                     },
-                    model_info = new Dictionary<string, object>
-                    {
-                        { "sharpai.trained_context_length", preflight.TrainedContext },
-                        { "sharpai.effective_context_length", preflight.EffectiveContext }
-                    },
-                    capabilities = new { embeddings = mf.Embeddings, completions = mf.Completions },
+                    model_info = modelInfo,
+                    capabilities = detected.Capabilities,
                     size = mf.ContentLength,
                     digest = mf.SHA256Hash,
                     created_at = (object)(mf.ModelCreationUtc ?? mf.CreatedUtc)
                 };
             }, api => Describe(api, "Ollama - Models", "Show model information")
-                .WithDescription("Returns metadata and capabilities for a local model, matching Ollama's /api/show.")
+                .WithDescription("Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.")
                 .WithRequestBody(OpenApiRequestBodyMetadata.Json(OpenApiSchemaMetadata.Create("object"), "Show request", true))
                 .WithResponse(200, OpenApiResponseMetadata.Json("Model info", OpenApiSchemaMetadata.Create("object")))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));

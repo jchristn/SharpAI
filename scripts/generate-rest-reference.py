@@ -222,29 +222,36 @@ def inference(c, method, path):
     if path == '/v1/models':
         c['query'] = [{'name':'include_context','example':'true','description':'Add trained_context_length and effective_context_length without loading weights.'}]
         c['response'] = '{object: "list", data: [{id, object: "model", created: Unix seconds, owned_by: "sharpai"}]}; returns all registered models.'
+    elif path in ['/v1/models/{id}','/v1/models/{owner}/{name}']:
+        if method == 'DELETE':
+            c['permission'] = 'Model Delete.'
+            c['response'] = '{id, object: "model", deleted: true}; removes the registered model and its managed files like /api/delete.'
+        else:
+            c['response'] = '{id, object: "model", created: Unix seconds, owned_by: "sharpai"}.'
+        c['notes'] = 'Model names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: "invalid_request_error", param: "model", code: "model_not_found"}}.'
     elif path == '/api/tags':
         c['types'] = ['OllamaLocalModel']
-        c['response'] = '{models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: {embeddings: boolean, completions: boolean}}]}; returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.'
+        c['response'] = '{models: [{name, model, modified_at, size, digest, details: {parent_model, format, family, families, parameter_size, quantization_level}, capabilities: string array}]}; capabilities uses Ollama names (completion, embedding, tools, insert, vision, audio, thinking); returns all registered models, empty array when none. Pagination/filter query parameters are not applied by this route.'
     elif path == '/api/ps':
         c['types'] = ['OllamaListRunningModelsResult','OllamaRunningModel']
         c['response'] = 'OllamaListRunningModelsResult containing currently loaded model entries.'
-        c['notes'] = 'size_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects configured keep-alive eviction or is null when disabled.'
+        c['notes'] = 'size_vram reports full model size on a selected CUDA/Metal backend and zero on CPU; it is not measured GPU allocation. expires_at reflects the model\'s keep-alive: the keep_alive of the last generate/chat/embed request that carried one (per model, until it unloads), else SHARPAI_KEEP_ALIVE_SECONDS; null when the model is never idle-evicted.'
     elif path == '/api/version':
         c['permission'] = 'Authenticated bearer; no additional route-level RBAC check.'
         c['response'] = '{version: string}.'
     elif path == '/api/pull':
-        c.update(permission='Model Write.', body={'model':'{{modelSource}}','stream':True}, types=['OllamaPullModelRequest'], response='NDJSON progress records, ending with {status: "success", downloaded, percent: 1}; errors after headers appear as {error: string}.')
+        c.update(permission='Model Write.', body={'model':'{{modelSource}}','stream':True}, types=['OllamaPullModelRequest'], response='NDJSON progress records: {status: "pulling manifest"}, then {status: "pulling <12-hex digest>", digest: "sha256:<hex>", file, completed, downloaded, total, percent, fileIndex, fileCount} while downloading, then "verifying sha256 digest", "writing manifest", and {status: "success", completed, downloaded, total, percent: 1}; errors after headers appear as {error: string}.')
         c['notes'] = 'model (or legacy name) is a Hugging Face organization/repository or validated HTTPS repository/tree/blob/resolve GGUF URL. The current handler always streams progress, including when stream=false is sent. insecure/username/password fields are not used for registry authentication; configure the server Hugging Face token. Revisions resolve to pinned commits; exact GGUF file selection is honored. Read every record and require explicit success. Never automatically retry an ambiguous pull.'
     elif path == '/api/import':
-        c.update(permission='Model Write.', body={'path':'{{modelPath}}','name':'{{importName}}'}, types=['ImportModelRequest','OllamaLocalModel'], response='Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (embeddings/completions booleans).')
+        c.update(permission='Model Write.', body={'path':'{{modelPath}}','name':'{{importName}}'}, types=['ImportModelRequest','OllamaLocalModel'], response='Imported model metadata: name, model, modified_at, size, digest, details (parent_model, format, family, families, parameter_size, quantization_level), and capabilities (Ollama capability-name array such as ["completion"]).')
         c['notes'] = 'path is a GGUF file readable on the server filesystem, not a file upload or client-side path. name is optional, defaults to filename stem. Copies into managed storage, detects capabilities and registers the model; no Hugging Face token needed. 400 invalid path/file; 404 missing file; 409 duplicate name; 500 import failure.'
     elif path in ['/api/delete','/api/unload','/api/show']:
-        c['body'] = {'model' if path == '/api/show' else 'name':'{{model}}'}
+        c['body'] = {'model':'{{model}}'}
         c['types'] = [{' /api/delete':'OllamaDeleteModelRequest',' /api/unload':'OllamaUnloadModelRequest',' /api/show':'OllamaShowModelInfoRequest'}[' '+path]]
         c['permission'] = 'Model Read.' if path == '/api/show' else 'Model Write.'
-        c['response'] = {'/api/delete':'200 with no JSON result on deletion; 404 with an error if not registered.', '/api/unload':'{status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.', '/api/show':'OllamaShowModelInfoResult with model metadata, parameters and capabilities.'}[path]
+        c['response'] = {'/api/delete':'200 with no JSON result on deletion; 400 when no model name is supplied; 404 with an error if not registered.', '/api/unload':'{status, model, message}; unloads resident weights but keeps files and registry. Without a model, unloads all resident models.', '/api/show':'{model, modelfile, parameters, template, details: {parent_model, format, family, families, parameter_size, quantization_level}, model_info: {general.architecture, general.parameter_count, <arch>.context_length, sharpai.trained_context_length, sharpai.effective_context_length}, capabilities: string array, size, digest, created_at}. capabilities uses Ollama names: completion, embedding, tools (chat template mentions tools), insert (fill-in-the-middle), vision/audio (mmproj projector beside the model), thinking (template supports reasoning).'}[path]
         if path == '/api/show': c['types'].append('OllamaShowModelInfoResult')
-        c['notes'] = 'show requires model; delete and unload use name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.'
+        c['notes'] = 'Each accepts the model name as model (preferred) or the legacy name. Deletion removes the registered model and managed files. Unload preserves downloaded files; an empty object unloads all resident models.'
     else: raise ValueError('Missing inference contract '+path)
     return c
 
@@ -320,7 +327,6 @@ def source_properties(path):
         if summaries: description = summaries[-1]
         description = re.sub(r'<see\s+cref="([^"]+)"\s*/>',r'\1',description)
         description = re.sub(r'<[^>]+>','',description).strip().replace('|','\\|').replace('\u2014',';')
-        if path.name == 'OllamaDeleteModelRequest.cs' and name == 'name': description = 'Registered model name to delete; required.'
         if path.name == 'Settings.cs' and name == 'Auth': description = 'Authentication configuration; bearer authentication is mandatory in the server. Legacy false is ignored.'
         props.append({'name':name,'type':type_name,'description':description or 'See source validation and operation-specific requirements.'})
     return props
@@ -391,6 +397,7 @@ def response_example(row):
         else: result['createdUtc'] = '2026-01-01T00:00:00Z'
         return result
     if method == 'DELETE':
+        if path.startswith('/v1/models/'): return {'id':'example-model','object':'model','deleted':True}
         if '/sessions/' in path: return {'revoked':True}
         if path == '/v1.0/api/request-history': return {'deletedCount':1}
         return {'deleted':True}
@@ -399,10 +406,15 @@ def response_example(row):
         return {'token':'EXAMPLE_CREDENTIAL_TOKEN_NOT_A_REAL_SECRET','tokenType':'Bearer'}
     if path.endswith('/credentials') and method == 'POST':
         return {'guid':'example-credential-id','userId':'example-user-id','tenantId':'default','name':'Example application','token':'EXAMPLE_CREDENTIAL_TOKEN_NOT_A_REAL_SECRET','tokenType':'Bearer'}
-    if path == '/api/pull': return '{"status":"pulling manifest"}\n{"status":"success","downloaded":19077344,"percent":1}\n'
+    if path == '/api/pull': return '{"status":"pulling manifest"}\n{"status":"pulling 6a0746a1ec1a","digest":"sha256:6a0746a1ec1aef3e7ec53868f220ff6e389f6f8ef87a01d77c96807de94ca2aa","file":"model.gguf","completed":9538672,"downloaded":9538672,"total":19077344,"percent":0.5,"fileIndex":1,"fileCount":1}\n{"status":"verifying sha256 digest","completed":19077344,"downloaded":19077344,"total":19077344,"percent":0.99}\n{"status":"writing manifest","completed":19077344,"downloaded":19077344,"total":19077344,"percent":0.99}\n{"status":"success","completed":19077344,"downloaded":19077344,"total":19077344,"percent":1}\n'
     if path == '/api/version': return {'version':'4.0.1'}
     if path in ['/api/tags','/api/ps']: return {'models':[]}
     if path == '/v1/models': return {'object':'list','data':[]}
+    if path in ['/v1/models/{id}','/v1/models/{owner}/{name}']:
+        if method == 'DELETE': return {'id':'example-model','object':'model','deleted':True}
+        return {'id':'example-model','object':'model','created':1767225600,'owned_by':'sharpai'}
+    if path == '/api/show':
+        return {'model':'example-model','modelfile':'','parameters':'','template':'{{ messages }}','details':{'parent_model':'','format':'gguf','family':'llama','families':['llama'],'parameter_size':'15000000','quantization_level':'Q4_0'},'model_info':{'general.architecture':'llama','general.parameter_count':15000000,'llama.context_length':2048,'sharpai.trained_context_length':2048,'sharpai.effective_context_length':2048},'capabilities':['completion','tools'],'size':19077344,'digest':'example-sha256','created_at':'2026-01-01T00:00:00Z'}
     if path in ['/api/chat','/api/generate']:
         result = {'model':'example-model','created_at':'2026-01-01T00:00:00Z','done':True,'done_reason':'stop','prompt_eval_count':4,'eval_count':2}
         if path == '/api/chat': result['message'] = {'role':'assistant','content':'Hello.'}
@@ -426,7 +438,7 @@ def response_example(row):
     if path.startswith('/v1.0/models/presets'):
         return {'GUID':'00000000-0000-0000-0000-000000000001','Name':'example-preset','ModelName':'example-model','SystemPrompt':'Answer clearly.','Temperature':0.6,'MaxTokens':2048,'TopP':0.9,'Stop':[],'CreatedUtc':'2026-01-01T00:00:00Z','LastUpdateUtc':'2026-01-01T00:00:00Z'}
     if path == '/api/import':
-        return {'name':'example-model','model':'example-model','modified_at':'2026-01-01T00:00:00Z','size':19077344,'digest':'example-sha256','details':{'parent_model':'','format':'gguf','family':'llama','families':['llama'],'parameter_size':'15000000','quantization_level':'Q4_0'},'capabilities':{'embeddings':False,'completions':True}}
+        return {'name':'example-model','model':'example-model','modified_at':'2026-01-01T00:00:00Z','size':19077344,'digest':'example-sha256','details':{'parent_model':'','format':'gguf','family':'llama','families':['llama'],'parameter_size':'15000000','quantization_level':'Q4_0'},'capabilities':['completion']}
     if c['body'] is not None and isinstance(c['body'],dict) and '/v1.0/' in path:
         result = copy.deepcopy(c['body'])
         result.pop('Password', None)
@@ -462,6 +474,9 @@ def request_item(row):
     raw_path = re.sub(r'\{(\w+)\}',r'{{\1}}',path)
     # Generic id has different domains on inspection, history and libraries.
     id_name = 'modelGuid' if '/api/models/' in path else ('historyId' if 'request-history' in path else ('systemPromptId' if 'system-prompts' in path else 'modelConfigurationId'))
+    if path.startswith('/v1/models/'):
+        # OpenAI model routes: {{model}} must be URL-encoded when it contains '/', or use owner/name segments.
+        raw_path = raw_path.replace('{{id}}','{{model}}').replace('{{owner}}','{{modelOwner}}').replace('{{name}}','{{modelRepository}}')
     raw_path = raw_path.replace('{{id}}','{{'+id_name+'}}').replace('{{name}}','{{presetName}}')
     url = {'raw':BASE+raw_path,'protocol':'{{protocol}}','host':['{{hostname}}'],'port':'{{port}}','path':raw_path.lstrip('/').split('/') if raw_path != '/' else []}
     if c['query']:
@@ -558,7 +573,7 @@ def streaming_item(row):
 def collection(rows, original):
     c = {'info':copy.deepcopy(original['info']),'auth':{'type':'bearer','bearer':[{'key':'token','value':'{{bearerToken}}','type':'string'}]},'variable':[], 'item':[]}
     c['info']['description'] = 'Complete SharpAI REST collection. See REST_API.md. Three top-level folders cover Ollama, OpenAI and Management APIs, including authentication, scoped libraries, history, diagnostics and infrastructure. Set private environment values for bearerToken and loginPassword; no real secrets are committed. Login captures its returned session into the active environment. Select requests in the order appropriate to your records; this catalog includes mutating operations and secret reveal/rotation. Regression scenarios preserve negative authentication and TUI contract assertions. This collection is generated by scripts/generate-rest-reference.py; HTTP routes come from docs/api/openapi.json and request/response details from checked source contracts.'
-    values = {'protocol':'http','hostname':'localhost','port':'8000','bearerToken':'','adminBearerToken':'','tenantGuid':'default','loginEmail':'admin@sharpai','loginPassword':'','userGuid':'','credentialGuid':'','roleGuid':'','permissionGuid':'','assignmentGuid':'','sessionGuid':'','modelGuid':'','historyId':'','systemPromptId':'','modelConfigurationId':'','model':'','maxTokens':'2048','embeddingModel':'','modelSource':'https://huggingface.co/ggml-org/models-moved/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/stories15M-q4_0.gguf','modelPath':'/app/models/example.gguf','importName':'example-import','presetName':'example-preset','newUserEmail':'example@sharpai.local','newUserPassword':'','settingsJson':''}
+    values = {'protocol':'http','hostname':'localhost','port':'8000','bearerToken':'','adminBearerToken':'','tenantGuid':'default','loginEmail':'admin@sharpai','loginPassword':'','userGuid':'','credentialGuid':'','roleGuid':'','permissionGuid':'','assignmentGuid':'','sessionGuid':'','modelGuid':'','historyId':'','systemPromptId':'','modelConfigurationId':'','model':'','modelOwner':'','modelRepository':'','maxTokens':'2048','embeddingModel':'','modelSource':'https://huggingface.co/ggml-org/models-moved/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/stories15M-q4_0.gguf','modelPath':'/app/models/example.gguf','importName':'example-import','presetName':'example-preset','newUserEmail':'example@sharpai.local','newUserPassword':'','settingsJson':''}
     c['variable'] = [{'key':key,'value':values[key],'type':'string'} for key in values]
     for folder_name in ['Ollama APIs','OpenAI APIs','Management APIs']:
         folder = {'name':folder_name,'item':[]}

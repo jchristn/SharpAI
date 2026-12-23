@@ -16,7 +16,9 @@ namespace SharpAI.Services
     /// Manages the lifecycle of loaded model engines. Each model is loaded at most once and cached;
     /// loading one model never blocks access to a different, already-loaded model. Admission enforces an
     /// optional resident-count cap and memory budget (evicting least-recently-used models to make room),
-    /// and an optional keep-alive timeout evicts idle models. Thread-safe.
+    /// and an optional keep-alive timeout evicts idle models. The global keep-alive
+    /// (<c>SHARPAI_KEEP_ALIVE_SECONDS</c>) can be overridden per loaded model with <see cref="ApplyKeepAlive"/>,
+    /// which is how Ollama request <c>keep_alive</c> values are honored. Thread-safe.
     /// </summary>
     public class ModelEngineService : IDisposable
     {
@@ -62,6 +64,9 @@ namespace SharpAI.Services
         private long _HostBudgetBytes;
         private long _DeviceBudgetBytes;
         private Timer _SweepTimer = null;
+        private TimeSpan? _SweepPeriod = null;
+        private readonly ConcurrentDictionary<string, TimeSpan> _KeepAliveOverrides =
+            new ConcurrentDictionary<string, TimeSpan>();
         private volatile bool _Disposed = false;
         private Func<string, Task<LlamaSharpEngine>> _EngineFactory;
 
@@ -86,11 +91,7 @@ namespace SharpAI.Services
             _DeviceBudgetBytes = (long)SharpAIEnvironment.GetInt("SHARPAI_DEVICE_MEMORY_BUDGET_MB", 0, 0) * 1024 * 1024;
             SharpAI.Telemetry.SharpAITelemetry.SetResidentModelCountProvider(CountResidentModels);
 
-            if (_KeepAliveSeconds > 0)
-            {
-                int intervalMs = Math.Min(_KeepAliveSeconds, 30) * 1000;
-                _SweepTimer = new Timer(SweepIdleCallback, null, intervalMs, intervalMs);
-            }
+            lock (_AdmissionLock) RescheduleSweepLocked();
 
             SharpAI.Logging.JsonLog.Debug(_Logging, _Header + $"initialized (keepAlive={_KeepAliveSeconds}s, maxResident={_MaxResidentModels}, budget={budgetMb}MB)");
         }
@@ -189,17 +190,71 @@ namespace SharpAI.Services
 
         /// <summary>
         /// Get the UTC time at which a loaded model will be evicted for inactivity, or null when idle
-        /// eviction is disabled or the model is not loaded.
+        /// eviction is disabled for it (no global keep-alive and no per-model override, or a negative override)
+        /// or the model is not loaded. Reflects per-model overrides set by <see cref="ApplyKeepAlive"/>.
         /// </summary>
         /// <param name="filename">Path and filename to the model.</param>
         /// <returns>Eviction time in UTC, or null.</returns>
         public DateTime? GetExpiryUtc(string filename)
         {
-            if (_KeepAliveSeconds <= 0 || String.IsNullOrEmpty(filename)) return null;
+            if (String.IsNullOrEmpty(filename)) return null;
             filename = Path.GetFullPath(filename);
-            if (_Engines.TryGetValue(filename, out ModelEngineEntry entry))
-                return entry.LastAccessUtc.AddSeconds(_KeepAliveSeconds);
+            if (!_Engines.TryGetValue(filename, out ModelEngineEntry entry)) return null;
+            TimeSpan? keepAlive = GetEffectiveKeepAlive(filename);
+            if (keepAlive == null) return null;
+            return ExpiryOf(entry.LastAccessUtc, keepAlive.Value);
+        }
+
+        /// <summary>
+        /// Get the effective keep-alive for a model: its per-model override when one is set, otherwise the global
+        /// <see cref="KeepAliveSeconds"/>.
+        /// </summary>
+        /// <param name="filename">Path and filename to the model.</param>
+        /// <returns>
+        /// Null when the model is never idle-evicted (no global keep-alive and no override, or a negative override);
+        /// <see cref="TimeSpan.Zero"/> when it is unloaded as soon as it is idle; otherwise the idle duration.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
+        public TimeSpan? GetEffectiveKeepAlive(string filename)
+        {
+            if (String.IsNullOrEmpty(filename)) throw new ArgumentNullException(nameof(filename));
+            filename = Path.GetFullPath(filename);
+            if (_KeepAliveOverrides.TryGetValue(filename, out TimeSpan keepAlive))
+                return keepAlive < TimeSpan.Zero ? null : keepAlive;
+            if (_KeepAliveSeconds > 0) return TimeSpan.FromSeconds(_KeepAliveSeconds);
             return null;
+        }
+
+        /// <summary>
+        /// Record that a request using a loaded model has finished and apply the request's keep-alive (Ollama
+        /// <c>keep_alive</c> semantics). The model's idle clock restarts now. When <paramref name="keepAlive"/> has a
+        /// value it becomes the model's per-model override until the model is unloaded: zero unloads the model now
+        /// when no other generation is active (otherwise as soon as it becomes idle); a negative value disables idle
+        /// eviction; a positive value evicts after that idle duration. Null keeps the current override, if any, or
+        /// the global keep-alive. Has no effect when the model is not loaded.
+        /// </summary>
+        /// <param name="filename">Path and filename to the model.</param>
+        /// <param name="keepAlive">Requested keep-alive, or null for none.</param>
+        /// <returns>True when the model was unloaded by this call.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
+        public bool ApplyKeepAlive(string filename, TimeSpan? keepAlive)
+        {
+            if (String.IsNullOrEmpty(filename)) throw new ArgumentNullException(nameof(filename));
+            filename = Path.GetFullPath(filename);
+
+            lock (_AdmissionLock)
+            {
+                if (_Disposed || !_Engines.TryGetValue(filename, out ModelEngineEntry entry)) return false;
+                entry.LastAccessUtc = DateTime.UtcNow;
+                if (keepAlive.HasValue)
+                {
+                    _KeepAliveOverrides[filename] = keepAlive.Value < TimeSpan.Zero ? Timeout.InfiniteTimeSpan : keepAlive.Value;
+                    RescheduleSweepLocked();
+                }
+            }
+
+            if (GetEffectiveKeepAlive(filename) == TimeSpan.Zero) return UnloadModel(filename);
+            return false;
         }
 
         /// <summary>
@@ -217,6 +272,7 @@ namespace SharpAI.Services
             if (_Engines.TryGetValue(filename, out ModelEngineEntry active) && TryGetCompletedEngine(active)?.ActiveGenerations > 0) return false;
             if (_Engines.TryRemove(filename, out ModelEngineEntry entry))
             {
+                ForgetKeepAlive(filename);
                 DisposeEntry(filename, entry);
                 return true;
             }
@@ -238,6 +294,7 @@ namespace SharpAI.Services
                     (!pending.Lazy.IsValueCreated || !pending.Lazy.Value.IsCompleted || TryGetCompletedEngine(pending)?.ActiveGenerations > 0)) continue;
                 if (_Engines.TryRemove(key, out ModelEngineEntry entry))
                 {
+                    ForgetKeepAlive(key);
                     if (DisposeEntry(key, entry)) count++;
                 }
             }
@@ -362,6 +419,7 @@ namespace SharpAI.Services
             if (lruKey == null) return false;
 
             _Engines.TryRemove(lruKey, out _);
+            ForgetKeepAlive(lruKey);
             SharpAI.Logging.JsonLog.Info(_Logging, _Header + "evicting least-recently-used model to make room: " + lruKey);
             DisposeEntry(lruKey, lruEntry);
             return true;
@@ -369,33 +427,90 @@ namespace SharpAI.Services
 
         private void SweepIdleCallback(object state)
         {
-            if (_Disposed || _KeepAliveSeconds <= 0) return;
+            SweepIdle(DateTime.UtcNow);
+        }
+
+        internal TimeSpan? SweepPeriod
+        {
+            get { lock (_AdmissionLock) return _SweepPeriod; }
+        }
+
+        internal void SweepIdle(DateTime nowUtc)
+        {
+            if (_Disposed || (_KeepAliveSeconds <= 0 && _KeepAliveOverrides.IsEmpty)) return;
 
             try
             {
-                DateTime cutoff = DateTime.UtcNow.AddSeconds(-_KeepAliveSeconds);
-
                 lock (_AdmissionLock)
                 {
                     foreach (KeyValuePair<string, ModelEngineEntry> kvp in new List<KeyValuePair<string, ModelEngineEntry>>(_Engines))
                     {
-                        if (kvp.Value.LastAccessUtc > cutoff) continue;
+                        TimeSpan? keepAlive = GetEffectiveKeepAlive(kvp.Key);
+                        if (keepAlive == null) continue;
+                        DateTime? expiry = ExpiryOf(kvp.Value.LastAccessUtc, keepAlive.Value);
+                        if (expiry == null || expiry.Value > nowUtc) continue;
 
                         LlamaSharpEngine engine = TryGetCompletedEngine(kvp.Value);
                         if (engine == null || engine.IsDisposed || engine.ActiveGenerations > 0) continue;
 
                         if (_Engines.TryRemove(kvp.Key, out ModelEngineEntry removed))
                         {
+                            ForgetKeepAlive(kvp.Key);
                             SharpAI.Logging.JsonLog.Info(_Logging, _Header + "evicting idle model (keep-alive expired): " + kvp.Key);
                             DisposeEntry(kvp.Key, removed);
                         }
                     }
+
+                    RescheduleSweepLocked();
                 }
             }
             catch (Exception ex)
             {
                 SharpAI.Logging.JsonLog.Warn(_Logging, _Header + "exception during idle sweep:" + Environment.NewLine + ex.ToString());
             }
+        }
+
+        private void ForgetKeepAlive(string filename)
+        {
+            _KeepAliveOverrides.TryRemove(filename, out _);
+        }
+
+        private static DateTime? ExpiryOf(DateTime lastAccessUtc, TimeSpan keepAlive)
+        {
+            if (keepAlive < TimeSpan.Zero) return null;
+            if (keepAlive > DateTime.MaxValue - lastAccessUtc) return null;
+            return lastAccessUtc + keepAlive;
+        }
+
+        private void RescheduleSweepLocked()
+        {
+            // The sweep runs whenever any idle eviction can apply: a global keep-alive or any finite per-model
+            // override (even when the global setting is 0). Its period follows the shortest duration, 1s to 30s.
+            TimeSpan? shortest = _KeepAliveSeconds > 0 ? TimeSpan.FromSeconds(_KeepAliveSeconds) : null;
+            foreach (TimeSpan value in _KeepAliveOverrides.Values)
+            {
+                if (value < TimeSpan.Zero) continue;
+                if (shortest == null || value < shortest.Value) shortest = value;
+            }
+
+            TimeSpan? period = null;
+            if (shortest != null && !_Disposed)
+            {
+                double seconds = Math.Max(1, Math.Min(30, Math.Floor(shortest.Value.TotalSeconds)));
+                period = TimeSpan.FromSeconds(seconds);
+            }
+
+            if (period == _SweepPeriod) return;
+            _SweepPeriod = period;
+
+            if (period == null)
+            {
+                _SweepTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+                return;
+            }
+
+            if (_SweepTimer == null) _SweepTimer = new Timer(SweepIdleCallback, null, period.Value, period.Value);
+            else _SweepTimer.Change(period.Value, period.Value);
         }
 
         private async Task<LlamaSharpEngine> CreateEngineAsync(string filename)

@@ -4,6 +4,17 @@
         <name>SharpAI.Server</name>
     </assembly>
     <members>
+        <member name="M:SharpAI.Server.API.REST.Ollama.OllamaApiHandler.RemoveModel(SharpAI.Models.ModelFile)">
+            <summary>
+            Delete a registered model: registry record, resident engine, and files.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Server.API.REST.Ollama.OllamaApiHandler.GetCapabilities(SharpAI.Models.ModelFile)">
+            <summary>
+            Detect a registered model's Ollama capabilities (and template/metadata), falling back to the registry's
+            completion/embedding flags when its files cannot be read.
+            </summary>
+        </member>
         <member name="T:SharpAI.Server.API.REST.Routes.AdministrationRoutes">
             <summary>Tenant-scoped administration workflows and dashboard authorization context.</summary>
         </member>

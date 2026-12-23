@@ -210,8 +210,11 @@ Some compatibility DTO fields are accepted without corresponding behavior:
   implement the full upstream behavior. `parallel_tool_calls` does not create a tool execution service.
 - Embedding inputs accept text or text arrays, not token-ID arrays. Output is floating-point vectors
   at the model's dimensions; do not rely on `encoding_format` or `dimensions` to transform them.
-- Ollama request-level `keep_alive`, raw/template/context compatibility fields, and hardware tuning
-  options do not replace the server's model lifecycle, chat-template resolver, or runtime configuration.
+- Ollama request-level `keep_alive` (seconds or a duration such as `"5m"`) sets a per-model idle-eviction
+  override on the server: `0` unloads after the request, negative never evicts, positive evicts after that
+  idle time. An empty prompt/messages request only loads the model (`done_reason: "load"`), or unloads it with
+  `keep_alive: 0` (`done_reason: "unload"`). Raw/template/context compatibility fields and hardware tuning
+  options do not replace the server's chat-template resolver or runtime configuration.
   Chat rendering uses model metadata and configured presets. Configure residency and hardware on the server.
 - The generation engine honors the implemented temperature, token budget, top-p, top-k, min-p,
   repeat/presence/frequency penalty, repeat window, seed, and stop-sequence paths. Other compatibility
