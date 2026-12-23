@@ -12,6 +12,8 @@
     public class OpenAIGenerateChatCompletionRequest
     {
         private OpenAIStreamOptions _StreamOptions;
+        private string _ReasoningEffort;
+        private int? _MaxCompletionTokens;
         /// <summary>Optional streaming usage controls. Null preserves the default stream contract.</summary>
         [JsonPropertyName("stream_options")]
         public OpenAIStreamOptions StreamOptions { get { return _StreamOptions; } set { _StreamOptions = value; } }
@@ -27,6 +29,42 @@
         /// </summary>
         [JsonPropertyName("messages")]
         public List<OpenAIChatMessage> Messages { get; set; } = null;
+
+        /// <summary>
+        /// Reasoning effort for thinking models (optional): <c>none</c>, <c>minimal</c>, <c>low</c>, <c>medium</c>,
+        /// <c>high</c>, or <c>xhigh</c>. <c>none</c> suppresses reasoning; any other value returns it in
+        /// <c>reasoning_content</c>. Local models do not take a reasoning budget, so the levels above <c>none</c> behave
+        /// the same. Null (default) returns any reasoning in <c>reasoning_content</c>.
+        /// </summary>
+        /// <exception cref="ArgumentException">Thrown for an unknown level.</exception>
+        [JsonPropertyName("reasoning_effort")]
+        public string ReasoningEffort
+        {
+            get => _ReasoningEffort;
+            set
+            {
+                if (value != null && value != "none" && value != "minimal" && value != "low" && value != "medium" && value != "high" && value != "xhigh")
+                    throw new ArgumentException("reasoning_effort must be none, minimal, low, medium, high, or xhigh", nameof(ReasoningEffort));
+                _ReasoningEffort = value;
+            }
+        }
+
+        /// <summary>
+        /// Upper bound on generated tokens, including reasoning (optional). Takes precedence over <c>max_tokens</c>.
+        /// Minimum 1.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is less than 1.</exception>
+        [JsonPropertyName("max_completion_tokens")]
+        public int? MaxCompletionTokens
+        {
+            get => _MaxCompletionTokens;
+            set
+            {
+                if (value.HasValue && value.Value < 1)
+                    throw new ArgumentOutOfRangeException(nameof(MaxCompletionTokens), "max_completion_tokens must be at least 1");
+                _MaxCompletionTokens = value;
+            }
+        }
 
         /// <summary>
         /// Response format specification.

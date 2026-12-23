@@ -52,6 +52,13 @@
         [JsonPropertyName("tool_call_id")]
         public string ToolCallId { get; set; } = null;
 
+        /// <summary>
+        /// Reasoning text produced before the answer (assistant responses from thinking models). Null when the model
+        /// produced none or reasoning was disabled with <c>reasoning_effort: "none"</c>.
+        /// </summary>
+        [JsonPropertyName("reasoning_content")]
+        public string ReasoningContent { get; set; } = null;
+
         private string _Role;
 
         /// <summary>

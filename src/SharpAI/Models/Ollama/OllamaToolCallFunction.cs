@@ -34,6 +34,7 @@
         /// Arguments passed to the function as a JSON string (required).
         /// </summary>
         [JsonPropertyName("arguments")]
+        [JsonConverter(typeof(SharpAI.Serialization.RawJsonStringConverter))]
         public string Arguments
         {
             get => _Arguments;

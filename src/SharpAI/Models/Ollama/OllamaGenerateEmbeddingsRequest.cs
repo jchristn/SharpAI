@@ -52,6 +52,24 @@
         [JsonPropertyName("truncate")]
         public bool? Truncate { get; set; } = null;
 
+        /// <summary>
+        /// Number of dimensions to return (optional). The embedding is shortened to this many values and rescaled to
+        /// unit length. Minimum 1; at most the model's embedding size.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is less than 1.</exception>
+        [JsonPropertyName("dimensions")]
+        public int? Dimensions
+        {
+            get => _Dimensions;
+            set
+            {
+                if (value.HasValue && value.Value < 1) throw new ArgumentOutOfRangeException(nameof(Dimensions), "dimensions must be at least 1");
+                _Dimensions = value;
+            }
+        }
+
+        private int? _Dimensions;
+
         private object _Input;
 
         /// <summary>

@@ -400,6 +400,20 @@
         [JsonPropertyName("logits_all")]
         public bool? LogitsAll { get; set; }
 
+        /// <summary>
+        /// Request-scoped collector for per-token log probabilities (OpenAI <c>logprobs</c>). Not part of the wire
+        /// format. Null (default) records nothing.
+        /// </summary>
+        [JsonIgnore]
+        public SharpAI.Operations.TokenLogprobCollector LogprobCollector { get; set; }
+
+        /// <summary>
+        /// Request-scoped bias added to the logits of specific token ids before sampling (OpenAI <c>logit_bias</c>,
+        /// -100 to 100). Not part of the wire format. Null (default) applies no bias.
+        /// </summary>
+        [JsonIgnore]
+        public Dictionary<int, float> LogitBias { get; set; }
+
         private int? _Seed;
         private int? _NumPredict;
         private int? _NumGpu;

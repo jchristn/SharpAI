@@ -60,7 +60,7 @@ namespace Test.Shared
                             "<tool_call>{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Paris\"}}</tool_call>");
                         List<OpenAIToolCall> mapped = ToolResponseMapper.ToOpenAI(calls);
                         TestAssert.Equal(1, mapped.Count);
-                        TestAssert.Equal("call_0", mapped[0].Id);
+                        TestAssert.True(mapped[0].Id.StartsWith("call_", System.StringComparison.Ordinal) && mapped[0].Id.Length == 29, "tool call id is call_ plus 24 hex characters");
                         TestAssert.Equal("function", mapped[0].Type);
                         TestAssert.Equal("get_weather", mapped[0].Function.Name);
                         TestAssert.Contains(mapped[0].Function.Arguments, "Paris");
@@ -86,9 +86,9 @@ namespace Test.Shared
                             "<tool_call>{\"name\":\"a\",\"arguments\":{}}</tool_call>\n<tool_call>{\"name\":\"b\",\"arguments\":{}}</tool_call>");
                         List<OpenAIToolCall> mapped = ToolResponseMapper.ToOpenAI(calls);
                         TestAssert.Equal(2, mapped.Count);
-                        TestAssert.Equal("call_0", mapped[0].Id);
+                        TestAssert.True(mapped[0].Id.StartsWith("call_", System.StringComparison.Ordinal) && mapped[0].Id.Length == 29, "tool call id is call_ plus 24 hex characters");
                         TestAssert.Equal("a", mapped[0].Function.Name);
-                        TestAssert.Equal("call_1", mapped[1].Id);
+                        TestAssert.True(mapped[1].Id != mapped[0].Id, "tool call ids are unique");
                         TestAssert.Equal("b", mapped[1].Function.Name);
                         return Task.CompletedTask;
                     })

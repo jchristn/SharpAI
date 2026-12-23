@@ -63,6 +63,19 @@
             }
         }
 
+        /// <summary>
+        /// Reasoning text from an earlier assistant turn (optional). Accepted so clients can send the full turn back;
+        /// it is not replayed to the model.
+        /// </summary>
+        [JsonPropertyName("thinking")]
+        public string Thinking { get; set; } = null;
+
+        /// <summary>
+        /// Name of the tool whose result this message carries (optional). Only meaningful for 'tool' messages.
+        /// </summary>
+        [JsonPropertyName("tool_name")]
+        public string ToolName { get; set; } = null;
+
         private string _Role;
         private List<string> _Images;
         private List<OllamaToolCall> _ToolCalls;

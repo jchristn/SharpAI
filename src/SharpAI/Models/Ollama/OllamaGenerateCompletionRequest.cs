@@ -60,7 +60,24 @@
         public bool? Stream { get; set; } = null;
 
         /// <summary>
-        /// If false, the response will not include the prompt (optional).
+        /// Text that follows the generated text, for fill-in-the-middle models (optional). Requires a model whose
+        /// vocabulary defines fill-in-the-middle tokens.
+        /// </summary>
+        [JsonPropertyName("suffix")]
+        public string Suffix { get; set; } = null;
+
+        /// <summary>
+        /// Reasoning control for thinking models (optional): <c>true</c>, <c>false</c>, or <c>"low"</c>,
+        /// <c>"medium"</c>, <c>"high"</c>. When enabled, reasoning is returned separately in <c>thinking</c>; when
+        /// <c>false</c>, it is suppressed. Null (default) returns any reasoning in <c>thinking</c>.
+        /// </summary>
+        [JsonPropertyName("think")]
+        [JsonConverter(typeof(SharpAI.Serialization.OllamaThinkConverter))]
+        public string Think { get; set; } = null;
+
+        /// <summary>
+        /// When true, the prompt is sent to the model exactly as given; when false or null (default), the prompt
+        /// and <c>system</c> are formatted with the model's chat template, matching Ollama.
         /// </summary>
         [JsonPropertyName("raw")]
         public bool? Raw { get; set; } = null;
@@ -69,6 +86,7 @@
         /// Format to return the response in. Currently only "json" is supported (optional).
         /// </summary>
         [JsonPropertyName("format")]
+        [JsonConverter(typeof(SharpAI.Serialization.RawJsonStringConverter))]
         public string Format { get; set; } = null;
 
         /// <summary>

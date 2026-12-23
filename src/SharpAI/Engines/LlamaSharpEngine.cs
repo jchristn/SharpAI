@@ -919,6 +919,44 @@ namespace SharpAI.Engines
 
         #endregion
 
+        #region Fill-In-The-Middle
+
+        /// <summary>
+        /// Gets whether the model's vocabulary defines fill-in-the-middle tokens (prefix, suffix, and middle), so a
+        /// completion can be asked to fill text between a prefix and a suffix. False before initialization.
+        /// </summary>
+        public bool SupportsFillInMiddle
+        {
+            get
+            {
+                if (!_IsInitialized || _Model == null) return false;
+                SafeLlamaModelHandle.Vocabulary vocab = _Model.NativeHandle.Vocab;
+                return vocab.InfillPrefix.HasValue && vocab.InfillSuffix.HasValue && vocab.InfillMiddle.HasValue;
+            }
+        }
+
+        /// <summary>
+        /// Build a fill-in-the-middle prompt in prefix-suffix-middle order from the model's FIM tokens. The model then
+        /// generates the text that belongs between <paramref name="prefix"/> and <paramref name="suffix"/>.
+        /// </summary>
+        /// <param name="prefix">Text before the gap; null is treated as empty.</param>
+        /// <param name="suffix">Text after the gap; null is treated as empty.</param>
+        /// <returns>The prompt to generate from.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the engine is not initialized.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the model defines no fill-in-the-middle tokens.</exception>
+        public string BuildFillInMiddlePrompt(string prefix, string suffix)
+        {
+            ThrowIfNotInitialized();
+            if (!SupportsFillInMiddle)
+                throw new NotSupportedException("Model " + ModelDisplayName() + " does not define fill-in-the-middle tokens, so suffix is not supported.");
+            SafeLlamaModelHandle.Vocabulary vocab = _Model.NativeHandle.Vocab;
+            return vocab.LLamaTokenToString(vocab.InfillPrefix, true) + (prefix ?? String.Empty)
+                + vocab.LLamaTokenToString(vocab.InfillSuffix, true) + (suffix ?? String.Empty)
+                + vocab.LLamaTokenToString(vocab.InfillMiddle, true);
+        }
+
+        #endregion
+
         #region Chat-Template
 
         /// <inheritdoc />

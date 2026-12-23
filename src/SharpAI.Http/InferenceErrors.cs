@@ -38,6 +38,18 @@ namespace SharpAI.Http
             {
                 return await WriteInferenceError(req, 429, "server_busy", ex.Message).ConfigureAwait(false);
             }
+            catch (ArgumentException ex)
+            {
+                return await WriteInferenceError(req, 400, "invalid_request_error", ex.Message).ConfigureAwait(false);
+            }
+            catch (FormatException ex)
+            {
+                return await WriteInferenceError(req, 400, "invalid_request_error", ex.Message).ConfigureAwait(false);
+            }
+            catch (NotSupportedException ex)
+            {
+                return await WriteInferenceError(req, 400, "invalid_request_error", ex.Message).ConfigureAwait(false);
+            }
             catch (WebserverException ex)
             {
                 int status = StatusForResult(ex.Result);
