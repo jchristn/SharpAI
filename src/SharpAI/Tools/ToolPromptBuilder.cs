@@ -22,6 +22,19 @@ namespace SharpAI.Tools
         /// <returns>The instruction text, or an empty string.</returns>
         public static string BuildSystemInstruction(IReadOnlyList<ToolDefinition> tools)
         {
+            return BuildSystemInstruction(tools, false, null);
+        }
+
+        /// <summary>
+        /// Build the system-prompt instruction, optionally requiring a tool call. Tool results from earlier turns are
+        /// described as arriving in <c>&lt;tool_response&gt;</c> tags, matching <see cref="ToolHistoryRenderer"/>.
+        /// </summary>
+        /// <param name="tools">Tool definitions.</param>
+        /// <param name="required">True when the model must call a tool (OpenAI <c>tool_choice: "required"</c>).</param>
+        /// <param name="requiredToolName">Name of the one tool the model must call, or null.</param>
+        /// <returns>The instruction text, or an empty string when there are no tools.</returns>
+        public static string BuildSystemInstruction(IReadOnlyList<ToolDefinition> tools, bool required, string requiredToolName)
+        {
             if (tools == null || tools.Count == 0) return String.Empty;
 
             StringBuilder builder = new StringBuilder();
@@ -52,6 +65,21 @@ namespace SharpAI.Tools
                 }
                 builder.Append('\n');
             }
+
+            builder.Append('\n');
+            builder.Append("Tool results are returned to you inside <tool_response></tool_response> tags. ");
+            builder.Append("Use them to answer, or call another tool if more information is needed.");
+            if (!String.IsNullOrEmpty(requiredToolName))
+            {
+                builder.Append(" You must respond with a call to the ");
+                builder.Append(requiredToolName);
+                builder.Append(" tool.");
+            }
+            else if (required)
+            {
+                builder.Append(" You must respond with at least one tool call.");
+            }
+            builder.Append('\n');
 
             return builder.ToString();
         }

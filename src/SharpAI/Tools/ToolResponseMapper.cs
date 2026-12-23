@@ -1,5 +1,6 @@
 namespace SharpAI.Tools
 {
+    using System;
     using System.Collections.Generic;
 
     using SharpAI.Models.Ollama;
@@ -31,7 +32,7 @@ namespace SharpAI.Tools
 
                 result.Add(new OpenAIToolCall
                 {
-                    Id = "call_" + i,
+                    Id = "call_" + Guid.NewGuid().ToString("N").Substring(0, 24),
                     Type = "function",
                     Function = new OpenAIToolCallFunction
                     {

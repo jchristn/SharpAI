@@ -2255,6 +2255,31 @@
             <param name="baseDir">Base directory.</param>
             <param name="deleteRootDirectory">True to delete the root directory.</param>
         </member>
+        <member name="T:SharpAI.Helpers.EmbeddingFormatter">
+            <summary>
+            Output shaping for embedding vectors: shortening to a requested dimension count and base64 encoding.
+            Stateless and thread-safe.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Helpers.EmbeddingFormatter.Truncate(System.Single[],System.Int32)">
+            <summary>
+            Keep the first <paramref name="dimensions"/> values and rescale the result to unit length, the way
+            Matryoshka-trained embedding models are meant to be shortened. A zero vector is returned unscaled.
+            </summary>
+            <param name="vector">Full embedding; must not be null.</param>
+            <param name="dimensions">Dimensions to keep: at least 1 and at most the vector length.</param>
+            <returns>A new array of length <paramref name="dimensions"/>.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="vector"/> is null.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when <paramref name="dimensions"/> is out of range.</exception>
+        </member>
+        <member name="M:SharpAI.Helpers.EmbeddingFormatter.ToBase64(System.Single[])">
+            <summary>
+            Encode a vector as base64 of little-endian 32-bit floats, the OpenAI <c>encoding_format: "base64"</c> layout.
+            </summary>
+            <param name="vector">Embedding; must not be null.</param>
+            <returns>Base64 text.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="vector"/> is null.</exception>
+        </member>
         <member name="T:SharpAI.Helpers.GgufMetadataReader">
             <summary>
             Lightweight pure-C# reader for GGUF file metadata.
@@ -2596,6 +2621,94 @@
             Generate a mapping/assignment identifier.
             </summary>
             <returns>Identifier.</returns>
+        </member>
+        <member name="T:SharpAI.Helpers.ReasoningSegment">
+            <summary>
+            A piece of model output split into visible content and reasoning text. Either part may be empty, never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ReasoningSegment.Content">
+            <summary>
+            Visible answer text. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ReasoningSegment.Reasoning">
+            <summary>
+            Reasoning (thinking) text. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ReasoningSegment.IsEmpty">
+            <summary>
+            True when both parts are empty.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSegment.#ctor">
+            <summary>
+            Create an empty segment.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSegment.#ctor(System.String,System.String)">
+            <summary>
+            Create a segment.
+            </summary>
+            <param name="content">Visible text; null becomes empty.</param>
+            <param name="reasoning">Reasoning text; null becomes empty.</param>
+        </member>
+        <member name="T:SharpAI.Helpers.ReasoningSplitter">
+            <summary>
+            Splits streamed model output into visible content and reasoning, where reasoning is wrapped in
+            <c>&lt;think&gt;</c> ... <c>&lt;/think&gt;</c> (Qwen3, DeepSeek-R1 and similar). Text that could be the start of a
+            tag is held back until the next token shows whether it is one. Use one instance per generation; not thread-safe.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Helpers.ReasoningSplitter.InsideReasoning">
+            <summary>
+            True while the splitter is inside a reasoning block.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.#ctor(System.Boolean)">
+            <summary>
+            Create a splitter for <c>&lt;think&gt;</c> tags.
+            </summary>
+            <param name="startInside">True when the prompt already opened a reasoning block (the chat template ended the
+            generation prompt with <c>&lt;think&gt;</c>), so output is reasoning until <c>&lt;/think&gt;</c>.</param>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.#ctor(System.String,System.String,System.Boolean)">
+            <summary>
+            Create a splitter for custom tags.
+            </summary>
+            <param name="openTag">Opening tag; must not be empty.</param>
+            <param name="closeTag">Closing tag; must not be empty.</param>
+            <param name="startInside">True to start inside a reasoning block.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when a tag is null or empty.</exception>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.Split(System.String,System.Boolean)">
+            <summary>
+            Split a complete output in one call.
+            </summary>
+            <param name="text">Model output; null is treated as empty.</param>
+            <param name="startInside">True when the prompt opened a reasoning block.</param>
+            <returns>The split output. Content has surrounding whitespace trimmed.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.PromptOpensReasoning(System.String)">
+            <summary>
+            True when a rendered prompt ends by opening a reasoning block, so the model's output starts inside it.
+            </summary>
+            <param name="prompt">Rendered prompt.</param>
+            <returns>True when the prompt ends with <c>&lt;think&gt;</c> (ignoring trailing whitespace).</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.Process(System.String)">
+            <summary>
+            Process the next piece of output.
+            </summary>
+            <param name="token">Output text; null is treated as empty.</param>
+            <returns>The content and reasoning that can be released now.</returns>
+        </member>
+        <member name="M:SharpAI.Helpers.ReasoningSplitter.Flush">
+            <summary>
+            Release any held-back text at the end of generation. An unclosed reasoning block is returned as reasoning.
+            </summary>
+            <returns>The remaining content and reasoning.</returns>
         </member>
         <member name="T:SharpAI.Helpers.StreamHelper">
             <summary>
@@ -4231,6 +4344,17 @@
             Only valid for assistant messages.
             </summary>
         </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaChatMessage.Thinking">
+            <summary>
+            Reasoning text from an earlier assistant turn (optional). Accepted so clients can send the full turn back;
+            it is not replayed to the model.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaChatMessage.ToolName">
+            <summary>
+            Name of the tool whose result this message carries (optional). Only meaningful for 'tool' messages.
+            </summary>
+        </member>
         <member name="M:SharpAI.Models.Ollama.OllamaChatMessage.#ctor">
             <summary>
             Ollama chat message.
@@ -4555,6 +4679,18 @@
             Logits all mode (optional).
             </summary>
         </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaCompletionOptions.LogprobCollector">
+            <summary>
+            Request-scoped collector for per-token log probabilities (OpenAI <c>logprobs</c>). Not part of the wire
+            format. Null (default) records nothing.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaCompletionOptions.LogitBias">
+            <summary>
+            Request-scoped bias added to the logits of specific token ids before sampling (OpenAI <c>logit_bias</c>,
+            -100 to 100). Not part of the wire format. Null (default) applies no bias.
+            </summary>
+        </member>
         <member name="M:SharpAI.Models.Ollama.OllamaCompletionOptions.#ctor">
             <summary>
             Ollama completion options.
@@ -4793,6 +4929,14 @@
             <summary>
             How long to keep the model loaded in memory (optional).
             Examples: "5m", "10m", "1h", "never"
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaGenerateChatCompletionRequest.Think">
+            <summary>
+            Reasoning control for thinking models (optional): <c>true</c>, <c>false</c>, or an effort level
+            <c>"low"</c>, <c>"medium"</c>, <c>"high"</c>, normalized to lower-case text. When enabled, reasoning is returned
+            separately in <c>thinking</c>; when <c>false</c>, reasoning is suppressed. Null (default) returns any reasoning
+            in <c>thinking</c> and keeps it out of the answer text, unless <c>options.display_thinking</c> is true.
             </summary>
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateChatCompletionRequest.Tools">
@@ -5038,9 +5182,23 @@
             Enable streaming of generated text (optional, defaults to true).
             </summary>
         </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaGenerateCompletionRequest.Suffix">
+            <summary>
+            Text that follows the generated text, for fill-in-the-middle models (optional). Requires a model whose
+            vocabulary defines fill-in-the-middle tokens.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaGenerateCompletionRequest.Think">
+            <summary>
+            Reasoning control for thinking models (optional): <c>true</c>, <c>false</c>, or <c>"low"</c>,
+            <c>"medium"</c>, <c>"high"</c>. When enabled, reasoning is returned separately in <c>thinking</c>; when
+            <c>false</c>, it is suppressed. Null (default) returns any reasoning in <c>thinking</c>.
+            </summary>
+        </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateCompletionRequest.Raw">
             <summary>
-            If false, the response will not include the prompt (optional).
+            When true, the prompt is sent to the model exactly as given; when false or null (default), the prompt
+            and <c>system</c> are formatted with the model's chat template, matching Ollama.
             </summary>
         </member>
         <member name="P:SharpAI.Models.Ollama.OllamaGenerateCompletionRequest.Format">
@@ -5228,6 +5386,13 @@
             <summary>
             Truncate inputs that exceed the model's context window (optional).
             </summary>
+        </member>
+        <member name="P:SharpAI.Models.Ollama.OllamaGenerateEmbeddingsRequest.Dimensions">
+            <summary>
+            Number of dimensions to return (optional). The embedding is shortened to this many values and rescaled to
+            unit length. Minimum 1; at most the model's embedding size.
+            </summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when the value is less than 1.</exception>
         </member>
         <member name="M:SharpAI.Models.Ollama.OllamaGenerateEmbeddingsRequest.SetInput(System.String)">
             <summary>
@@ -6725,6 +6890,12 @@
             Tool call ID this message is responding to.
             </summary>
         </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIChatMessage.ReasoningContent">
+            <summary>
+            Reasoning text produced before the answer (assistant responses from thinking models). Null when the model
+            produced none or reasoning was disabled with <c>reasoning_effort: "none"</c>.
+            </summary>
+        </member>
         <member name="M:SharpAI.Models.OpenAI.OpenAIChatMessage.#ctor">
             <summary>
             OpenAI chat message.
@@ -6830,6 +7001,53 @@
             <summary>
             OpenAI completion tokens details.
             </summary>
+        </member>
+        <member name="T:SharpAI.Models.OpenAI.OpenAIContentMedia">
+            <summary>
+            An image or audio part taken from an OpenAI chat message's content array.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Kind">
+            <summary>
+            Part kind: <c>image</c> or <c>audio</c>. Never null.
+            </summary>
+            <exception cref="T:System.ArgumentException">Thrown for any other value.</exception>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Url">
+            <summary>
+            Image URL as sent: a <c>data:</c> URL or a remote URL. Null for audio parts.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Data">
+            <summary>
+            Base64 audio data. Null for image parts.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIContentMedia.Format">
+            <summary>
+            Audio format as sent (for example <c>wav</c> or <c>mp3</c>). Null when not given.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Models.OpenAI.OpenAIContentMedia.#ctor">
+            <summary>
+            Create an empty media part.
+            </summary>
+        </member>
+        <member name="T:SharpAI.Models.OpenAI.OpenAIContentParser">
+            <summary>
+            Parses OpenAI chat message <c>content</c>, which is a string, null, or an array of parts: <c>text</c>,
+            <c>image_url</c>, and <c>input_audio</c> (Chat Completions), plus <c>input_text</c> and <c>input_image</c>
+            (Responses style). Stateless and thread-safe.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Models.OpenAI.OpenAIContentParser.Parse(System.Object)">
+            <summary>
+            Parse message content.
+            </summary>
+            <param name="content">The deserialized content: null, a string, a <see cref="T:System.Text.Json.JsonElement"/>, or any object
+            that serializes to a string or an array of parts.</param>
+            <returns>The parsed content. Never null.</returns>
+            <exception cref="T:System.ArgumentException">Thrown for an unsupported part type or a malformed part.</exception>
         </member>
         <member name="T:SharpAI.Models.OpenAI.OpenAIEmbedding">
             <summary>
@@ -6943,6 +7161,22 @@
             <summary>
             Messages for the chat conversation (required).
             </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIGenerateChatCompletionRequest.ReasoningEffort">
+            <summary>
+            Reasoning effort for thinking models (optional): <c>none</c>, <c>minimal</c>, <c>low</c>, <c>medium</c>,
+            <c>high</c>, or <c>xhigh</c>. <c>none</c> suppresses reasoning; any other value returns it in
+            <c>reasoning_content</c>. Local models do not take a reasoning budget, so the levels above <c>none</c> behave
+            the same. Null (default) returns any reasoning in <c>reasoning_content</c>.
+            </summary>
+            <exception cref="T:System.ArgumentException">Thrown for an unknown level.</exception>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIGenerateChatCompletionRequest.MaxCompletionTokens">
+            <summary>
+            Upper bound on generated tokens, including reasoning (optional). Takes precedence over <c>max_tokens</c>.
+            Minimum 1.
+            </summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when the value is less than 1.</exception>
         </member>
         <member name="P:SharpAI.Models.OpenAI.OpenAIGenerateChatCompletionRequest.ResponseFormat">
             <summary>
@@ -7495,6 +7729,26 @@
             OpenAI logprobs.
             </summary>
         </member>
+        <member name="T:SharpAI.Models.OpenAI.OpenAIMessageContent">
+            <summary>
+            The text and media of one OpenAI chat message, after its <c>content</c> (a string or an array of parts) is parsed.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIMessageContent.Text">
+            <summary>
+            Text of the message; text parts are joined with newlines. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIMessageContent.Media">
+            <summary>
+            Image and audio parts in order. Never null.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Models.OpenAI.OpenAIMessageContent.#ctor">
+            <summary>
+            Create empty content.
+            </summary>
+        </member>
         <member name="T:SharpAI.Models.OpenAI.OpenAIPromptInputConverter">
             <summary>
             Converter for flexible prompt input (string or array).
@@ -7660,6 +7914,11 @@
         <member name="T:SharpAI.Models.OpenAI.OpenAIToolCall">
             <summary>
             OpenAI tool call.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Models.OpenAI.OpenAIToolCall.Index">
+            <summary>
+            Position of the call in the message's tool_calls list. Set on streamed deltas; null otherwise.
             </summary>
         </member>
         <member name="P:SharpAI.Models.OpenAI.OpenAIToolCall.Id">
@@ -8339,6 +8598,97 @@
             <returns>A source restricted to Hugging Face. Network requests still use the configured repository client origin.</returns>
             <exception cref="T:System.ArgumentException">Input is invalid, ambiguous or points at an unsupported host/path.</exception>
         </member>
+        <member name="T:SharpAI.Operations.TokenAlternative">
+            <summary>
+            One candidate token and its log probability at a sampling step.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenAlternative.Token">
+            <summary>
+            Token text. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenAlternative.TokenId">
+            <summary>
+            Vocabulary id of the token.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenAlternative.Logprob">
+            <summary>
+            Natural-log probability of the token under the model's distribution (before temperature). At most 0.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Operations.TokenAlternative.#ctor">
+            <summary>
+            Create an empty alternative.
+            </summary>
+        </member>
+        <member name="T:SharpAI.Operations.TokenLogprob">
+            <summary>
+            The sampled token at one generation step, its log probability, and the most likely alternatives.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenLogprob.Token">
+            <summary>
+            Sampled token text. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenLogprob.TokenId">
+            <summary>
+            Vocabulary id of the sampled token.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenLogprob.Logprob">
+            <summary>
+            Natural-log probability of the sampled token under the model's distribution (before temperature).
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenLogprob.TopAlternatives">
+            <summary>
+            The most likely tokens at this step, most likely first. Never null; empty when none were requested.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Operations.TokenLogprob.#ctor">
+            <summary>
+            Create an empty entry.
+            </summary>
+        </member>
+        <member name="T:SharpAI.Operations.TokenLogprobCollector">
+            <summary>
+            Collects per-token log probabilities during one generation. Attach it to the request's sampling options
+            (<see cref="P:SharpAI.Models.Ollama.OllamaCompletionOptions.LogprobCollector"/>); the sampler appends one entry per
+            generated token. One instance per generation; not thread-safe.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenLogprobCollector.TopCount">
+            <summary>
+            Number of alternatives to record per step. Default 0, minimum 0, maximum 20.
+            </summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when the value is outside 0 to 20.</exception>
+        </member>
+        <member name="P:SharpAI.Operations.TokenLogprobCollector.Entries">
+            <summary>
+            Recorded entries in generation order. Never null.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Operations.TokenLogprobCollector.TotalLogprob">
+            <summary>
+            Sum of the sampled tokens' log probabilities.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Operations.TokenLogprobCollector.#ctor(System.Int32)">
+            <summary>
+            Create a collector.
+            </summary>
+            <param name="topCount">Alternatives to record per step, 0 to 20.</param>
+        </member>
+        <member name="M:SharpAI.Operations.TokenLogprobCollector.Add(SharpAI.Operations.TokenLogprob)">
+            <summary>
+            Add an entry.
+            </summary>
+            <param name="entry">Entry; must not be null.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="entry"/> is null.</exception>
+        </member>
         <member name="T:SharpAI.Operations.VerifiedDownload">
             <summary>Verified, resumable transfers. The caller must serialize writes to each destination.</summary>
         </member>
@@ -8630,6 +8980,9 @@
             Contains the actual text content of the chat message.
             </summary>
         </member>
+        <member name="P:SharpAI.Prompts.ChatMessage.Media">
+            <summary>TEMPORARY STUB until the multimodal branch merges.</summary>
+        </member>
         <member name="P:SharpAI.Prompts.ChatMessage.Timestamp">
             <summary>
             Gets or sets the timestamp when the message was created.
@@ -8720,6 +9073,30 @@
             <param name="addGenerationPrompt">When true, append the assistant generation prefix so the
             model continues as the assistant.</param>
             <returns>The rendered prompt.</returns>
+        </member>
+        <member name="T:SharpAI.Prompts.MediaInput">
+            <summary>TEMPORARY STUB until the multimodal branch merges.</summary>
+        </member>
+        <member name="P:SharpAI.Prompts.MediaInput.Data">
+            <summary>Data.</summary>
+        </member>
+        <member name="P:SharpAI.Prompts.MediaInput.MediaType">
+            <summary>Media type.</summary>
+        </member>
+        <member name="P:SharpAI.Prompts.MediaInput.Kind">
+            <summary>Kind.</summary>
+        </member>
+        <member name="M:SharpAI.Prompts.MediaInput.FromBase64(System.String,System.String)">
+            <summary>Parse.</summary>
+        </member>
+        <member name="T:SharpAI.Prompts.MediaKindEnum">
+            <summary>TEMPORARY STUB until the multimodal branch merges.</summary>
+        </member>
+        <member name="F:SharpAI.Prompts.MediaKindEnum.Image">
+            <summary>Image.</summary>
+        </member>
+        <member name="F:SharpAI.Prompts.MediaKindEnum.Audio">
+            <summary>Audio.</summary>
         </member>
         <member name="T:SharpAI.Prompts.PromptExample">
             <summary>An input and expected output used for few-shot prompting. Instances are immutable and safe to share between threads.</summary>
@@ -10379,6 +10756,57 @@
             <param name="value">Value.</param>
             <param name="options">JSON serializer options.</param>
         </member>
+        <member name="T:SharpAI.Serialization.OllamaThinkConverter">
+            <summary>
+            Binds Ollama's <c>think</c> field, which is either a boolean or an effort level string
+            (<c>"low"</c>, <c>"medium"</c>, <c>"high"</c>). The value is normalized to lower-case text:
+            <c>"true"</c>, <c>"false"</c>, or the level. On write, <c>"true"</c> and <c>"false"</c> become JSON booleans.
+            Stateless and thread-safe.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Serialization.OllamaThinkConverter.Read(System.Text.Json.Utf8JsonReader@,System.Type,System.Text.Json.JsonSerializerOptions)">
+            <summary>
+            Read a boolean or string.
+            </summary>
+            <param name="reader">Reader.</param>
+            <param name="typeToConvert">Type to convert.</param>
+            <param name="options">Serializer options.</param>
+            <returns>Normalized text, or null.</returns>
+            <exception cref="T:System.Text.Json.JsonException">Thrown for any other JSON type or an unknown level.</exception>
+        </member>
+        <member name="M:SharpAI.Serialization.OllamaThinkConverter.Write(System.Text.Json.Utf8JsonWriter,System.String,System.Text.Json.JsonSerializerOptions)">
+            <summary>
+            Write the value, using JSON booleans for true and false.
+            </summary>
+            <param name="writer">Writer.</param>
+            <param name="value">Value.</param>
+            <param name="options">Serializer options.</param>
+        </member>
+        <member name="T:SharpAI.Serialization.RawJsonStringConverter">
+            <summary>
+            Binds a string property that clients may send either as a JSON string or as a JSON object/array
+            (for example Ollama tool-call <c>arguments</c> or a <c>format</c> schema). Objects and arrays are kept as
+            their raw JSON text. On write, text that is a JSON object or array is emitted as raw JSON; any other
+            value is written as a JSON string. Stateless and thread-safe.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Serialization.RawJsonStringConverter.Read(System.Text.Json.Utf8JsonReader@,System.Type,System.Text.Json.JsonSerializerOptions)">
+            <summary>
+            Read a string, number, boolean, object, or array as text. Null stays null.
+            </summary>
+            <param name="reader">Reader.</param>
+            <param name="typeToConvert">Type to convert.</param>
+            <param name="options">Serializer options.</param>
+            <returns>The text, or null.</returns>
+        </member>
+        <member name="M:SharpAI.Serialization.RawJsonStringConverter.Write(System.Text.Json.Utf8JsonWriter,System.String,System.Text.Json.JsonSerializerOptions)">
+            <summary>
+            Write JSON object or array text as raw JSON and anything else as a string.
+            </summary>
+            <param name="writer">Writer.</param>
+            <param name="value">Value.</param>
+            <param name="options">Serializer options.</param>
+        </member>
         <member name="T:SharpAI.Serialization.Serializer">
             <summary>
             Serializer.
@@ -10842,6 +11270,44 @@
             <param name="modelOutput">The raw text produced by the model.</param>
             <returns>The tool calls found, in order. Empty when the output is not a tool call.</returns>
         </member>
+        <member name="T:SharpAI.Tools.ToolCallStreamFilter">
+            <summary>
+            Lets ordinary content stream token by token while tools are available, and captures the part of the output
+            that is a tool call so it can be parsed once generation ends. Capture starts at a <c>&lt;tool_call&gt;</c> tag, or
+            at the start of output when the first non-whitespace character opens a bare JSON object or array. Text that
+            could be the start of a tag is held back until the next token decides it. One instance per generation; not
+            thread-safe.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Tools.ToolCallStreamFilter.Capturing">
+            <summary>
+            True once a possible tool call has been seen; later output is captured, not released.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Tools.ToolCallStreamFilter.Captured">
+            <summary>
+            The captured text, starting at the tool-call tag or JSON. Empty when nothing was captured.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Tools.ToolCallStreamFilter.#ctor">
+            <summary>
+            Create a filter.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Tools.ToolCallStreamFilter.Process(System.String)">
+            <summary>
+            Process the next piece of content.
+            </summary>
+            <param name="text">Content text; null is treated as empty.</param>
+            <returns>Text that can be sent to the client now; may be empty.</returns>
+        </member>
+        <member name="M:SharpAI.Tools.ToolCallStreamFilter.Flush">
+            <summary>
+            Release held-back text that turned out not to be a tag. Call once at the end of generation; the captured
+            text, if any, is left in <see cref="P:SharpAI.Tools.ToolCallStreamFilter.Captured"/>.
+            </summary>
+            <returns>Remaining releasable text; may be empty.</returns>
+        </member>
         <member name="T:SharpAI.Tools.ToolDefinition">
             <summary>
             A model-independent description of a callable tool/function, used to render tool definitions into a
@@ -10876,6 +11342,40 @@
             <param name="description">Tool description.</param>
             <param name="parametersJson">Parameters JSON schema, or null.</param>
         </member>
+        <member name="T:SharpAI.Tools.ToolHistoryRenderer">
+            <summary>
+            Renders earlier tool-calling turns back into prompt text so multi-turn tool conversations keep their context.
+            Assistant tool calls are replayed in the same <c>&lt;tool_call&gt;</c> format the model was told to use, and tool
+            results become user turns wrapped in <c>&lt;tool_response&gt;</c> tags (every chat template accepts user turns,
+            while many family templates drop a <c>tool</c> role). Stateless and thread-safe.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Tools.ToolHistoryRenderer.RenderAssistant(System.String,System.Collections.Generic.IReadOnlyList{SharpAI.Tools.ParsedToolCall})">
+            <summary>
+            Render an assistant turn that made tool calls.
+            </summary>
+            <param name="content">Any visible text the assistant sent with the calls; may be null.</param>
+            <param name="calls">The calls; null or empty renders only the content.</param>
+            <returns>The prompt text for the turn.</returns>
+        </member>
+        <member name="M:SharpAI.Tools.ToolHistoryRenderer.RenderResult(System.String,System.String)">
+            <summary>
+            Render a tool result.
+            </summary>
+            <param name="toolName">Name of the tool that produced the result; may be null when unknown.</param>
+            <param name="content">The result text; null is treated as empty.</param>
+            <returns>The result wrapped in <c>&lt;tool_response&gt;</c> tags.</returns>
+        </member>
+        <member name="M:SharpAI.Tools.ToolHistoryRenderer.AddResult(System.Collections.Generic.List{SharpAI.Prompts.ChatMessage},System.String,System.String)">
+            <summary>
+            Add a tool result to a message list, merging it into the previous message when that message is also a tool
+            result, so consecutive results form one user turn.
+            </summary>
+            <param name="messages">Messages being built; must not be null.</param>
+            <param name="toolName">Tool name; may be null.</param>
+            <param name="content">Result text.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="messages"/> is null.</exception>
+        </member>
         <member name="T:SharpAI.Tools.ToolPromptBuilder">
             <summary>
             Renders tool/function definitions into a system-prompt instruction that asks the model to emit tool
@@ -10891,6 +11391,16 @@
             </summary>
             <param name="tools">Tool definitions.</param>
             <returns>The instruction text, or an empty string.</returns>
+        </member>
+        <member name="M:SharpAI.Tools.ToolPromptBuilder.BuildSystemInstruction(System.Collections.Generic.IReadOnlyList{SharpAI.Tools.ToolDefinition},System.Boolean,System.String)">
+            <summary>
+            Build the system-prompt instruction, optionally requiring a tool call. Tool results from earlier turns are
+            described as arriving in <c>&lt;tool_response&gt;</c> tags, matching <see cref="T:SharpAI.Tools.ToolHistoryRenderer"/>.
+            </summary>
+            <param name="tools">Tool definitions.</param>
+            <param name="required">True when the model must call a tool (OpenAI <c>tool_choice: "required"</c>).</param>
+            <param name="requiredToolName">Name of the one tool the model must call, or null.</param>
+            <returns>The instruction text, or an empty string when there are no tools.</returns>
         </member>
         <member name="T:SharpAI.Tools.ToolRequestMapper">
             <summary>

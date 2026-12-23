@@ -36,6 +36,7 @@
         /// Format to return the response in. Currently only "json" is supported (optional).
         /// </summary>
         [JsonPropertyName("format")]
+        [JsonConverter(typeof(SharpAI.Serialization.RawJsonStringConverter))]
         public string Format { get; set; } = null;
 
         /// <summary>
@@ -56,6 +57,16 @@
         /// </summary>
         [JsonPropertyName("keep_alive")]
         public string KeepAlive { get; set; } = null;
+
+        /// <summary>
+        /// Reasoning control for thinking models (optional): <c>true</c>, <c>false</c>, or an effort level
+        /// <c>"low"</c>, <c>"medium"</c>, <c>"high"</c>, normalized to lower-case text. When enabled, reasoning is returned
+        /// separately in <c>thinking</c>; when <c>false</c>, reasoning is suppressed. Null (default) returns any reasoning
+        /// in <c>thinking</c> and keeps it out of the answer text, unless <c>options.display_thinking</c> is true.
+        /// </summary>
+        [JsonPropertyName("think")]
+        [JsonConverter(typeof(SharpAI.Serialization.OllamaThinkConverter))]
+        public string Think { get; set; } = null;
 
         /// <summary>
         /// Tools/functions available for the model to use (optional).

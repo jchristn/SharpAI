@@ -12,6 +12,12 @@
     public class OpenAIToolCall
     {
         /// <summary>
+        /// Position of the call in the message's tool_calls list. Set on streamed deltas; null otherwise.
+        /// </summary>
+        [JsonPropertyName("index")]
+        public int? Index { get; set; } = null;
+
+        /// <summary>
         /// Unique identifier for the tool call.
         /// </summary>
         [JsonPropertyName("id")]
