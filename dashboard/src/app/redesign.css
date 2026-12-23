@@ -447,3 +447,15 @@ input:not([type='checkbox']),select,textarea {min-height:30px;padding:5px 8px;bo
 .sa-api-response__binary {display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
 .sa-api-response__binary .sa-btn {display:inline-flex;gap:6px;align-items:center;text-decoration:none;}
 @media(max-width:600px){.sa-multipart__row{grid-template-columns:1fr auto;}.sa-multipart__row label:first-child{grid-column:1/-1;}}
+
+/* Scrollbars blend with their panels: the sidebar is dark in both themes; the explorer list follows the theme. */
+.sa-sidebar, .sa-sidebar nav { scrollbar-width: thin; scrollbar-color: #33405a #141b2c; }
+.sa-sidebar::-webkit-scrollbar, .sa-sidebar nav::-webkit-scrollbar { width: 8px; }
+.sa-sidebar::-webkit-scrollbar-track, .sa-sidebar nav::-webkit-scrollbar-track { background: #141b2c; }
+.sa-sidebar::-webkit-scrollbar-thumb, .sa-sidebar nav::-webkit-scrollbar-thumb { background: #33405a; border-radius: 8px; border: 2px solid #141b2c; }
+.sa-sidebar::-webkit-scrollbar-thumb:hover, .sa-sidebar nav::-webkit-scrollbar-thumb:hover { background: #46557a; }
+.sa-sidebar::-webkit-scrollbar-corner, .sa-sidebar nav::-webkit-scrollbar-corner { background: #141b2c; }
+.sa-explorer-list { scrollbar-width: thin; scrollbar-color: var(--sa-border) var(--sa-surface); }
+.sa-explorer-list::-webkit-scrollbar { width: 8px; height: 8px; }
+.sa-explorer-list::-webkit-scrollbar-track, .sa-explorer-list::-webkit-scrollbar-corner { background: var(--sa-surface); }
+.sa-explorer-list::-webkit-scrollbar-thumb { background: var(--sa-border); border-radius: 8px; border: 2px solid var(--sa-surface); }
