@@ -14,6 +14,14 @@ function countModels(value: unknown): number {
   return Array.isArray(models) ? models.length : 0;
 }
 
+/** Observability stack services published by the Docker compose deployment. */
+const TELEMETRY_SERVICES: { name: string; port: number; path: string }[] = [
+  { name: 'Grafana', port: 9400, path: '/dashboards/f/sharpai' },
+  { name: 'Prometheus', port: 9090, path: '/graph' },
+  { name: 'Tempo', port: 3200, path: '/ready' },
+  { name: 'Loki', port: 3100, path: '/ready' },
+];
+
 interface HomeSummary {
   total: number;
   buckets: ActivityBucket[];
@@ -66,6 +74,7 @@ export function HomeView(): JSX.Element {
     void load();
   }, [load]);
 
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
   const show = (value: number | null): string => (value === null ? '—' : formatNumber(value, i18n.language));
 
   return (
@@ -89,9 +98,18 @@ export function HomeView(): JSX.Element {
   {path:'/model-configurations',label:'library.manageConfigurations',help:'library.configurationsHelp'},
   {path:'/models',label:'quick.models',help:'quick.modelsHelp'},
   {path:'/playground',label:'quick.test',help:'quick.testHelp'},
-  {path:'/observability',label:'quick.observe',help:'quick.observeHelp'},
   {path:'/api-explorer',label:'quick.api',help:'quick.apiHelp'},
+  {path:'/files',label:'quick.files',help:'quick.filesHelp'},
 ].map(({path,label,help})=><Link className="sa-quick-card" to={path} key={path}><Icon name={path}/><strong>{t(label)}</strong><p>{t(help)}</p></Link>)}</div>
+
+      <section className="sa-telemetry-card" aria-labelledby="sa-telemetry-title">
+        <div className="sa-telemetry-card__text"><Icon name="/observability"/><div><h2 id="sa-telemetry-title">{t('observability.endpoints')}</h2><p>{t('observability.prometheusText', { url: `${baseUrl}/metrics` })}</p></div></div>
+        <div className="sa-observability-links">
+          {TELEMETRY_SERVICES.map(service =>
+            <a key={service.name} className="sa-btn" href={`${window.location.protocol}//${window.location.hostname}:${service.port}${service.path}`} target="_blank" rel="noreferrer">{t('observability.openService', { service: service.name })}</a>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

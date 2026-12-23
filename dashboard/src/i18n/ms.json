@@ -340,7 +340,13 @@
     "counts": "{{success}} berjaya, {{failure}} gagal",
     "requests": "Permintaan",
     "time": "Masa (tempatan)",
-    "hover": "Tuding atau fokus bar untuk mendapatkan butiran. Pilihnya untuk menapis jadual."
+    "hover": "Tuding atau fokus bar untuk mendapatkan butiran. Pilihnya untuk menapis jadual.",
+    "from": "Dari",
+    "to": "Hingga",
+    "succeeded": "Berjaya",
+    "failed": "Gagal",
+    "total": "Jumlah",
+    "successRate": "Kadar kejayaan"
   },
   "pagination": {
     "range": "{{first}}–{{last}} daripada {{total}}",
@@ -645,7 +651,9 @@
     "observe": "Perhatikan pelayan anda",
     "observeHelp": "Terokai metrik, log dan surih inferens.",
     "api": "Terokai API",
-    "apiHelp": "Jalankan operasi Ollama, OpenAI dan pengurusan API."
+    "apiHelp": "Jalankan operasi Ollama, OpenAI dan pengurusan API.",
+    "files": "Urus fail",
+    "filesHelp": "Muat naik, pratonton, muat turun dan padam fail yang digunakan oleh sembang dan API OpenAI."
   },
   "chat": {
     "clear": "Perbualan baharu",
@@ -1137,6 +1145,19 @@
       "missingPurpose": "Pilih tujuan sebelum memuat naik.",
       "network": "Tidak dapat menghubungi pelayan.",
       "unauthorized": "Sesi anda telah tamat. Log masuk semula."
-    }
+    },
+    "actionsFor": "Tindakan untuk {{name}}",
+    "viewAction": "Lihat",
+    "viewFile": "Lihat {{name}}",
+    "downloadAction": "Muat turun",
+    "copyId": "Salin ID",
+    "previewTooLarge": "Fail ini melebihi {{size}}, jadi ia tidak boleh dipratonton di sini. Muat turun fail itu.",
+    "previewUnsupported": "Jenis fail ini tidak boleh dipaparkan dalam pelayar. Muat turun untuk membukanya."
+  },
+  "table": {
+    "columns": "Lajur",
+    "columnsTitle": "Tunjukkan lajur",
+    "resetColumns": "Set semula",
+    "columnsHelp": "Pilih lajur yang dipaparkan oleh jadual ini"
   }
 }

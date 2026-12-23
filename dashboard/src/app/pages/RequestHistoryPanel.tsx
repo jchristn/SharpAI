@@ -175,7 +175,7 @@ export function RequestHistoryPanel({ titleKey, category, endpointOptions }: Req
     if(id) void api.requestHistoryEntry(id).then(value=>setDetail(current=>current && asText(pick(current,'Id','id','guid'))===id ? value as Row : current)).catch(()=>setDetail(current=>current && asText(pick(current,'Id','id','guid'))===id ? {...current, DetailUnavailable:true} : current));
   };
   const columns: Column<Row>[] = [
-    { key: 'created', header: t('requestHistory.colCreated'), render: (row) => formatDateTime(asText(pick(row, 'CreatedUtc', 'createdUtc')), i18n.language, 'UTC') },
+    { key: 'created', required: true, header: t('requestHistory.colCreated'), render: (row) => formatDateTime(asText(pick(row, 'CreatedUtc', 'createdUtc')), i18n.language, 'UTC') },
     { key: 'method', header: t('requestHistory.colMethod'), render: (row) => asText(pick(row, 'Method', 'method')) },
     { key: 'path', header: t('requestHistory.colPath'), render: (row) => asText(pick(row, 'Path', 'path')) },
     {
@@ -191,7 +191,7 @@ export function RequestHistoryPanel({ titleKey, category, endpointOptions }: Req
       },
     },
     { key: 'duration', header: t('requestHistory.colDuration'), render: (row) => <span className="sa-duration-cell">{formatDurationMs(Number(pick(row, 'DurationMs', 'durationMs') ?? 0), i18n.language)}{!!category && <meter min={0} max={Math.max(1,...page.objects.map(item=>Number(pick(item,'DurationMs','durationMs')??0)))} value={Number(pick(row,'DurationMs','durationMs')??0)}/>}</span> },
-    { key: 'ip', header: t('requestHistory.colSourceIp'), render: (row) => asText(pick(row, 'SourceIp', 'sourceIp')) },
+    { key: 'ip', defaultHidden: true, header: t('requestHistory.colSourceIp'), render: (row) => asText(pick(row, 'SourceIp', 'sourceIp')) },
 
     {
       key: 'actions',

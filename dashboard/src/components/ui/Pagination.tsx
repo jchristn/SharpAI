@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../../i18n/format';
 import './ui.css';
@@ -12,6 +13,8 @@ export interface PaginationProps {
   totalRecords: number;
   onPageChange: (pageNumber: number) => void;
   onPageSizeChange: (pageSize: number) => void;
+  /** Extra controls shown first in the control group, such as the table's Columns control. */
+  children?: ReactNode;
 }
 
 /** Above-the-table pagination with page-size selection and a records summary. */
@@ -21,6 +24,7 @@ export function Pagination({
   totalRecords,
   onPageChange,
   onPageSizeChange,
+  children,
 }: PaginationProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
@@ -34,6 +38,7 @@ export function Pagination({
         {t('pagination.range',{first:formatNumber(first,i18n.language),last:formatNumber(last,i18n.language),total:formatNumber(totalRecords,i18n.language)})}
       </span>
       <div className="sa-pagination__controls">
+        {children}
         <label>
           {t('text.rows')}{' '}
           <select
@@ -50,7 +55,7 @@ export function Pagination({
         </label>
         <button
           type="button"
-          className="sa-btn"
+          className="sa-btn sa-btn--sm"
           disabled={clampedPage <= 1}
           onClick={() => onPageChange(clampedPage - 1)}
           aria-label={t('text.previousPage')}
@@ -61,7 +66,7 @@ export function Pagination({
         </span>
         <button
           type="button"
-          className="sa-btn"
+          className="sa-btn sa-btn--sm"
           disabled={clampedPage >= totalPages}
           onClick={() => onPageChange(clampedPage + 1)}
           aria-label={t('text.nextPage')}

@@ -56,7 +56,9 @@ Pulls accept a full Hugging Face repository ID (for example `Qwen/Qwen3-8B-GGUF`
 
 The Compose deployment defaults to a 2,048-token context so a model with a large trained context does not allocate its full KV cache in a small Docker VM. Override `SHARPAI_CONTEXT_SIZE` when starting Compose if your available memory supports a larger context. This deployment setting does not change the library's model-default context behavior.
 
-The Observability view reads `/engine-metrics`, proxied to the collector's Prometheus exporter, while `/metrics` remains the server's HTTP instrumentation endpoint. Without a collector the engine cards report unavailable instead of presenting false zeroes. For the full stack, add `--engine-metrics` to the deployment smoke command.
+The Overview page ends with a Telemetry endpoints card that links to Grafana, Prometheus, Tempo and Loki as published by the Compose stack; the separate Observability page was retired. `/engine-metrics` is still proxied to the collector's Prometheus exporter, while `/metrics` remains the server's HTTP instrumentation endpoint. For the full stack, add `--engine-metrics` to the deployment smoke command.
+
+Every table has a **Columns** control in its pagination bar. Identifying and action columns are always shown; other choices are saved per table in browser storage, and **Reset** restores the defaults. The Files page row menu offers View, which previews text, Markdown, JSON, JSON Lines and images up to 2 MiB.
 
 ### Chat and model transfers
 

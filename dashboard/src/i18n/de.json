@@ -340,7 +340,13 @@
     "counts": "{{success}} erfolgreich, {{failure}} fehlgeschlagen",
     "requests": "Anfragen",
     "time": "Zeit (lokal)",
-    "hover": "Bewegen Sie den Mauszeiger über eine Leiste oder fokussieren Sie sie, um Einzelheiten anzuzeigen. Wählen Sie es aus, um die Tabelle zu filtern."
+    "hover": "Bewegen Sie den Mauszeiger über eine Leiste oder fokussieren Sie sie, um Einzelheiten anzuzeigen. Wählen Sie es aus, um die Tabelle zu filtern.",
+    "from": "Von",
+    "to": "Bis",
+    "succeeded": "Erfolgreich",
+    "failed": "Fehlgeschlagen",
+    "total": "Gesamt",
+    "successRate": "Erfolgsquote"
   },
   "pagination": {
     "range": "{{first}}–{{last}} von {{total}}",
@@ -645,7 +651,9 @@
     "observe": "Beobachten Sie Ihren Server",
     "observeHelp": "Erkunden Sie Inferenzmetriken, Protokolle und Traces.",
     "api": "Entdecken Sie die APIs",
-    "apiHelp": "Führen Sie Ollama-, OpenAI- und Management-API-Operationen aus."
+    "apiHelp": "Führen Sie Ollama-, OpenAI- und Management-API-Operationen aus.",
+    "files": "Dateien verwalten",
+    "filesHelp": "Dateien für Chat und OpenAI-APIs hochladen, ansehen, herunterladen und löschen."
   },
   "chat": {
     "clear": "Neues Gespräch",
@@ -1137,6 +1145,19 @@
       "missingPurpose": "Wählen Sie vor dem Hochladen einen Zweck.",
       "network": "Der Server ist nicht erreichbar.",
       "unauthorized": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an."
-    }
+    },
+    "actionsFor": "Aktionen für {{name}}",
+    "viewAction": "Anzeigen",
+    "viewFile": "{{name}} anzeigen",
+    "downloadAction": "Herunterladen",
+    "copyId": "ID kopieren",
+    "previewTooLarge": "Diese Datei ist größer als {{size}} und kann hier nicht angezeigt werden. Laden Sie sie stattdessen herunter.",
+    "previewUnsupported": "Dieser Dateityp kann im Browser nicht angezeigt werden. Laden Sie ihn zum Öffnen herunter."
+  },
+  "table": {
+    "columns": "Spalten",
+    "columnsTitle": "Spalten anzeigen",
+    "resetColumns": "Zurücksetzen",
+    "columnsHelp": "Wählen Sie, welche Spalten diese Tabelle anzeigt"
   }
 }

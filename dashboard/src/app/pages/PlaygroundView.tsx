@@ -31,6 +31,22 @@ function AttachmentList({attachments,onRemove}:{attachments:Attachment[];onRemov
   </li>)}</ul>;
 }
 
+/**
+ * The collapsible Reasoning card. Its body scrolls inside a bounded box and, while the model is still thinking,
+ * follows the newest text unless the reader has scrolled up to read earlier reasoning.
+ */
+function Reasoning({text,streaming}:{text:string;streaming:boolean}):JSX.Element {
+  const {t}=useTranslation();
+  const body=useRef<HTMLDivElement>(null);
+  const pinned=useRef(true);
+  const [open,setOpen]=useState(false);
+  useLayoutEffect(()=>{const element=body.current;if(element && open && pinned.current)element.scrollTop=element.scrollHeight;},[text,open]);
+  return <details className="sa-chat-reasoning" open={open} onToggle={event=>setOpen((event.currentTarget as HTMLDetailsElement).open)}>
+    <summary>{t('chat.reasoning')}{streaming && <span className="sa-chat-reasoning__live" aria-hidden="true"/>}</summary>
+    <div ref={body} className="sa-chat-reasoning__text" tabIndex={0} onScroll={event=>{const element=event.currentTarget;pinned.current=element.scrollHeight-element.scrollTop-element.clientHeight<24;}}>{text}</div>
+  </details>;
+}
+
 type Mode = 'chat' | 'embeddings';
 type Message = {role:'user'|'assistant';content:string; metrics?: Metrics; reasoning?: string; attachments?: Attachment[]};
 type Metrics = {ttft?:number;elapsed:number;input?:number;output?:number;generation?:number};
@@ -230,18 +246,17 @@ export function PlaygroundView(): JSX.Element {
     }
   };
   return <div className="sa-playground-page">
-    <div className="sa-page__toolbar"><div><h1 className="sa-page__title">{t('playground.title')}</h1><p className="sa-heading-description">{t('text.tryAPromptStreamAResponseOr')}</p></div>
+    <div className="sa-page__toolbar sa-playground-toolbar"><h1 className="sa-page__title" title={t('text.tryAPromptStreamAResponseOr')}>{t('playground.title')}</h1>
       <div className="sa-chat-tabs">{(['chat','embeddings'] as Mode[]).map(item=><button key={item} className={`sa-btn ${mode===item?'sa-btn--primary':''}`} disabled={busy} aria-pressed={mode===item} onClick={()=>setMode(item)}>{t(`playground.${item}`)}</button>)}<button className="sa-btn" disabled={busy || !messages.length} onClick={clearConversation}>{t('chat.clear')}</button></div>
     </div>
     <div className="sa-chat-layout">
-      {mode==='chat'&&<LibrarySelectors busy={busy} onPromptChange={setSystem} onConfigurationChange={setConfiguration} onReady={setLibraryReady}/>}
       <section className="sa-chat-panel">
-        <header className="sa-chat-header"><label className="sa-filterbar__field"><span className="sa-filterbar__label">{t('playground.model')}</span><select aria-label={t('playground.model')} disabled={busy} value={model} onChange={e=>{const next=e.target.value;const nextCapabilities=capabilityMap[next] ?? {vision:false,audio:false};setModel(next);clearConversation();setAttachments(current=>current.filter(item=>attachmentGate(item.kind,nextCapabilities,item.referencedKind).allowed));}}><option value="" disabled>{t('chat.selectModel')}</option>{available.map(name=><option key={name} value={name}>{name}</option>)}</select></label></header>
+        <header className="sa-chat-header"><label className="sa-filterbar__field sa-chat-model"><span className="sa-filterbar__label">{t('playground.model')}</span><select aria-label={t('playground.model')} disabled={busy} value={model} onChange={e=>{const next=e.target.value;const nextCapabilities=capabilityMap[next] ?? {vision:false,audio:false};setModel(next);clearConversation();setAttachments(current=>current.filter(item=>attachmentGate(item.kind,nextCapabilities,item.referencedKind).allowed));}}><option value="" disabled>{t('chat.selectModel')}</option>{available.map(name=><option key={name} value={name}>{name}</option>)}</select></label>{mode==='chat'&&<LibrarySelectors busy={busy} onPromptChange={setSystem} onConfigurationChange={setConfiguration} onReady={setLibraryReady}/>}</header>
         {modelError && <p role="alert" className="sa-error">{t('models.loadError')}</p>}
         {!modelError && !available.length && <p className="sa-settings-note">{t('chat.noModels')}</p>}
         <div ref={log} tabIndex={0} className="sa-chat-messages" role="log" aria-label={t('chat.conversation')}>
           {mode==='chat' && !messages.length && <div className="sa-chat-empty"><img src="/images/sharp-logo.png" alt="SharpAI"/><h2>{t('chat.start')}</h2><p>{t('chat.startHelp')}</p></div>}
-          {mode==='chat' && messages.map((message,index)=><div key={index} className={`sa-chat-turn sa-chat-turn--${message.role}`}><article className={`sa-chat-message sa-chat-message--${message.role}`}><header><strong>{t(message.role==='user'?'chat.you':'playground.response')}</strong>{message.content && <CopyButton value={message.content}/>}</header>{message.reasoning && <details className="sa-chat-reasoning"><summary>{t('chat.reasoning')}</summary><div className="sa-chat-reasoning__text">{message.reasoning}</div></details>}<div className="sa-chat-content">{message.role==='assistant' && message.content ? <Suspense fallback={message.content}><ChatMarkdown text={message.content}/></Suspense> : message.content || (busy&&index===messages.length-1?'':message.attachments?.length?'':'—')}</div>{message.attachments?.length ? <AttachmentList attachments={message.attachments}/> : null}
+          {mode==='chat' && messages.map((message,index)=><div key={index} className={`sa-chat-turn sa-chat-turn--${message.role}`}><article className={`sa-chat-message sa-chat-message--${message.role}`}><header><strong>{t(message.role==='user'?'chat.you':'playground.response')}</strong>{message.content && <CopyButton value={message.content}/>}</header>{message.reasoning && <Reasoning text={message.reasoning} streaming={busy && index===messages.length-1}/>}<div className="sa-chat-content">{message.role==='assistant' && message.content ? <Suspense fallback={message.content}><ChatMarkdown text={message.content}/></Suspense> : message.content || (busy&&index===messages.length-1?'':message.attachments?.length?'':'—')}</div>{message.attachments?.length ? <AttachmentList attachments={message.attachments}/> : null}
             {message.metrics && message.content && <InfoPopover label={t('chat.telemetry')}><strong className="sa-metrics-title">{t('chat.telemetry')}</strong><dl className="sa-chat-metrics">{[
   {label:'chat.ttft',value:message.metrics.ttft===undefined?'—':`${number(message.metrics.ttft/1000)} s`},
   {label:'chat.totalTime',value:`${number(message.metrics.elapsed/1000)} s`},

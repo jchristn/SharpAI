@@ -89,6 +89,9 @@ test('home cards include library entry points and colored icon KPIs',async({page
 test('row actions and ID copying do not open the inspector, while inspection and deletion work',async({page})=>{
  await install(page);await page.goto('/system-prompts');
  const row=page.getByRole('row').filter({has:page.getByText('Personal instructions',{exact:true})});
+ await expect(page.getByRole('columnheader',{name:'ID',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:/^Columns/}).click();await page.getByRole('dialog',{name:'Show columns'}).getByRole('checkbox',{name:'ID',exact:true}).check();await page.keyboard.press('Escape');
+ await expect(page.getByRole('columnheader',{name:'ID',exact:true})).toBeVisible();
  await row.getByRole('button',{name:'Copy',exact:true}).first().click();await expect(page.getByRole('dialog')).toHaveCount(0);
  await row.getByRole('button',{name:'Actions',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
  await page.getByRole('menuitem',{name:'Details',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('My private instructions');

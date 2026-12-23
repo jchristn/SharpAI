@@ -75,7 +75,7 @@ status = response['status']
 headers = response['headers']
 body = response['body']
 verify(status == 400 and 'application/json' in headers.get('Content-Type', ''), 'pull POST reaches server validation; no nginx 405')
-for route in ['/settings', '/models', '/api-explorer', '/observability']:
+for route in ['/settings', '/models', '/api-explorer', '/files']:
     response = request(route)
     status = response['status']
     headers = response['headers']

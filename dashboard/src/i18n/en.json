@@ -340,7 +340,13 @@
     "counts": "{{success}} successful, {{failure}} failed",
     "requests": "Requests",
     "time": "Time (local)",
-    "hover": "Hover or focus a bar for details. Select it to filter the table."
+    "hover": "Hover or focus a bar for details. Select it to filter the table.",
+    "from": "From",
+    "to": "To",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "total": "Total",
+    "successRate": "Success rate"
   },
   "pagination": {
     "range": "{{first}}–{{last}} of {{total}}",
@@ -645,7 +651,9 @@
     "observe": "Observe your server",
     "observeHelp": "Explore inference metrics, logs, and traces.",
     "api": "Explore the APIs",
-    "apiHelp": "Run Ollama, OpenAI, and management API operations."
+    "apiHelp": "Run Ollama, OpenAI, and management API operations.",
+    "files": "Manage files",
+    "filesHelp": "Upload, preview, download, and delete files used by chat and the OpenAI APIs."
   },
   "chat": {
     "clear": "New conversation",
@@ -1137,6 +1145,19 @@
       "missingPurpose": "Choose a purpose before uploading.",
       "network": "Unable to reach the server.",
       "unauthorized": "Your session has expired. Sign in again."
-    }
+    },
+    "actionsFor": "Actions for {{name}}",
+    "viewAction": "View",
+    "viewFile": "View {{name}}",
+    "downloadAction": "Download",
+    "copyId": "Copy ID",
+    "previewTooLarge": "This file is larger than {{size}}, so it cannot be previewed here. Download it instead.",
+    "previewUnsupported": "This file type can't be shown in the browser. Download it to open it."
+  },
+  "table": {
+    "columns": "Columns",
+    "columnsTitle": "Show columns",
+    "resetColumns": "Reset",
+    "columnsHelp": "Choose which columns this table shows"
   }
 }

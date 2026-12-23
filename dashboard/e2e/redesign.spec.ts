@@ -41,7 +41,6 @@ for (const {path, heading} of [
   {path:'/request-history',heading:'Request History'},
   {path:'/inference-history',heading:'Request History'},
   {path:'/api-explorer',heading:'API Explorer'},
-  {path:'/observability',heading:'Observability'},
   {path:'/settings',heading:'Settings'},
 ]) {
   test(`${heading} at ${path} fits and remains accessible`, async ({ page }) => {
@@ -244,8 +243,12 @@ for (const {input,expected} of [
 }
 
 
-test('observability exposes all four configured service links', async ({page}) => {
+test('overview ends with the telemetry endpoints and the retired observability page redirects there', async ({page}) => {
   await page.goto('/observability');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('link',{name:'Observability'})).toHaveCount(0);
+  await expect(page.locator('.sa-content > div > :last-child')).toHaveClass(/sa-telemetry-card/);
+  await expect(page.getByRole('heading',{name:'Telemetry endpoints',exact:true})).toBeVisible();
   for (const {name,port,path} of [
   {name:'Grafana',port:9400,path:'/dashboards/f/sharpai'},
   {name:'Prometheus',port:9090,path:'/graph'},
@@ -556,9 +559,16 @@ test('files page uploads with a purpose, lists, downloads, and deletes',async({p
  expect(uploadBody).toMatch(/name="purpose"\r\n\r\nvision/);
  await expect(page.getByRole('cell',{name:'70 B'})).toBeVisible();
  const download=page.waitForEvent('download');
- await page.getByRole('button',{name:'Download red.png'}).click();
+ await page.getByRole('button',{name:'Actions for red.png'}).click();
+ await expect(page.getByRole('menu')).toBeVisible();
+ await page.getByRole('menuitem',{name:'Download',exact:true}).click();
  expect((await download).suggestedFilename()).toBe('red.png');
- await page.getByRole('button',{name:'Delete red.png'}).click();
+ await page.getByRole('button',{name:'Actions for red.png'}).click();
+ await page.getByRole('menuitem',{name:'View',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'red.png'}).locator('img')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Actions for red.png'}).click();
+ await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
  await expect(page.getByRole('dialog')).toContainText('file-'+'a'.repeat(32));
  await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();
  await expect(page.getByText('No files have been uploaded yet.')).toBeVisible();

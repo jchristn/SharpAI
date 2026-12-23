@@ -60,12 +60,45 @@ describe('Files page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('blue.png')).toBeInTheDocument();
     expect(list).toHaveBeenLastCalledWith({ purpose: undefined, limit: 100, order: 'desc', after: red.id });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete red.png' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for red.png' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Could not delete red.png: Your account does not have permission for this action.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete red.png' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for red.png' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('red.png')).toBeNull());
     expect(remove).toHaveBeenCalledWith(red.id);
+  });
+
+  it('views text, JSON and Markdown files and refuses binary ones', async () => {
+    const api = new ApiClient('');
+    const notes: FileObject = { ...red, id: 'file-cccccccccccccccccccccccccccccccc', filename: 'notes.json', bytes: 20, purpose: 'user_data' };
+    vi.spyOn(api, 'listFiles').mockResolvedValue({ object: 'list', data: [notes, red] });
+    const download = vi.spyOn(api, 'downloadFile').mockResolvedValue({ blob: new Blob(['{"answer":42}'], { type: 'application/json' }), contentType: 'application/json' });
+    mount(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for notes.json' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View' }));
+    const dialog = await screen.findByRole('dialog', { name: 'notes.json' });
+    expect(await within(dialog).findByText(/answer/)).toBeInTheDocument();
+    expect(download).toHaveBeenCalledWith(notes.id);
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('chooses columns from the pagination bar and keeps the file name', async () => {
+    localStorage.clear();
+    const api = new ApiClient('');
+    vi.spyOn(api, 'listFiles').mockResolvedValue({ object: 'list', data: [red] });
+    mount(api);
+    await screen.findByText('red.png');
+    fireEvent.click(screen.getByRole('button', { name: /Columns/ }));
+    const panel = screen.getByRole('dialog', { name: 'Show columns' });
+    expect(within(panel).getByRole('checkbox', { name: 'File name' })).toBeDisabled();
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'ID' }));
+    expect(screen.queryByRole('columnheader', { name: 'ID' })).toBeNull();
+    expect(JSON.parse(localStorage.getItem('sharpai.columns.files') ?? '{}').visible).not.toContain('id');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Reset' }));
+    expect(screen.getByRole('columnheader', { name: 'ID' })).toBeInTheDocument();
   });
 });

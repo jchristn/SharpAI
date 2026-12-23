@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/ApiClient';
 import { DEFAULT_FILE_PURPOSE, FILE_PURPOSES, fileErrorKey, saveBlob } from '../../api/files';
 import type { FileObject } from '../../api/files';
-import { ConfirmModal, CopyableId, DataTable } from '../../components/ui';
+import { ActionMenu, ConfirmModal, CopyableId, DataTable } from '../../components/ui';
+import { copyToClipboard } from '../../components/ui/clipboard';
+import { FilePreview } from './FilePreview';
 import type { Column } from '../../components/ui';
 import { formatBytes, formatDateTime } from '../../i18n/format';
 import { useApi } from '../ApiProvider';
@@ -40,6 +42,7 @@ export function FilesView(): JSX.Element {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [dragging, setDragging] = useState(false);
   const [confirm, setConfirm] = useState<FileObject | null>(null);
+  const [viewing, setViewing] = useState<FileObject | null>(null);
   const [seenPurposes, setSeenPurposes] = useState<string[]>([]);
 
   const describe = useCallback((err: unknown): string => {
@@ -134,15 +137,17 @@ export function FilesView(): JSX.Element {
 
   const filterOptions = Array.from(new Set([...FILE_PURPOSES, ...seenPurposes]));
   const columns: Column<FileObject>[] = [
-    { key: 'filename', width: '28%', header: t('files.colFilename'), render: row => <span className="sa-files-name" title={row.filename}>{row.filename}</span> },
+    { key: 'filename', width: '30%', required: true, header: t('files.colFilename'), render: row => <button type="button" className="sa-link-button sa-files-name" title={t('files.viewFile', { name: row.filename })} onClick={() => setViewing(row)}>{row.filename}</button> },
     { key: 'id', width: '24%', header: t('files.colId'), render: row => <CopyableId value={row.id} truncateTo={14} /> },
     { key: 'size', width: '10%', header: t('files.colSize'), render: row => formatBytes(row.bytes, i18n.language) },
-    { key: 'purpose', width: '12%', header: t('files.colPurpose'), render: row => <code>{row.purpose}</code> },
-    { key: 'created', width: '16%', header: t('files.colCreated'), render: row => formatDateTime(row.created_at * 1000, i18n.language) },
-    { key: 'actions', width: '10%', header: '', render: row => <div className="sa-files-actions">
-      <button type="button" className="sa-btn sa-btn--ghost sa-btn--icon" aria-label={t('files.download', { name: row.filename })} onClick={() => void download(row)}><Icon name="download" /></button>
-      <button type="button" className="sa-btn sa-btn--ghost sa-btn--icon" aria-label={t('files.delete', { name: row.filename })} onClick={() => setConfirm(row)}><Icon name="trash" /></button>
-    </div> },
+    { key: 'purpose', width: '13%', header: t('files.colPurpose'), render: row => <code>{row.purpose}</code> },
+    { key: 'created', width: '17%', header: t('files.colCreated'), render: row => formatDateTime(row.created_at * 1000, i18n.language) },
+    { key: 'actions', width: '6%', header: '', render: row => <div className="sa-files-actions"><ActionMenu label={t('files.actionsFor', { name: row.filename })} items={[
+      { label: t('files.viewAction'), help: t('files.viewFile', { name: row.filename }), onClick: () => setViewing(row) },
+      { label: t('files.downloadAction'), help: t('files.download', { name: row.filename }), onClick: () => void download(row) },
+      { label: t('files.copyId'), onClick: () => void copyToClipboard(row.id) },
+      { label: t('common.delete'), danger: true, help: t('files.delete', { name: row.filename }), onClick: () => setConfirm(row) },
+    ]} /></div> },
   ];
 
   return <div className="sa-files-page">
@@ -159,23 +164,19 @@ export function FilesView(): JSX.Element {
       </div>
     </div>
 
-    <section className="sa-files-upload" aria-label={t('files.uploads')}>
-      <div className={`sa-dropzone ${dragging ? 'sa-dropzone--active' : ''}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-        <Icon name="upload" />
-        <strong>{t('files.dropzone')}</strong>
-        <button type="button" className="sa-btn sa-btn--primary" onClick={() => input.current?.click()}>{t('files.choose')}</button>
-        <input ref={input} type="file" multiple hidden aria-label={t('files.choose')} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void upload(files); }} />
-        <small>{t('files.uploadHelp')}</small>
-      </div>
-      <div className="sa-files-purpose">
-        <label className="sa-filterbar__field"><span className="sa-filterbar__label">{t('files.purpose')}</span>
+    <section className={`sa-dropzone ${dragging ? 'sa-dropzone--active' : ''}`} aria-label={t('files.uploads')} onDragOver={onDragOver} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }} onDrop={onDrop}>
+      <span className="sa-dropzone__icon"><Icon name="upload" /></span>
+      <div className="sa-dropzone__text"><strong>{t('files.dropzone')}</strong><small>{t('files.uploadHelp')}</small></div>
+      <div className="sa-dropzone__controls">
+        <label className="sa-inline-field"><span>{t('files.purpose')}</span>
           <select value={purposeChoice} onChange={event => setPurposeChoice(event.target.value)}>
             {FILE_PURPOSES.map(option => <option key={option} value={option}>{option}</option>)}
             <option value={OTHER}>{t('files.purposeOther')}</option>
           </select>
         </label>
-        {purposeChoice === OTHER && <label className="sa-filterbar__field"><span className="sa-filterbar__label">{t('files.customPurpose')}</span>
-          <input value={customPurpose} placeholder={t('files.customPurposePlaceholder')} onChange={event => setCustomPurpose(event.target.value)} /></label>}
+        {purposeChoice === OTHER && <input className="sa-dropzone__custom" aria-label={t('files.customPurpose')} value={customPurpose} placeholder={t('files.customPurposePlaceholder')} onChange={event => setCustomPurpose(event.target.value)} />}
+        <button type="button" className="sa-btn sa-btn--primary" onClick={() => input.current?.click()}>{t('files.choose')}</button>
+        <input ref={input} type="file" multiple hidden aria-label={t('files.choose')} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void upload(files); }} />
       </div>
     </section>
 
@@ -195,11 +196,14 @@ export function FilesView(): JSX.Element {
       columns={columns}
       rows={rows}
       rowKey={row => row.id}
+      tableId="files"
       loading={loading}
       error={error}
       emptyMessage={filter ? t('files.emptyFiltered') : t('files.empty')}
     />
     {hasMore && !loading && <div className="sa-files-more"><button type="button" className="sa-btn" disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? t('common.loading') : t('files.loadMore')}</button></div>}
+
+    <FilePreview file={viewing} onClose={() => setViewing(null)} />
 
     <ConfirmModal
       open={confirm !== null}

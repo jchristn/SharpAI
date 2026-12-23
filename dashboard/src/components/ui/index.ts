@@ -32,3 +32,5 @@ export type { ActionMenuProps, ActionMenuItem } from './ActionMenu';
 
 export { ActivityChart } from './ActivityChart';
 export type { ActivityChartProps, ActivityBucket } from './ActivityChart';
+export { ColumnsControl } from './ColumnsControl';
+export type { ColumnChoice, ColumnsControlProps } from './ColumnsControl';

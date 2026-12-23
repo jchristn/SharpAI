@@ -30,12 +30,12 @@ export function LibraryView({kind}:{kind:LibraryKind}):JSX.Element {
  },[api,kind,tenant,load,revision,t]);
  const visible=owner?.api===api&&owner.kind===kind&&owner.tenant===tenant;
  const columns:Column<LibraryItem>[]=[
-  {key:'id',header:t('admin.id'),render:row=><CopyableId value={row.Id}/>},
-  {key:'name',header:t('admin.name'),help:t('library.nameHelp'),render:row=><strong>{row.Name}</strong>},
+  {key:'id',defaultHidden:true,header:t('admin.id'),render:row=><CopyableId value={row.Id}/>},
+  {key:'name',required:true,header:t('admin.name'),help:t('library.nameHelp'),render:row=><strong>{row.Name}</strong>},
   {key:'scope',header:t('library.scope'),help:t('library.scopeHelp'),render:row=><span className={`sa-scope sa-scope--${row.Scope.toLowerCase()}`}>{t(`library.${row.Scope}`)}</span>},
   {key:'description',header:t('library.description'),help:t('library.descriptionHelp'),render:row=>row.Description||'—'},
-  {key:'tenantId',header:t('details.TenantId'),render:row=>row.TenantId?<CopyableId value={row.TenantId}/>:'—'},
-  {key:'userId',header:t('details.UserId'),render:row=>row.UserId?<CopyableId value={row.UserId}/>:'—'},
+  {key:'tenantId',defaultHidden:true,header:t('details.TenantId'),render:row=>row.TenantId?<CopyableId value={row.TenantId}/>:'—'},
+  {key:'userId',defaultHidden:true,header:t('details.UserId'),render:row=>row.UserId?<CopyableId value={row.UserId}/>:'—'},
   {key:'modified',header:t('library.updated'),render:row=>formatDateTime(row.UpdatedUtc,i18n.language)},
   {key:'actions',header:'',render:row=><ActionMenu items={[
    {label:t('requestHistory.details'),help:t('help.inspect'),onClick:()=>setPreview(row)},

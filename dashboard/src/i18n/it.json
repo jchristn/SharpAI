@@ -340,7 +340,13 @@
     "counts": "{{success}} riuscito, {{failure}} fallito",
     "requests": "Richieste",
     "time": "Ora (locale)",
-    "hover": "Passa il mouse o metti a fuoco una barra per i dettagli. Selezionalo per filtrare la tabella."
+    "hover": "Passa il mouse o metti a fuoco una barra per i dettagli. Selezionalo per filtrare la tabella.",
+    "from": "Da",
+    "to": "A",
+    "succeeded": "Riuscite",
+    "failed": "Non riuscite",
+    "total": "Totale",
+    "successRate": "Tasso di successo"
   },
   "pagination": {
     "range": "{{first}}–{{last}} di {{total}}",
@@ -645,7 +651,9 @@
     "observe": "Osserva il tuo server",
     "observeHelp": "Esplora metriche, log e tracce di inferenza.",
     "api": "Esplora le API",
-    "apiHelp": "Eseguire Ollama, OpenAI e operazioni API di gestione."
+    "apiHelp": "Eseguire Ollama, OpenAI e operazioni API di gestione.",
+    "files": "Gestisci file",
+    "filesHelp": "Carica, visualizza, scarica ed elimina i file usati dalla chat e dalle API OpenAI."
   },
   "chat": {
     "clear": "Nuova conversazione",
@@ -1137,6 +1145,19 @@
       "missingPurpose": "Scegli uno scopo prima di caricare.",
       "network": "Impossibile raggiungere il server.",
       "unauthorized": "La sessione è scaduta. Accedi di nuovo."
-    }
+    },
+    "actionsFor": "Azioni per {{name}}",
+    "viewAction": "Visualizza",
+    "viewFile": "Visualizza {{name}}",
+    "downloadAction": "Scarica",
+    "copyId": "Copia ID",
+    "previewTooLarge": "Questo file supera {{size}}, quindi non può essere visualizzato qui. Scaricalo.",
+    "previewUnsupported": "Questo tipo di file non può essere mostrato nel browser. Scaricalo per aprirlo."
+  },
+  "table": {
+    "columns": "Colonne",
+    "columnsTitle": "Mostra colonne",
+    "resetColumns": "Ripristina",
+    "columnsHelp": "Scegli quali colonne mostra questa tabella"
   }
 }

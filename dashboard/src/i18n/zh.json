@@ -340,7 +340,13 @@
     "counts": "{{success}}成功，{{failure}}失败",
     "requests": "请求",
     "time": "时间（本地）",
-    "hover": "将鼠标悬停或聚焦在栏上以查看详细信息。选择它来过滤表。"
+    "hover": "将鼠标悬停或聚焦在栏上以查看详细信息。选择它来过滤表。",
+    "from": "开始",
+    "to": "结束",
+    "succeeded": "成功",
+    "failed": "失败",
+    "total": "总计",
+    "successRate": "成功率"
   },
   "pagination": {
     "range": "{{total}}的{{first}}-{{last}}",
@@ -645,7 +651,9 @@
     "observe": "观察您的服务器",
     "observeHelp": "探索推理度量、日志和踪迹。",
     "api": "探索API",
-    "apiHelp": "运行Ollama、OpenAI和管理API操作。"
+    "apiHelp": "运行Ollama、OpenAI和管理API操作。",
+    "files": "管理文件",
+    "filesHelp": "上传、预览、下载和删除聊天及 OpenAI API 使用的文件。"
   },
   "chat": {
     "clear": "新对话",
@@ -1137,6 +1145,19 @@
       "missingPurpose": "上传前请选择用途。",
       "network": "无法连接到服务器。",
       "unauthorized": "您的会话已过期，请重新登录。"
-    }
+    },
+    "actionsFor": "{{name}} 的操作",
+    "viewAction": "查看",
+    "viewFile": "查看 {{name}}",
+    "downloadAction": "下载",
+    "copyId": "复制 ID",
+    "previewTooLarge": "此文件大于 {{size}}，无法在此预览，请下载。",
+    "previewUnsupported": "浏览器无法显示此文件类型，请下载后打开。"
+  },
+  "table": {
+    "columns": "列",
+    "columnsTitle": "显示列",
+    "resetColumns": "重置",
+    "columnsHelp": "选择此表显示哪些列"
   }
 }

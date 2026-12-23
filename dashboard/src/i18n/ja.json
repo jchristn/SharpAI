@@ -340,7 +340,13 @@
     "counts": "{{success}} は成功、{{failure}} は失敗",
     "requests": "リクエスト",
     "time": "時間（ローカル）",
-    "hover": "バーにマウスを置くかフォーカスすると詳細が表示されます。それを選択してテーブルをフィルターします。"
+    "hover": "バーにマウスを置くかフォーカスすると詳細が表示されます。それを選択してテーブルをフィルターします。",
+    "from": "開始",
+    "to": "終了",
+    "succeeded": "成功",
+    "failed": "失敗",
+    "total": "合計",
+    "successRate": "成功率"
   },
   "pagination": {
     "range": "{{total}}の{{first}}～{{last}}",
@@ -645,7 +651,9 @@
     "observe": "サーバーを観察してください",
     "observeHelp": "推論メトリクス、ログ、およびトレースを調査する。",
     "api": "APIを調べる",
-    "apiHelp": "Ｏｌｌａｍａ、ＯｐｅｎＡＩ、および管理ＡＰＩオペレーションを実行する。"
+    "apiHelp": "Ｏｌｌａｍａ、ＯｐｅｎＡＩ、および管理ＡＰＩオペレーションを実行する。",
+    "files": "ファイルを管理",
+    "filesHelp": "チャットと OpenAI API で使うファイルをアップロード、プレビュー、ダウンロード、削除します。"
   },
   "chat": {
     "clear": "新しい会話",
@@ -1137,6 +1145,19 @@
       "missingPurpose": "アップロードする前に用途を選択してください。",
       "network": "サーバーに接続できません。",
       "unauthorized": "セッションの有効期限が切れました。もう一度サインインしてください。"
-    }
+    },
+    "actionsFor": "{{name}} の操作",
+    "viewAction": "表示",
+    "viewFile": "{{name}} を表示",
+    "downloadAction": "ダウンロード",
+    "copyId": "ID をコピー",
+    "previewTooLarge": "このファイルは {{size}} を超えるため、ここではプレビューできません。ダウンロードしてください。",
+    "previewUnsupported": "この種類のファイルはブラウザーで表示できません。ダウンロードして開いてください。"
+  },
+  "table": {
+    "columns": "列",
+    "columnsTitle": "表示する列",
+    "resetColumns": "リセット",
+    "columnsHelp": "この表に表示する列を選択します"
   }
 }

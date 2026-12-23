@@ -52,7 +52,7 @@ for (const section of ['api','inference','embeddings']) {
     await expect(method).toBeVisible();
     const methodHeight = await method.evaluate(element => element.getBoundingClientRect().height);
     const controls = await page.locator('.sa-filterbar__field input,.sa-filterbar__field select').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
-    expect(methodHeight).toBe(32);
+    expect(methodHeight).toBe(28);
     expect(controls.every(height => height === methodHeight)).toBe(true);
     await expect(page.locator('.sa-sidebar__brand img')).toHaveAttribute('src','/images/sharp-logo.svg');
     const iconSizes=await page.locator('.sa-topbar__actions svg:not(.sa-utility-icon)').evaluateAll(elements=>elements.map(element=>({width:element.getBoundingClientRect().width,height:element.getBoundingClientRect().height})));

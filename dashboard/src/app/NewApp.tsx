@@ -10,7 +10,6 @@ import { ApiExplorerView } from './pages/ApiExplorerView';
 import { FilesView } from './pages/FilesView';
 import { HomeView } from './pages/HomeView';
 import { ModelsView } from './pages/ModelsView';
-import { ObservabilityView } from './pages/ObservabilityView';
 import { PlaygroundView } from './pages/PlaygroundView';
 import { RequestHistoryView } from './pages/RequestHistoryView';
 import { AdministrationProvider } from './AdministrationProvider';
@@ -27,7 +26,6 @@ const NAV: NavItem[] = [
   { path: '/files', labelKey: 'nav.files', group: 'models' },
   { path: '/request-history', labelKey: 'nav.requestHistory', group: 'operations' },
   { path: '/api-explorer', labelKey: 'nav.apiExplorer', group: 'operations' },
-  { path: '/observability', labelKey: 'nav.observability', group: 'operations' },
   {path:'/access',labelKey:'nav.access',group:'system'},
   { path: '/settings', labelKey: 'nav.settings', group: 'system' },
 ];
@@ -61,7 +59,7 @@ export function NewApp({ baseUrl, version = '5.0.0' }: NewAppProps): JSX.Element
             <Route path="/inference-history" element={<Navigate to="/request-history/inference" replace/>} />
             <Route path="/embeddings-history" element={<Navigate to="/request-history/embeddings" replace/>} />
             <Route path="/api-explorer" element={<ApiExplorerView />} />
-            <Route path="/observability" element={<ObservabilityView />} />
+            <Route path="/observability" element={<Navigate to="/" replace />} />
             {(['tenants','users','credentials','roles','permissions','assignments','sessions','audit'] satisfies AdministrationSection[]).map(section=><Route key={section} path={`/${section}`} element={<AccessView section={section}/>}/>)}
             <Route path="/access" element={<AccessView/>}/>
             {(['tenants','users','credentials','roles','permissions','assignments','sessions','audit'] satisfies AdministrationSection[]).map(section=><Route key={section} path={`/access/${section}`} element={<AccessView section={section}/>}/>)}
