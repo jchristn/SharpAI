@@ -153,6 +153,31 @@
       "type": "string"
     },
     {
+      "key": "responseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fileId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uploadPath",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "audioPath",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "audioModel",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "newUserEmail",
       "value": "example@sharpai.local",
       "type": "string"
@@ -1813,6 +1838,333 @@
       "name": "OpenAI APIs",
       "item": [
         {
+          "name": "Audio",
+          "item": [
+            {
+              "id": "01509d71-b2f7-5285-8f01-45e47d868d3b",
+              "name": "POST /v1/audio/transcriptions",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/audio/transcriptions",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "audio",
+                    "transcriptions"
+                  ]
+                },
+                "description": "Transcribe speech (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** multipart/form-data fields file (audio) and model.\n\n**Success response:** json (default): {text, usage: {type: \"duration\", seconds}}; text: plain text; verbose_json: {task: \"transcribe\", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.\n\nTranscribes speech by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: \"...\") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), language (ISO-639-1 hint), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Transcribes speech with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional language, prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "src": "{{audioPath}}",
+                      "type": "file"
+                    },
+                    {
+                      "key": "model",
+                      "value": "{{audioModel}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "response_format",
+                      "value": "json",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/audio/transcriptions",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "audio",
+                        "transcriptions"
+                      ]
+                    },
+                    "description": "Transcribe speech (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** multipart/form-data fields file (audio) and model.\n\n**Success response:** json (default): {text, usage: {type: \"duration\", seconds}}; text: plain text; verbose_json: {task: \"transcribe\", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.\n\nTranscribes speech by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: \"...\") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), language (ISO-639-1 hint), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Transcribes speech with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional language, prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "src": "{{audioPath}}",
+                          "type": "file"
+                        },
+                        {
+                          "key": "model",
+                          "value": "{{audioModel}}",
+                          "type": "text"
+                        },
+                        {
+                          "key": "response_format",
+                          "value": "json",
+                          "type": "text"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"text\": \"Hello world, this is a test.\",\n  \"usage\": {\n    \"type\": \"duration\",\n    \"seconds\": 2\n  }\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/audio/transcriptions",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "audio",
+                        "transcriptions"
+                      ]
+                    },
+                    "description": "Transcribe speech (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** multipart/form-data fields file (audio) and model.\n\n**Success response:** json (default): {text, usage: {type: \"duration\", seconds}}; text: plain text; verbose_json: {task: \"transcribe\", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.\n\nTranscribes speech by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: \"...\") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), language (ISO-639-1 hint), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Transcribes speech with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional language, prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "src": "{{audioPath}}",
+                          "type": "file"
+                        },
+                        {
+                          "key": "model",
+                          "value": "{{audioModel}}",
+                          "type": "text"
+                        },
+                        {
+                          "key": "response_format",
+                          "value": "json",
+                          "type": "text"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('Transcript returned', () => pm.expect(pm.response.json().text).to.be.a('string'));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "5596efd0-29ca-5c35-b1e3-40f5d115f697",
+              "name": "POST /v1/audio/translations",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/audio/translations",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "audio",
+                    "translations"
+                  ]
+                },
+                "description": "Translate speech to English (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** multipart/form-data fields file (audio) and model.\n\n**Success response:** json (default): {text, usage: {type: \"duration\", seconds}}; text: plain text; verbose_json: {task: \"translate\", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.\n\nTranslates speech into English text by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: \"...\") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Translates speech into English text with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "src": "{{audioPath}}",
+                      "type": "file"
+                    },
+                    {
+                      "key": "model",
+                      "value": "{{audioModel}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "response_format",
+                      "value": "json",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/audio/translations",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "audio",
+                        "translations"
+                      ]
+                    },
+                    "description": "Translate speech to English (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** multipart/form-data fields file (audio) and model.\n\n**Success response:** json (default): {text, usage: {type: \"duration\", seconds}}; text: plain text; verbose_json: {task: \"translate\", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.\n\nTranslates speech into English text by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: \"...\") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Translates speech into English text with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "src": "{{audioPath}}",
+                          "type": "file"
+                        },
+                        {
+                          "key": "model",
+                          "value": "{{audioModel}}",
+                          "type": "text"
+                        },
+                        {
+                          "key": "response_format",
+                          "value": "json",
+                          "type": "text"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"text\": \"Hello world, this is a test.\",\n  \"usage\": {\n    \"type\": \"duration\",\n    \"seconds\": 2\n  }\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/audio/translations",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "audio",
+                        "translations"
+                      ]
+                    },
+                    "description": "Translate speech to English (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** multipart/form-data fields file (audio) and model.\n\n**Success response:** json (default): {text, usage: {type: \"duration\", seconds}}; text: plain text; verbose_json: {task: \"translate\", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.\n\nTranslates speech into English text by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: \"...\") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Translates speech into English text with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "src": "{{audioPath}}",
+                          "type": "file"
+                        },
+                        {
+                          "key": "model",
+                          "value": "{{audioModel}}",
+                          "type": "text"
+                        },
+                        {
+                          "key": "response_format",
+                          "value": "json",
+                          "type": "text"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('Transcript returned', () => pm.expect(pm.response.json().text).to.be.a('string'));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "Inference",
           "item": [
             {
@@ -1840,7 +2192,7 @@
                     "completions"
                   ]
                 },
-                "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.",
+                "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:\"file\", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"stream\": false,\n  \"max_tokens\": {{maxTokens}}\n}",
@@ -1876,7 +2228,7 @@
                         "completions"
                       ]
                     },
-                    "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:\"file\", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"stream\": false,\n  \"max_tokens\": {{maxTokens}}\n}",
@@ -1921,7 +2273,7 @@
                         "completions"
                       ]
                     },
-                    "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.",
+                    "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:\"file\", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"stream\": false,\n  \"max_tokens\": {{maxTokens}}\n}",
@@ -1986,7 +2338,7 @@
                     "completions"
                   ]
                 },
-                "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.\n\nThis variant verifies terminal records and, for OpenAI, an explicit usage chunk.",
+                "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:\"file\", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.\n\nThis variant verifies terminal records and, for OpenAI, an explicit usage chunk.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"stream\": true,\n  \"max_tokens\": {{maxTokens}},\n  \"stream_options\": {\n    \"include_usage\": true\n  }\n}",
@@ -2022,7 +2374,7 @@
                         "completions"
                       ]
                     },
-                    "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.\n\nThis variant verifies terminal records and, for OpenAI, an explicit usage chunk.",
+                    "description": "Generate chat completion (OpenAI-compatible)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.\n\n**Success response:** OpenAIGenerateChatCompletionResult; see the response DTO and streaming contract below.\n\n**Field reference:** [`OpenAIGenerateChatCompletionRequest`](#openaigeneratechatcompletionrequest), [`OpenAIGenerateChatCompletionResult`](#openaigeneratechatcompletionresult) in REST_API.md.\n\nmodel and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.\n\n**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:\"file\", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.\n\n**Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.\n\nThis variant verifies terminal records and, for OpenAI, an explicit usage chunk.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"stream\": true,\n  \"max_tokens\": {{maxTokens}},\n  \"stream_options\": {\n    \"include_usage\": true\n  }\n}",
@@ -2443,6 +2795,633 @@
                       "pm.test('One vector per input', () => pm.expect(vectors.length).to.eql(2));",
                       "pm.test('Finite nonzero vectors with consistent dimensions', () => { pm.expect(vectors[0].length).to.be.above(0); for (const vector of vectors) { pm.expect(vector.length).to.eql(vectors[0].length); pm.expect(vector.every(value => typeof value === 'number' && Number.isFinite(value))).to.eql(true); pm.expect(vector.some(value => value !== 0)).to.eql(true); } });",
                       "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Files",
+          "item": [
+            {
+              "id": "6f1888bb-36aa-55d4-b325-d3276a890d25",
+              "name": "GET /v1/files",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "files"
+                  ],
+                  "query": [
+                    {
+                      "key": "purpose",
+                      "value": "user_data",
+                      "description": "Only files with this purpose.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "100",
+                      "description": "1 to 10000; default 10000.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "order",
+                      "value": "desc",
+                      "description": "asc or desc by created_at; default desc.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "after",
+                      "value": "{{fileId}}",
+                      "description": "Return files after this file id.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List files (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Query parameters (optional):**\n- `purpose`: Only files with this purpose.\n- `limit`: 1 to 10000; default 10000.\n- `order`: asc or desc by created_at; default desc.\n- `after`: Return files after this file id.\n\n**Success response:** {object: \"list\", data: [{id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}], first_id, last_id, has_more}.\n\nFiles are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Lists the caller tenant's files as {object:\"list\", data, first_id, last_id, has_more}. Query: purpose, limit (1-10000, default 10000), order (asc or desc by created_at, default desc), after (file id).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files"
+                      ],
+                      "query": [
+                        {
+                          "key": "purpose",
+                          "value": "user_data",
+                          "description": "Only files with this purpose.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "100",
+                          "description": "1 to 10000; default 10000.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "order",
+                          "value": "desc",
+                          "description": "asc or desc by created_at; default desc.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "after",
+                          "value": "{{fileId}}",
+                          "description": "Return files after this file id.",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "List files (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Query parameters (optional):**\n- `purpose`: Only files with this purpose.\n- `limit`: 1 to 10000; default 10000.\n- `order`: asc or desc by created_at; default desc.\n- `after`: Return files after this file id.\n\n**Success response:** {object: \"list\", data: [{id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}], first_id, last_id, has_more}.\n\nFiles are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Lists the caller tenant's files as {object:\"list\", data, first_id, last_id, has_more}. Query: purpose, limit (1-10000, default 10000), order (asc or desc by created_at, default desc), after (file id).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"id\": \"file-00000000000000000000000000000000\",\n      \"object\": \"file\",\n      \"bytes\": 5,\n      \"created_at\": 1767225600,\n      \"filename\": \"notes.txt\",\n      \"purpose\": \"user_data\",\n      \"status\": \"processed\",\n      \"status_details\": null,\n      \"expires_at\": null\n    }\n  ],\n  \"first_id\": \"file-00000000000000000000000000000000\",\n  \"last_id\": \"file-00000000000000000000000000000000\",\n  \"has_more\": false\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files"
+                      ],
+                      "query": [
+                        {
+                          "key": "purpose",
+                          "value": "user_data",
+                          "description": "Only files with this purpose.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "100",
+                          "description": "1 to 10000; default 10000.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "order",
+                          "value": "desc",
+                          "description": "asc or desc by created_at; default desc.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "after",
+                          "value": "{{fileId}}",
+                          "description": "Return files after this file id.",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "List files (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Query parameters (optional):**\n- `purpose`: Only files with this purpose.\n- `limit`: 1 to 10000; default 10000.\n- `order`: asc or desc by created_at; default desc.\n- `after`: Return files after this file id.\n\n**Success response:** {object: \"list\", data: [{id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}], first_id, last_id, has_more}.\n\nFiles are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Lists the caller tenant's files as {object:\"list\", data, first_id, last_id, has_more}. Query: purpose, limit (1-10000, default 10000), order (asc or desc by created_at, default desc), after (file id).\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "5046c65d-4332-50cb-86bb-8a6c497b9982",
+              "name": "POST /v1/files",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "files"
+                  ]
+                },
+                "description": "Upload a file (OpenAI Files API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** multipart/form-data fields file and purpose.\n\n**Success response:** {id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}.\n\nmultipart/form-data with file and purpose (any non-empty string, for example vision or user_data). Uploads larger than Storage.MaxUploadBytes (default 104857600) return 413; a chunked upload without Content-Length returns 411. Reference the id from chat content ({type: \"file\", file: {file_id}}) or Responses content (input_image or input_file with file_id): images and audio become model media input, UTF-8 text files are inlined into the prompt, other types return 400. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** multipart/form-data with file (required) and purpose (required, any non-empty string such as vision or user_data). Returns {id:\"file-...\", object:\"file\", bytes, created_at, filename, purpose, status:\"processed\", expires_at:null}. Files are stored per tenant under Storage.FilesDirectory; uploads larger than Storage.MaxUploadBytes (default 100 MiB) return 413. Reference the id in chat (file parts) or Responses (input_image/input_file) content.\n\n**Declared responses:** 200, 413. Protected operations can also return 401; authorization checks can return 403.",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "purpose",
+                      "value": "user_data",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "src": "{{uploadPath}}",
+                      "type": "file"
+                    }
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files"
+                      ]
+                    },
+                    "description": "Upload a file (OpenAI Files API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** multipart/form-data fields file and purpose.\n\n**Success response:** {id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}.\n\nmultipart/form-data with file and purpose (any non-empty string, for example vision or user_data). Uploads larger than Storage.MaxUploadBytes (default 104857600) return 413; a chunked upload without Content-Length returns 411. Reference the id from chat content ({type: \"file\", file: {file_id}}) or Responses content (input_image or input_file with file_id): images and audio become model media input, UTF-8 text files are inlined into the prompt, other types return 400. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** multipart/form-data with file (required) and purpose (required, any non-empty string such as vision or user_data). Returns {id:\"file-...\", object:\"file\", bytes, created_at, filename, purpose, status:\"processed\", expires_at:null}. Files are stored per tenant under Storage.FilesDirectory; uploads larger than Storage.MaxUploadBytes (default 100 MiB) return 413. Reference the id in chat (file parts) or Responses (input_image/input_file) content.\n\n**Declared responses:** 200, 413. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "purpose",
+                          "value": "user_data",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "src": "{{uploadPath}}",
+                          "type": "file"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"file-00000000000000000000000000000000\",\n  \"object\": \"file\",\n  \"bytes\": 5,\n  \"created_at\": 1767225600,\n  \"filename\": \"notes.txt\",\n  \"purpose\": \"user_data\",\n  \"status\": \"processed\",\n  \"status_details\": null,\n  \"expires_at\": null\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files"
+                      ]
+                    },
+                    "description": "Upload a file (OpenAI Files API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** multipart/form-data fields file and purpose.\n\n**Success response:** {id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}.\n\nmultipart/form-data with file and purpose (any non-empty string, for example vision or user_data). Uploads larger than Storage.MaxUploadBytes (default 104857600) return 413; a chunked upload without Content-Length returns 411. Reference the id from chat content ({type: \"file\", file: {file_id}}) or Responses content (input_image or input_file with file_id): images and audio become model media input, UTF-8 text files are inlined into the prompt, other types return 400. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** multipart/form-data with file (required) and purpose (required, any non-empty string such as vision or user_data). Returns {id:\"file-...\", object:\"file\", bytes, created_at, filename, purpose, status:\"processed\", expires_at:null}. Files are stored per tenant under Storage.FilesDirectory; uploads larger than Storage.MaxUploadBytes (default 100 MiB) return 413. Reference the id in chat (file parts) or Responses (input_image/input_file) content.\n\n**Declared responses:** 200, 413. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "purpose",
+                          "value": "user_data",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "src": "{{uploadPath}}",
+                          "type": "file"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "const uploaded = pm.response.json();",
+                      "pm.test('File object returned', () => pm.expect(uploaded.id).to.match(/^file-/));",
+                      "pm.environment.set('fileId', uploaded.id);",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "f5c67830-2758-5920-a7b3-73ce2fb0884e",
+              "name": "GET /v1/files/{id}",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "files",
+                    "{{fileId}}"
+                  ]
+                },
+                "description": "Retrieve file metadata (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}.\n\nUnknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns the file object. Unknown ids, or ids of another tenant, return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files",
+                        "{{fileId}}"
+                      ]
+                    },
+                    "description": "Retrieve file metadata (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}.\n\nUnknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns the file object. Unknown ids, or ids of another tenant, return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"file-00000000000000000000000000000000\",\n  \"object\": \"file\",\n  \"bytes\": 5,\n  \"created_at\": 1767225600,\n  \"filename\": \"notes.txt\",\n  \"purpose\": \"user_data\",\n  \"status\": \"processed\",\n  \"status_details\": null,\n  \"expires_at\": null\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files",
+                        "{{fileId}}"
+                      ]
+                    },
+                    "description": "Retrieve file metadata (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id: \"file-<32 hex>\", object: \"file\", bytes, created_at, filename, purpose, status: \"processed\", status_details: null, expires_at: null}.\n\nUnknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns the file object. Unknown ids, or ids of another tenant, return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "370e05e0-5ff4-53f9-908f-2b62e46794f6",
+              "name": "DELETE /v1/files/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "files",
+                    "{{fileId}}"
+                  ]
+                },
+                "description": "Delete a file (OpenAI Files API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"file\", deleted: true}.\n\nUnknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Deletes the file and returns {id, object:\"file\", deleted:true}. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files",
+                        "{{fileId}}"
+                      ]
+                    },
+                    "description": "Delete a file (OpenAI Files API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"file\", deleted: true}.\n\nUnknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Deletes the file and returns {id, object:\"file\", deleted:true}. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"file-00000000000000000000000000000000\",\n  \"object\": \"file\",\n  \"deleted\": true\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files",
+                        "{{fileId}}"
+                      ]
+                    },
+                    "description": "Delete a file (OpenAI Files API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"file\", deleted: true}.\n\nUnknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Deletes the file and returns {id, object:\"file\", deleted:true}. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "1d7a44ac-5f9e-51ec-9092-13999067e091",
+              "name": "GET /v1/files/{id}/content",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}/content",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "files",
+                    "{{fileId}}",
+                    "content"
+                  ]
+                },
+                "description": "Download file content (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** The stored bytes, with the content type recorded at upload.\n\nUnknown ids return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns the stored bytes with the content type recorded at upload.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}/content",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files",
+                        "{{fileId}}",
+                        "content"
+                      ]
+                    },
+                    "description": "Download file content (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** The stored bytes, with the content type recorded at upload.\n\nUnknown ids return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns the stored bytes with the content type recorded at upload.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "text/plain"
+                    }
+                  ],
+                  "body": "hello"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/files/{{fileId}}/content",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "files",
+                        "{{fileId}}",
+                        "content"
+                      ]
+                    },
+                    "description": "Download file content (OpenAI Files API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** The stored bytes, with the content type recorded at upload.\n\nUnknown ids return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns the stored bytes with the content type recorded at upload.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));"
                     ]
                   }
                 }
@@ -2951,6 +3930,930 @@
                       ]
                     },
                     "description": "Delete a model (OpenAI-compatible)\n\n**Authorization:** Model Delete.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"model\", deleted: true}; removes the registered model and its managed files like /api/delete.\n\nModel names containing a slash may be sent URL-encoded as one segment (/v1/models/owner%2Fname) or as two raw segments (/v1/models/owner/name). An unknown model returns 404 with the OpenAI envelope {error: {message, type: \"invalid_request_error\", param: \"model\", code: \"model_not_found\"}}.\n\n**Server description:** Deletes a locally stored model, like /api/delete, returning {id, object:\"model\", deleted:true}. Names containing a slash may be URL-encoded (owner%2Fname) or sent as two raw path segments. 404 returns the OpenAI error envelope with code model_not_found.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Responses",
+          "item": [
+            {
+              "id": "beaf0f46-c246-5702-bd99-ae03051dc642",
+              "name": "POST /v1/responses",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "responses"
+                  ]
+                },
+                "description": "Create a model response (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {id: \"resp_...\", object: \"response\", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: \"max_output_tokens\"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: \"summary_text\", text}]}, message {id, type, status, role: \"assistant\", content: [{type: \"output_text\", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}; with stream=true, typed server-sent events (event: <type>, data: {type, sequence_number, ...}): response.created, response.in_progress, response.output_item.added, response.reasoning_summary_part.added, response.reasoning_summary_text.delta/.done, response.reasoning_summary_part.done, response.content_part.added, response.output_text.delta/.done, response.content_part.done, response.function_call_arguments.delta/.done, response.output_item.done, then response.completed or response.incomplete (or error and response.failed).\n\ninput is a string or an array of items: messages (role user, assistant, system or developer; content a string or input_text/input_image/input_file/input_audio parts), function_call, function_call_output, reasoning (accepted and ignored) and compaction (from /v1/responses/compact). Honored: instructions, tools (function tools only, flat {type: \"function\", name, description, parameters, strict}), tool_choice (auto, none, required, {type: \"function\", name}, allowed_tools), parallel_tool_calls, max_output_tokens (default 4096, fitted to the context when omitted), temperature, top_p, reasoning.effort (none disables thinking where the template allows), text.format (text, json_object, json_schema: JSON syntax is enforced by grammar and the schema is stated in the prompt), store (default true), previous_response_id (prepends the stored conversation; instructions do not carry over), metadata, seed. Other fields such as include, truncation, user, service_tier and prompt_cache_key are accepted and ignored. Hosted tools (web_search, file_search, code_interpreter, computer_use, mcp, image_generation) and background=true return 400; an unknown previous_response_id returns 404 previous_response_not_found; an unknown model returns 404 model_not_found. input_image and input_file parts may reference /v1/files uploads by file_id (server only). Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** OpenAI Responses API. input is a string or an array of items (message, function_call, function_call_output, reasoning, compaction); instructions, function tools (flat {type:\"function\", name, description, parameters, strict}), tool_choice, parallel_tool_calls, max_output_tokens, temperature, top_p, reasoning.effort (none disables thinking), text.format (text, json_object, json_schema), store (default true), previous_response_id, metadata, and seed are honored; other fields are accepted and ignored. Hosted tools and background=true return 400. stream=true sends typed server-sent events (event: response.created ... response.completed, each with an increasing sequence_number). input_image and input_file parts may reference files uploaded to /v1/files by file_id.\n\n**Declared responses:** 200, 404, 429. Protected operations can also return 401; authorization checks can return 403.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"model\": \"{{model}}\",\n  \"instructions\": \"Answer briefly.\",\n  \"input\": \"Hello\",\n  \"max_output_tokens\": 2048,\n  \"store\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses"
+                      ]
+                    },
+                    "description": "Create a model response (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {id: \"resp_...\", object: \"response\", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: \"max_output_tokens\"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: \"summary_text\", text}]}, message {id, type, status, role: \"assistant\", content: [{type: \"output_text\", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}; with stream=true, typed server-sent events (event: <type>, data: {type, sequence_number, ...}): response.created, response.in_progress, response.output_item.added, response.reasoning_summary_part.added, response.reasoning_summary_text.delta/.done, response.reasoning_summary_part.done, response.content_part.added, response.output_text.delta/.done, response.content_part.done, response.function_call_arguments.delta/.done, response.output_item.done, then response.completed or response.incomplete (or error and response.failed).\n\ninput is a string or an array of items: messages (role user, assistant, system or developer; content a string or input_text/input_image/input_file/input_audio parts), function_call, function_call_output, reasoning (accepted and ignored) and compaction (from /v1/responses/compact). Honored: instructions, tools (function tools only, flat {type: \"function\", name, description, parameters, strict}), tool_choice (auto, none, required, {type: \"function\", name}, allowed_tools), parallel_tool_calls, max_output_tokens (default 4096, fitted to the context when omitted), temperature, top_p, reasoning.effort (none disables thinking where the template allows), text.format (text, json_object, json_schema: JSON syntax is enforced by grammar and the schema is stated in the prompt), store (default true), previous_response_id (prepends the stored conversation; instructions do not carry over), metadata, seed. Other fields such as include, truncation, user, service_tier and prompt_cache_key are accepted and ignored. Hosted tools (web_search, file_search, code_interpreter, computer_use, mcp, image_generation) and background=true return 400; an unknown previous_response_id returns 404 previous_response_not_found; an unknown model returns 404 model_not_found. input_image and input_file parts may reference /v1/files uploads by file_id (server only). Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** OpenAI Responses API. input is a string or an array of items (message, function_call, function_call_output, reasoning, compaction); instructions, function tools (flat {type:\"function\", name, description, parameters, strict}), tool_choice, parallel_tool_calls, max_output_tokens, temperature, top_p, reasoning.effort (none disables thinking), text.format (text, json_object, json_schema), store (default true), previous_response_id, metadata, and seed are honored; other fields are accepted and ignored. Hosted tools and background=true return 400. stream=true sends typed server-sent events (event: response.created ... response.completed, each with an increasing sequence_number). input_image and input_file parts may reference files uploaded to /v1/files by file_id.\n\n**Declared responses:** 200, 404, 429. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"model\": \"{{model}}\",\n  \"instructions\": \"Answer briefly.\",\n  \"input\": \"Hello\",\n  \"max_output_tokens\": 2048,\n  \"store\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"resp_example\",\n  \"object\": \"response\",\n  \"created_at\": 1767225600,\n  \"status\": \"completed\",\n  \"background\": false,\n  \"error\": null,\n  \"incomplete_details\": null,\n  \"instructions\": \"Answer briefly.\",\n  \"max_output_tokens\": 2048,\n  \"model\": \"example-model\",\n  \"output\": [\n    {\n      \"id\": \"msg_example\",\n      \"type\": \"message\",\n      \"status\": \"completed\",\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"output_text\",\n          \"text\": \"Hello.\",\n          \"annotations\": []\n        }\n      ]\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"previous_response_id\": null,\n  \"reasoning\": {\n    \"effort\": null,\n    \"summary\": null\n  },\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 0.6,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    }\n  },\n  \"tool_choice\": \"auto\",\n  \"tools\": [],\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 12,\n    \"input_tokens_details\": {\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 2,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 14\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses"
+                      ]
+                    },
+                    "description": "Create a model response (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {id: \"resp_...\", object: \"response\", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: \"max_output_tokens\"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: \"summary_text\", text}]}, message {id, type, status, role: \"assistant\", content: [{type: \"output_text\", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}; with stream=true, typed server-sent events (event: <type>, data: {type, sequence_number, ...}): response.created, response.in_progress, response.output_item.added, response.reasoning_summary_part.added, response.reasoning_summary_text.delta/.done, response.reasoning_summary_part.done, response.content_part.added, response.output_text.delta/.done, response.content_part.done, response.function_call_arguments.delta/.done, response.output_item.done, then response.completed or response.incomplete (or error and response.failed).\n\ninput is a string or an array of items: messages (role user, assistant, system or developer; content a string or input_text/input_image/input_file/input_audio parts), function_call, function_call_output, reasoning (accepted and ignored) and compaction (from /v1/responses/compact). Honored: instructions, tools (function tools only, flat {type: \"function\", name, description, parameters, strict}), tool_choice (auto, none, required, {type: \"function\", name}, allowed_tools), parallel_tool_calls, max_output_tokens (default 4096, fitted to the context when omitted), temperature, top_p, reasoning.effort (none disables thinking where the template allows), text.format (text, json_object, json_schema: JSON syntax is enforced by grammar and the schema is stated in the prompt), store (default true), previous_response_id (prepends the stored conversation; instructions do not carry over), metadata, seed. Other fields such as include, truncation, user, service_tier and prompt_cache_key are accepted and ignored. Hosted tools (web_search, file_search, code_interpreter, computer_use, mcp, image_generation) and background=true return 400; an unknown previous_response_id returns 404 previous_response_not_found; an unknown model returns 404 model_not_found. input_image and input_file parts may reference /v1/files uploads by file_id (server only). Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** OpenAI Responses API. input is a string or an array of items (message, function_call, function_call_output, reasoning, compaction); instructions, function tools (flat {type:\"function\", name, description, parameters, strict}), tool_choice, parallel_tool_calls, max_output_tokens, temperature, top_p, reasoning.effort (none disables thinking), text.format (text, json_object, json_schema), store (default true), previous_response_id, metadata, and seed are honored; other fields are accepted and ignored. Hosted tools and background=true return 400. stream=true sends typed server-sent events (event: response.created ... response.completed, each with an increasing sequence_number). input_image and input_file parts may reference files uploaded to /v1/files by file_id.\n\n**Declared responses:** 200, 404, 429. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"model\": \"{{model}}\",\n  \"instructions\": \"Answer briefly.\",\n  \"input\": \"Hello\",\n  \"max_output_tokens\": 2048,\n  \"store\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "const created = pm.response.json();",
+                      "pm.test('Response object returned', () => { pm.expect(created.object).to.eql('response'); pm.expect(created.output).to.be.an('array'); });",
+                      "if (created.store) pm.environment.set('responseId', created.id);",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "963a3949-6212-5336-a955-641336f02c5c",
+              "name": "POST /v1/responses/compact",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/compact",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "responses",
+                    "compact"
+                  ]
+                },
+                "description": "Compact a conversation (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {id: \"cmp_...\", object: \"response.compaction\", created_at, model, output: [{id, type: \"compaction\", encrypted_content}], usage}.\n\nSummarizes the conversation (previous_response_id history plus input) with the model. Pass output verbatim as the start of the next request's input; SharpAI expands its own compaction items into a summary system message and ignores compaction items it did not create. encrypted_content is base64, not encrypted. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Summarizes the conversation (input after any previous_response_id history) with the model and returns {id, object:\"response.compaction\", created_at, model, output:[{type:\"compaction\", id, encrypted_content}], usage}. Send output verbatim as the next request's input, followed by new messages.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"My name is Ada.\"\n    },\n    {\n      \"type\": \"message\",\n      \"role\": \"assistant\",\n      \"content\": \"Nice to meet you, Ada.\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/compact",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "compact"
+                      ]
+                    },
+                    "description": "Compact a conversation (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {id: \"cmp_...\", object: \"response.compaction\", created_at, model, output: [{id, type: \"compaction\", encrypted_content}], usage}.\n\nSummarizes the conversation (previous_response_id history plus input) with the model. Pass output verbatim as the start of the next request's input; SharpAI expands its own compaction items into a summary system message and ignores compaction items it did not create. encrypted_content is base64, not encrypted. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Summarizes the conversation (input after any previous_response_id history) with the model and returns {id, object:\"response.compaction\", created_at, model, output:[{type:\"compaction\", id, encrypted_content}], usage}. Send output verbatim as the next request's input, followed by new messages.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"My name is Ada.\"\n    },\n    {\n      \"type\": \"message\",\n      \"role\": \"assistant\",\n      \"content\": \"Nice to meet you, Ada.\"\n    }\n  ]\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"cmp_example\",\n  \"object\": \"response.compaction\",\n  \"created_at\": 1767225600,\n  \"model\": \"example-model\",\n  \"output\": [\n    {\n      \"id\": \"cmp_item_example\",\n      \"type\": \"compaction\",\n      \"encrypted_content\": \"c2hhcnBhaS1jb21wYWN0aW9uOnYxClRoZSB1c2VyIGlzIEFkYS4=\"\n    }\n  ],\n  \"usage\": {\n    \"input_tokens\": 40,\n    \"input_tokens_details\": {\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 8,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 48\n  }\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/compact",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "compact"
+                      ]
+                    },
+                    "description": "Compact a conversation (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {id: \"cmp_...\", object: \"response.compaction\", created_at, model, output: [{id, type: \"compaction\", encrypted_content}], usage}.\n\nSummarizes the conversation (previous_response_id history plus input) with the model. Pass output verbatim as the start of the next request's input; SharpAI expands its own compaction items into a summary system message and ignores compaction items it did not create. encrypted_content is base64, not encrypted. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Summarizes the conversation (input after any previous_response_id history) with the model and returns {id, object:\"response.compaction\", created_at, model, output:[{type:\"compaction\", id, encrypted_content}], usage}. Send output verbatim as the next request's input, followed by new messages.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"My name is Ada.\"\n    },\n    {\n      \"type\": \"message\",\n      \"role\": \"assistant\",\n      \"content\": \"Nice to meet you, Ada.\"\n    }\n  ]\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "fb664a17-9cff-5307-82cc-50370e255344",
+              "name": "POST /v1/responses/input_tokens",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/input_tokens",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "responses",
+                    "input_tokens"
+                  ]
+                },
+                "description": "Count input tokens (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {object: \"response.input_tokens\", input_tokens}.\n\nAccepts the /v1/responses request shape, renders it with the model's chat template (instructions, previous_response_id history, tool instruction) and counts tokens. Loads the model. Images and audio count as their placeholder text, not as projected embeddings. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Renders a Responses request (instructions, input, previous_response_id history, and the tool instruction) with the model's chat template and returns {object:\"response.input_tokens\", input_tokens}. Loads the model. Images and audio count as their placeholder text.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"Hello\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/input_tokens",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "input_tokens"
+                      ]
+                    },
+                    "description": "Count input tokens (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {object: \"response.input_tokens\", input_tokens}.\n\nAccepts the /v1/responses request shape, renders it with the model's chat template (instructions, previous_response_id history, tool instruction) and counts tokens. Loads the model. Images and audio count as their placeholder text, not as projected embeddings. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Renders a Responses request (instructions, input, previous_response_id history, and the tool instruction) with the model's chat template and returns {object:\"response.input_tokens\", input_tokens}. Loads the model. Images and audio count as their placeholder text.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"Hello\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"object\": \"response.input_tokens\",\n  \"input_tokens\": 12\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/input_tokens",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "input_tokens"
+                      ]
+                    },
+                    "description": "Count input tokens (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** model and input (a string or an item array); everything else is optional.\n\n**Success response:** {object: \"response.input_tokens\", input_tokens}.\n\nAccepts the /v1/responses request shape, renders it with the model's chat template (instructions, previous_response_id history, tool instruction) and counts tokens. Loads the model. Images and audio count as their placeholder text, not as projected embeddings. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Renders a Responses request (instructions, input, previous_response_id history, and the tool instruction) with the model's chat template and returns {object:\"response.input_tokens\", input_tokens}. Loads the model. Images and audio count as their placeholder text.\n\n**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"Hello\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "c48b4f3a-e5eb-5360-82f2-14faf102a320",
+              "name": "GET /v1/responses/{id}",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "responses",
+                    "{{responseId}}"
+                  ]
+                },
+                "description": "Retrieve a stored response (OpenAI Responses API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id: \"resp_...\", object: \"response\", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: \"max_output_tokens\"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: \"summary_text\", text}]}, message {id, type, status, role: \"assistant\", content: [{type: \"output_text\", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}.\n\nUnknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns a response created with store=true by the caller's tenant. Stored responses are kept in memory (at most 1000, for 24 hours, least recently used evicted first) and are lost on restart. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}"
+                      ]
+                    },
+                    "description": "Retrieve a stored response (OpenAI Responses API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id: \"resp_...\", object: \"response\", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: \"max_output_tokens\"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: \"summary_text\", text}]}, message {id, type, status, role: \"assistant\", content: [{type: \"output_text\", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}.\n\nUnknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns a response created with store=true by the caller's tenant. Stored responses are kept in memory (at most 1000, for 24 hours, least recently used evicted first) and are lost on restart. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"resp_example\",\n  \"object\": \"response\",\n  \"created_at\": 1767225600,\n  \"status\": \"completed\",\n  \"background\": false,\n  \"error\": null,\n  \"incomplete_details\": null,\n  \"instructions\": \"Answer briefly.\",\n  \"max_output_tokens\": 2048,\n  \"model\": \"example-model\",\n  \"output\": [\n    {\n      \"id\": \"msg_example\",\n      \"type\": \"message\",\n      \"status\": \"completed\",\n      \"role\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"output_text\",\n          \"text\": \"Hello.\",\n          \"annotations\": []\n        }\n      ]\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"previous_response_id\": null,\n  \"reasoning\": {\n    \"effort\": null,\n    \"summary\": null\n  },\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 0.6,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    }\n  },\n  \"tool_choice\": \"auto\",\n  \"tools\": [],\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 12,\n    \"input_tokens_details\": {\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 2,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 14\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}"
+                      ]
+                    },
+                    "description": "Retrieve a stored response (OpenAI Responses API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id: \"resp_...\", object: \"response\", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: \"max_output_tokens\"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: \"summary_text\", text}]}, message {id, type, status, role: \"assistant\", content: [{type: \"output_text\", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}.\n\nUnknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns a response created with store=true by the caller's tenant. Stored responses are kept in memory (at most 1000, for 24 hours, least recently used evicted first) and are lost on restart. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "845b1593-38e6-515a-9fc6-7b03c2547507",
+              "name": "DELETE /v1/responses/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "responses",
+                    "{{responseId}}"
+                  ]
+                },
+                "description": "Delete a stored response (OpenAI Responses API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"response\", deleted: true}.\n\nUnknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Deletes a stored response and returns {id, object:\"response\", deleted:true}. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}"
+                      ]
+                    },
+                    "description": "Delete a stored response (OpenAI Responses API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"response\", deleted: true}.\n\nUnknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Deletes a stored response and returns {id, object:\"response\", deleted:true}. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"resp_example\",\n  \"object\": \"response\",\n  \"deleted\": true\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}"
+                      ]
+                    },
+                    "description": "Delete a stored response (OpenAI Responses API)\n\n**Authorization:** Inference Write.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** {id, object: \"response\", deleted: true}.\n\nUnknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Deletes a stored response and returns {id, object:\"response\", deleted:true}. Unknown ids return 404.\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "bb730b81-850f-59fb-83f9-c8408b29e4c1",
+              "name": "POST /v1/responses/{id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}/cancel",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "responses",
+                    "{{responseId}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancel a background response (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** Never succeeds: SharpAI has no background mode, so a stored response returns 400 \"Only background responses can be cancelled.\" and an unknown id returns 404.\n\nErrors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** SharpAI has no background mode, so a stored response answers 400 invalid_request_error (\"Only background responses can be cancelled.\") and an unknown id answers 404.\n\n**Declared responses:** 400, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "400 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}/cancel",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}",
+                        "cancel"
+                      ]
+                    },
+                    "description": "Cancel a background response (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** Never succeeds: SharpAI has no background mode, so a stored response returns 400 \"Only background responses can be cancelled.\" and an unknown id returns 404.\n\nErrors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** SharpAI has no background mode, so a stored response answers 400 invalid_request_error (\"Only background responses can be cancelled.\") and an unknown id answers 404.\n\n**Declared responses:** 400, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"message\": \"Only background responses can be cancelled.\",\n    \"type\": \"invalid_request_error\",\n    \"param\": null,\n    \"code\": null\n  }\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}/cancel",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}",
+                        "cancel"
+                      ]
+                    },
+                    "description": "Cancel a background response (OpenAI Responses API)\n\n**Authorization:** Inference Execute.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Success response:** Never succeeds: SharpAI has no background mode, so a stored response returns 400 \"Only background responses can be cancelled.\" and an unknown id returns 404.\n\nErrors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** SharpAI has no background mode, so a stored response answers 400 invalid_request_error (\"Only background responses can be cancelled.\") and an unknown id answers 404.\n\n**Declared responses:** 400, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "WWW-Authenticate",
+                      "value": "Bearer"
+                    }
+                  ],
+                  "body": "{\"error\":\"Bearer authentication is required.\"}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                      "pm.test('JSON response', () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6881c31b-53e1-5c43-aff4-ce6e6b563ab3",
+              "name": "GET /v1/responses/{id}/input_items",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}/input_items",
+                  "protocol": "{{protocol}}",
+                  "host": [
+                    "{{hostname}}"
+                  ],
+                  "port": "{{port}}",
+                  "path": [
+                    "v1",
+                    "responses",
+                    "{{responseId}}",
+                    "input_items"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "1 to 100; default 20.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "order",
+                      "value": "asc",
+                      "description": "asc or desc; default desc.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "after",
+                      "value": "msg_example",
+                      "description": "Return items after this item id.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "before",
+                      "value": "msg_example",
+                      "description": "Return items before this item id.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List a stored response's input items (OpenAI Responses API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Query parameters (optional):**\n- `limit`: 1 to 100; default 20.\n- `order`: asc or desc; default desc.\n- `after`: Return items after this item id.\n- `before`: Return items before this item id.\n\n**Success response:** {object: \"list\", data: [input items with ids], first_id, last_id, has_more}.\n\nLists the items sent as input to this response (not the previous_response_id history it continued). Unknown cursor ids return 400. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns {object:\"list\", data, first_id, last_id, has_more} over the input items of a stored response. Query: limit (1-100, default 20), order (asc or desc, default desc), after and before (item ids).\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+              },
+              "response": [
+                {
+                  "name": "200 illustrative shape (not a captured response)",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}/input_items",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}",
+                        "input_items"
+                      ],
+                      "query": [
+                        {
+                          "key": "limit",
+                          "value": "20",
+                          "description": "1 to 100; default 20.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "order",
+                          "value": "asc",
+                          "description": "asc or desc; default desc.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "after",
+                          "value": "msg_example",
+                          "description": "Return items after this item id.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "before",
+                          "value": "msg_example",
+                          "description": "Return items before this item id.",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "List a stored response's input items (OpenAI Responses API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Query parameters (optional):**\n- `limit`: 1 to 100; default 20.\n- `order`: asc or desc; default desc.\n- `after`: Return items after this item id.\n- `before`: Return items before this item id.\n\n**Success response:** {object: \"list\", data: [input items with ids], first_id, last_id, has_more}.\n\nLists the items sent as input to this response (not the previous_response_id history it continued). Unknown cursor ids return 400. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns {object:\"list\", data, first_id, last_id, has_more} over the input items of a stored response. Query: limit (1-100, default 20), order (asc or desc, default desc), after and before (item ids).\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"id\": \"msg_example\",\n      \"type\": \"message\",\n      \"role\": \"user\",\n      \"content\": [\n        {\n          \"type\": \"input_text\",\n          \"text\": \"Hello\"\n        }\n      ]\n    }\n  ],\n  \"first_id\": \"msg_example\",\n  \"last_id\": \"msg_example\",\n  \"has_more\": false\n}"
+                },
+                {
+                  "name": "401 bearer challenge",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{protocol}}://{{hostname}}:{{port}}/v1/responses/{{responseId}}/input_items",
+                      "protocol": "{{protocol}}",
+                      "host": [
+                        "{{hostname}}"
+                      ],
+                      "port": "{{port}}",
+                      "path": [
+                        "v1",
+                        "responses",
+                        "{{responseId}}",
+                        "input_items"
+                      ],
+                      "query": [
+                        {
+                          "key": "limit",
+                          "value": "20",
+                          "description": "1 to 100; default 20.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "order",
+                          "value": "asc",
+                          "description": "asc or desc; default desc.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "after",
+                          "value": "msg_example",
+                          "description": "Return items after this item id.",
+                          "disabled": true
+                        },
+                        {
+                          "key": "before",
+                          "value": "msg_example",
+                          "description": "Return items before this item id.",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "List a stored response's input items (OpenAI Responses API)\n\n**Authorization:** Inference Read.\n\n**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.\n\n**Query parameters (optional):**\n- `limit`: 1 to 100; default 20.\n- `order`: asc or desc; default desc.\n- `after`: Return items after this item id.\n- `before`: Return items before this item id.\n\n**Success response:** {object: \"list\", data: [input items with ids], first_id, last_id, has_more}.\n\nLists the items sent as input to this response (not the previous_response_id history it continued). Unknown cursor ids return 400. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.\n\n**Server description:** Returns {object:\"list\", data, first_id, last_id, has_more} over the input items of a stored response. Query: limit (1-100, default 20), order (asc or desc, default desc), after and before (item ids).\n\n**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403."
                   },
                   "status": "Unauthorized",
                   "code": 401,

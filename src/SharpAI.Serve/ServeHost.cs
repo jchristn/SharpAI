@@ -9,6 +9,8 @@ namespace SharpAI.Serve
     using System.Threading.Tasks;
     using SharpAI.Helpers;
     using SharpAI.Http;
+    using SharpAI.Http.Audio;
+    using SharpAI.Http.Responses;
     using SharpAI.Models;
     using SharpAI.Models.Ollama;
     using SharpAI.Models.OpenAI;
@@ -26,6 +28,8 @@ namespace SharpAI.Serve
         private readonly Webserver _Server;
         private readonly Serializer _Serializer = new Serializer();
         private readonly CancellationTokenSource _Stopping = new CancellationTokenSource();
+        // Serve has one caller and no tenants: every stored response shares this scope.
+        private const string _Scope = "local";
         private int _Active;
         private ModelCapabilityInfo? _Capabilities;
         private bool _Started;
@@ -46,7 +50,7 @@ namespace SharpAI.Serve
             _Server.Routes.Preflight = async context =>
             {
                 context.Response.StatusCode = 200;
-                context.Response.Headers.Add("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");
+                context.Response.Headers.Add("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS");
                 context.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, Authorization");
                 await context.Response.Send().ConfigureAwait(false);
             };
@@ -83,6 +87,24 @@ namespace SharpAI.Serve
                 Post<OpenAIGenerateEmbeddingsRequest>("/v1/embeddings", openai.GenerateEmbeddings);
                 Post<OpenAIGenerateCompletionRequest>("/v1/completions", openai.GenerateCompletion);
                 Post<OpenAIGenerateChatCompletionRequest>("/v1/chat/completions", openai.GenerateChatCompletion);
+
+                // Responses API with an in-memory store; Serve has no Files API, so file_id inputs answer 400.
+                ResponsesHandler responses = new ResponsesHandler(model, transport, logging, new ResponseStore())
+                {
+                    DefaultMaxOutputTokens = options.MaxTokens,
+                    DefaultTemperature = Math.Min(2f, options.Temperature),
+                    DefaultSeed = options.Seed
+                };
+                AudioTranscriptionHandler audio = new AudioTranscriptionHandler(model, transport, logging);
+                Route(HttpMethod.POST, ResponsesRoutes.Create, (request, token) => responses.CreateAsync(request, _Scope, null, token));
+                Route(HttpMethod.POST, ResponsesRoutes.InputTokens, (request, token) => responses.CountInputTokensAsync(request, _Scope, null, token));
+                Route(HttpMethod.POST, ResponsesRoutes.Compact, (request, token) => responses.CompactAsync(request, _Scope, null, token));
+                Route(HttpMethod.GET, ResponsesRoutes.Item, (request, token) => responses.RetrieveAsync(request, _Scope, token));
+                Route(HttpMethod.DELETE, ResponsesRoutes.Item, (request, token) => responses.DeleteAsync(request, _Scope, token));
+                Route(HttpMethod.GET, ResponsesRoutes.InputItems, (request, token) => responses.ListInputItemsAsync(request, _Scope, token));
+                Route(HttpMethod.POST, ResponsesRoutes.Cancel, (request, token) => responses.CancelAsync(request, _Scope, token));
+                Route(HttpMethod.POST, AudioRoutes.Transcriptions, (request, token) => audio.HandleAsync(request, false, token));
+                Route(HttpMethod.POST, AudioRoutes.Translations, (request, token) => audio.HandleAsync(request, true, token));
             }
         }
         internal async Task RunAsync(CancellationToken cancellationToken)
@@ -129,6 +151,38 @@ namespace SharpAI.Serve
                 finally { Interlocked.Decrement(ref _Active); }
             });
         }
+        // Routes whose handlers validate their own bodies (Responses JSON, multipart audio) and write their own responses.
+        private void Route(HttpMethod method, string path, Func<ApiRequest, CancellationToken, Task<object?>> handler)
+        {
+            Func<ApiRequest, Task<object>> wrapped = async request =>
+            {
+                Interlocked.Increment(ref _Active);
+                using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(_Stopping.Token, request.CancellationToken);
+                try
+                {
+                    DescribeJson(request);
+                    return (await InferenceErrors.RunInference(request, () => handler(request, linked.Token)).ConfigureAwait(false))!;
+                }
+                finally { Interlocked.Decrement(ref _Active); }
+            };
+            if (method == HttpMethod.GET) _Server.Get(path, wrapped);
+            else if (method == HttpMethod.DELETE) _Server.Delete(path, wrapped);
+            else _Server.Post(path, wrapped);
+        }
+
+        private void DescribeJson(ApiRequest request)
+        {
+            if (request.Http.Request.Method != HttpMethod.POST || SharpAI.Http.Multipart.MultipartFormParser.IsMultipart(request.Http.Request.ContentType)) return;
+            try
+            {
+                using JsonDocument raw = JsonDocument.Parse(request.Http.Request.DataAsString);
+                string? name = ServeRequestDefaults.ModelName(raw.RootElement);
+                bool streaming = raw.RootElement.ValueKind == JsonValueKind.Object && raw.RootElement.TryGetProperty("stream", out JsonElement stream) && stream.ValueKind == JsonValueKind.True;
+                if (name != null) _RequestLog.Describe(request.Http, name, streaming);
+            }
+            catch (JsonException) { }
+        }
+
         private ModelCapabilityInfo Capabilities()
         {
             // Serve has no projector option, so no mmproj search: vision/audio are reported only when usable.

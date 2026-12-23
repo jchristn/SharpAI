@@ -103,12 +103,12 @@ namespace SharpAI.Server.API.REST.Routes
                 return await InferenceErrors.RunInference(req, async () =>
                 {
                     OpenAIGenerateChatCompletionRequest gccr = req.GetData<OpenAIGenerateChatCompletionRequest>();
-                    object ret = await handler.GenerateChatCompletion(req, gccr, token).ConfigureAwait(false);
+                    object ret = await handler.GenerateChatCompletion(req, gccr, RouteHelpers.TenantScope(req), token).ConfigureAwait(false);
                     if (req.Http.Response.ServerSentEvents) return null;
                     else return ret;
                 }).ConfigureAwait(false);
             }, api => RouteHelpers.Describe(api, "OpenAI - Inference", "Generate chat completion (OpenAI-compatible)")
-                .WithDescription("OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.")
+                .WithDescription("OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:\"file\", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.")
                 .WithRequestBody(OpenApiRequestBodyMetadata.Json(OpenApiSchemaMetadata.Create("object"), "Chat completion request", true))
                 .WithResponse(200, OpenApiResponseMetadata.Json("Chat completion response", OpenApiSchemaMetadata.Create("object")))
                 .WithResponse(429, OpenApiResponseMetadata.Json("Server busy or at capacity — retry later", OpenApiSchemaMetadata.Create("object"))));

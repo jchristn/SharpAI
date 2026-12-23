@@ -218,6 +218,12 @@ def inference(c, method, path):
             c['notes'] = 'model and '+('messages' if kind == 'ChatCompletion' else 'prompt')+' are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404.'
             c['notes'] += ' OpenAI defaults to nonstreaming; stream=true uses SSE.' if openai else ' Ollama defaults to streaming when stream is omitted; stream=false returns a single JSON object.'
         return c
+    if path.startswith('/v1/responses'):
+        return responses_contract(c, method, path)
+    if path.startswith('/v1/files'):
+        return files_contract(c, method, path)
+    if path.startswith('/v1/audio/'):
+        return audio_contract(c, method, path)
     c.update(group='Models', permission='Model Read.')
     if path == '/v1/models':
         c['query'] = [{'name':'include_context','example':'true','description':'Add trained_context_length and effective_context_length without loading weights.'}]
@@ -256,6 +262,73 @@ def inference(c, method, path):
     return c
 
 
+RESPONSE_OBJECT = '{id: "resp_...", object: "response", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: "max_output_tokens"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: "summary_text", text}]}, message {id, type, status, role: "assistant", content: [{type: "output_text", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}'
+FILE_OBJECT = '{id: "file-<32 hex>", object: "file", bytes, created_at, filename, purpose, status: "processed", status_details: null, expires_at: null}'
+OPENAI_ERROR = 'Errors use the OpenAI envelope {error: {message, type, param, code}}.'
+
+
+def responses_contract(c, method, path):
+    c['group'] = 'Responses'
+    store = ' Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. '+OPENAI_ERROR
+    if path == '/v1/responses':
+        c['body'] = {'model':'{{model}}','instructions':'Answer briefly.','input':'Hello','max_output_tokens':2048,'store':True}
+        c['response'] = RESPONSE_OBJECT+'; with stream=true, typed server-sent events (event: <type>, data: {type, sequence_number, ...}): response.created, response.in_progress, response.output_item.added, response.reasoning_summary_part.added, response.reasoning_summary_text.delta/.done, response.reasoning_summary_part.done, response.content_part.added, response.output_text.delta/.done, response.content_part.done, response.function_call_arguments.delta/.done, response.output_item.done, then response.completed or response.incomplete (or error and response.failed).'
+        c['notes'] = 'input is a string or an array of items: messages (role user, assistant, system or developer; content a string or input_text/input_image/input_file/input_audio parts), function_call, function_call_output, reasoning (accepted and ignored) and compaction (from /v1/responses/compact). Honored: instructions, tools (function tools only, flat {type: "function", name, description, parameters, strict}), tool_choice (auto, none, required, {type: "function", name}, allowed_tools), parallel_tool_calls, max_output_tokens (default 4096, fitted to the context when omitted), temperature, top_p, reasoning.effort (none disables thinking where the template allows), text.format (text, json_object, json_schema: JSON syntax is enforced by grammar and the schema is stated in the prompt), store (default true), previous_response_id (prepends the stored conversation; instructions do not carry over), metadata, seed. Other fields such as include, truncation, user, service_tier and prompt_cache_key are accepted and ignored. Hosted tools (web_search, file_search, code_interpreter, computer_use, mcp, image_generation) and background=true return 400; an unknown previous_response_id returns 404 previous_response_not_found; an unknown model returns 404 model_not_found. input_image and input_file parts may reference /v1/files uploads by file_id (server only).'+store
+    elif path == '/v1/responses/input_tokens':
+        c['body'] = {'model':'{{model}}','input':'Hello'}
+        c['response'] = '{object: "response.input_tokens", input_tokens}.'
+        c['notes'] = 'Accepts the /v1/responses request shape, renders it with the model\'s chat template (instructions, previous_response_id history, tool instruction) and counts tokens. Loads the model. Images and audio count as their placeholder text, not as projected embeddings. '+OPENAI_ERROR
+    elif path == '/v1/responses/compact':
+        c['body'] = {'model':'{{model}}','input':[{'role':'user','content':'My name is Ada.'},{'type':'message','role':'assistant','content':'Nice to meet you, Ada.'}]}
+        c['response'] = '{id: "cmp_...", object: "response.compaction", created_at, model, output: [{id, type: "compaction", encrypted_content}], usage}.'
+        c['notes'] = 'Summarizes the conversation (previous_response_id history plus input) with the model. Pass output verbatim as the start of the next request\'s input; SharpAI expands its own compaction items into a summary system message and ignores compaction items it did not create. encrypted_content is base64, not encrypted. '+OPENAI_ERROR
+    elif path == '/v1/responses/{id}':
+        c['permission'] = 'Inference Write.' if method == 'DELETE' else 'Inference Read.'
+        c['response'] = '{id, object: "response", deleted: true}.' if method == 'DELETE' else RESPONSE_OBJECT+'.'
+        c['notes'] = 'Unknown ids, or ids stored by another tenant, return 404.'+store
+    elif path == '/v1/responses/{id}/input_items':
+        c['permission'] = 'Inference Read.'
+        c['query'] = [{'name':'limit','example':'20','description':'1 to 100; default 20.'},{'name':'order','example':'asc','description':'asc or desc; default desc.'},{'name':'after','example':'msg_example','description':'Return items after this item id.'},{'name':'before','example':'msg_example','description':'Return items before this item id.'}]
+        c['response'] = '{object: "list", data: [input items with ids], first_id, last_id, has_more}.'
+        c['notes'] = 'Lists the items sent as input to this response (not the previous_response_id history it continued). Unknown cursor ids return 400.'+store
+    elif path == '/v1/responses/{id}/cancel':
+        c['response'] = 'Never succeeds: SharpAI has no background mode, so a stored response returns 400 "Only background responses can be cancelled." and an unknown id returns 404.'
+        c['notes'] = OPENAI_ERROR
+    else: raise ValueError('Missing Responses contract '+path)
+    return c
+
+
+def files_contract(c, method, path):
+    c['group'] = 'Files'
+    c['permission'] = 'Inference Write.' if method in ['POST','DELETE'] else 'Inference Read.'
+    common = ' Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). '+OPENAI_ERROR
+    if path == '/v1/files' and method == 'POST':
+        c['form'] = [{'key':'purpose','value':'user_data','type':'text'},{'key':'file','src':'{{uploadPath}}','type':'file'}]
+        c['response'] = FILE_OBJECT+'.'
+        c['notes'] = 'multipart/form-data with file and purpose (any non-empty string, for example vision or user_data). Uploads larger than Storage.MaxUploadBytes (default 104857600) return 413; a chunked upload without Content-Length returns 411. Reference the id from chat content ({type: "file", file: {file_id}}) or Responses content (input_image or input_file with file_id): images and audio become model media input, UTF-8 text files are inlined into the prompt, other types return 400.'+common
+    elif path == '/v1/files':
+        c['query'] = [{'name':'purpose','example':'user_data','description':'Only files with this purpose.'},{'name':'limit','example':'100','description':'1 to 10000; default 10000.'},{'name':'order','example':'desc','description':'asc or desc by created_at; default desc.'},{'name':'after','example':'{{fileId}}','description':'Return files after this file id.'}]
+        c['response'] = '{object: "list", data: ['+FILE_OBJECT+'], first_id, last_id, has_more}.'
+        c['notes'] = common.strip()
+    elif path == '/v1/files/{id}':
+        c['response'] = '{id, object: "file", deleted: true}.' if method == 'DELETE' else FILE_OBJECT+'.'
+        c['notes'] = 'Unknown ids, or files of another tenant, return 404.'+common
+    elif path == '/v1/files/{id}/content':
+        c['response'] = 'The stored bytes, with the content type recorded at upload.'
+        c['notes'] = 'Unknown ids return 404.'+common
+    else: raise ValueError('Missing Files contract '+path)
+    return c
+
+
+def audio_contract(c, method, path):
+    translate = path.endswith('/translations')
+    c['group'] = 'Audio'
+    c['form'] = [{'key':'file','src':'{{audioPath}}','type':'file'},{'key':'model','value':'{{audioModel}}','type':'text'},{'key':'response_format','value':'json','type':'text'}]
+    c['response'] = 'json (default): {text, usage: {type: "duration", seconds}}; text: plain text; verbose_json: {task: "'+('translate' if translate else 'transcribe')+'", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.'
+    c['notes'] = ('Translates speech into English text' if translate else 'Transcribes speech')+' by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model\'s framing (for example The speaker says: "...") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), '+('' if translate else 'language (ISO-639-1 hint), ')+'prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. '+OPENAI_ERROR
+    return c
+
+
 def anchor(method, path):
     return method.lower()+'-'+re.sub('[^a-z0-9]+','-',path.lower()).strip('-')
 
@@ -267,11 +340,16 @@ def json_text(value):
 def required_inputs(row):
     method = row['method']; path = row['path']
     if path == '/v1.0/token' and method == 'POST': return 'x-email and x-password headers. Optional x-tenant-guid selects the login tenant; no JSON body.'
-    if row['contract']['body'] is None: return 'No JSON body. Supply all named path parameters and authentication when required.'
+    if path == '/v1/files' and method == 'POST': return 'multipart/form-data fields file and purpose.'
+    if path.startswith('/v1/audio/'): return 'multipart/form-data fields file (audio) and model.'
+    if row['contract']['body'] is None and not row['contract'].get('form'): return 'No JSON body. Supply all named path parameters and authentication when required.'
     if path == '/api/settings': return 'A complete settings object; preserve fields fetched by GET. Named enum values returned by GET can be sent unchanged.'
     if path in ['/api/chat','/v1/chat/completions']: return 'model and messages (conversation array). Each message supplies role/content or the applicable tool-call/result fields.'
     if path in ['/api/generate','/v1/completions']: return 'model and prompt; OpenAI prompt accepts a text string or nonempty string array.'
     if path in ['/api/embed','/v1/embeddings']: return 'model and input (text string or nonempty text array).'
+    if path in ['/v1/responses','/v1/responses/input_tokens','/v1/responses/compact']: return 'model and input (a string or an item array); everything else is optional.'
+    if path == '/v1/files' and method == 'POST': return 'multipart/form-data fields file and purpose.'
+    if path.startswith('/v1/audio/'): return 'multipart/form-data fields file (audio) and model.'
     if path == '/api/pull': return 'model, or legacy name, identifying a supported Hugging Face source.'
     if path == '/api/import': return 'path; name is optional.'
     if path in ['/api/show','/api/inspect']: return 'model.'
@@ -398,6 +476,8 @@ def response_example(row):
         return result
     if method == 'DELETE':
         if path.startswith('/v1/models/'): return {'id':'example-model','object':'model','deleted':True}
+        if path.startswith('/v1/responses/'): return {'id':'resp_example','object':'response','deleted':True}
+        if path.startswith('/v1/files/'): return {'id':'file-00000000000000000000000000000000','object':'file','deleted':True}
         if '/sessions/' in path: return {'revoked':True}
         if path == '/v1.0/api/request-history': return {'deletedCount':1}
         return {'deleted':True}
@@ -410,6 +490,21 @@ def response_example(row):
     if path == '/api/version': return {'version':'4.0.1'}
     if path in ['/api/tags','/api/ps']: return {'models':[]}
     if path == '/v1/models': return {'object':'list','data':[]}
+    example_file = {'id':'file-00000000000000000000000000000000','object':'file','bytes':5,'created_at':1767225600,'filename':'notes.txt','purpose':'user_data','status':'processed','status_details':None,'expires_at':None}
+    if path in ['/v1/responses','/v1/responses/{id}']:
+        return {'id':'resp_example','object':'response','created_at':1767225600,'status':'completed','background':False,'error':None,'incomplete_details':None,'instructions':'Answer briefly.','max_output_tokens':2048,'model':'example-model','output':[{'id':'msg_example','type':'message','status':'completed','role':'assistant','content':[{'type':'output_text','text':'Hello.','annotations':[]}]}],'parallel_tool_calls':True,'previous_response_id':None,'reasoning':{'effort':None,'summary':None},'service_tier':'default','store':True,'temperature':0.6,'text':{'format':{'type':'text'}},'tool_choice':'auto','tools':[],'top_p':1.0,'truncation':'disabled','usage':{'input_tokens':12,'input_tokens_details':{'cached_tokens':0},'output_tokens':2,'output_tokens_details':{'reasoning_tokens':0},'total_tokens':14},'user':None,'metadata':{}}
+    if path == '/v1/responses/{id}/input_items':
+        return {'object':'list','data':[{'id':'msg_example','type':'message','role':'user','content':[{'type':'input_text','text':'Hello'}]}],'first_id':'msg_example','last_id':'msg_example','has_more':False}
+    if path == '/v1/responses/{id}/cancel':
+        return {'error':{'message':'Only background responses can be cancelled.','type':'invalid_request_error','param':None,'code':None}}
+    if path == '/v1/responses/input_tokens': return {'object':'response.input_tokens','input_tokens':12}
+    if path == '/v1/responses/compact':
+        return {'id':'cmp_example','object':'response.compaction','created_at':1767225600,'model':'example-model','output':[{'id':'cmp_item_example','type':'compaction','encrypted_content':'c2hhcnBhaS1jb21wYWN0aW9uOnYxClRoZSB1c2VyIGlzIEFkYS4='}],'usage':{'input_tokens':40,'input_tokens_details':{'cached_tokens':0},'output_tokens':8,'output_tokens_details':{'reasoning_tokens':0},'total_tokens':48}}
+    if path in ['/v1/files','/v1/files/{id}']:
+        if path == '/v1/files' and method == 'GET': return {'object':'list','data':[example_file],'first_id':example_file['id'],'last_id':example_file['id'],'has_more':False}
+        return example_file
+    if path == '/v1/files/{id}/content': return 'hello'
+    if path.startswith('/v1/audio/'): return {'text':'Hello world, this is a test.','usage':{'type':'duration','seconds':2}}
     if path in ['/v1/models/{id}','/v1/models/{owner}/{name}']:
         if method == 'DELETE': return {'id':'example-model','object':'model','deleted':True}
         return {'id':'example-model','object':'model','created':1767225600,'owned_by':'sharpai'}
@@ -477,6 +572,8 @@ def request_item(row):
     if path.startswith('/v1/models/'):
         # OpenAI model routes: {{model}} must be URL-encoded when it contains '/', or use owner/name segments.
         raw_path = raw_path.replace('{{id}}','{{model}}').replace('{{owner}}','{{modelOwner}}').replace('{{name}}','{{modelRepository}}')
+    if path.startswith('/v1/responses/'): raw_path = raw_path.replace('{{id}}','{{responseId}}')
+    if path.startswith('/v1/files/'): raw_path = raw_path.replace('{{id}}','{{fileId}}')
     raw_path = raw_path.replace('{{id}}','{{'+id_name+'}}').replace('{{name}}','{{presetName}}')
     url = {'raw':BASE+raw_path,'protocol':'{{protocol}}','host':['{{hostname}}'],'port':'{{port}}','path':raw_path.lstrip('/').split('/') if raw_path != '/' else []}
     if c['query']:
@@ -488,6 +585,8 @@ def request_item(row):
         if path in ['/api/chat','/api/generate','/v1/chat/completions','/v1/completions']:
             raw_body = raw_body.replace(': 2048', ': {{maxTokens}}')
         request['body'] = {'mode':'raw','raw':raw_body,'options':{'raw':{'language':'json'}}}
+    if c.get('form'):
+        request['body'] = {'mode':'formdata','formdata':copy.deepcopy(c['form'])}
     if path in ['/health','/ready'] or (path == '/v1.0/token' and method == 'POST'): request['auth'] = {'type':'noauth'}
     if path == '/v1.0/token' and method == 'POST':
         request['header'] += [{'key':'x-email','value':'{{loginEmail}}'}, {'key':'x-password','value':'{{loginPassword}}'}, {'key':'x-tenant-guid','value':'{{tenantGuid}}'}]
@@ -499,13 +598,17 @@ def request_item(row):
         elif path in ['/','/swagger']: mime = 'text/html'
         elif path == '/metrics': mime = 'text/plain'
         elif path == '/favicon.ico': mime = 'image/x-icon'
+        elif path == '/v1/files/{id}/content': mime = 'text/plain'
         headers = [{'key':'Content-Type','value':mime}]
         if '/credentials' in path and (path.endswith('/token') or path.endswith('/token/rotate') or method == 'POST' and path.endswith('/credentials')):
             headers.append({'key':'Cache-Control','value':'no-store'})
-        item['response'].append({'name':'200 illustrative shape (not a captured response)','originalRequest':copy.deepcopy(request),'status':'OK','code':200,'header':headers,'body':json_text(example)})
+        if path == '/v1/responses/{id}/cancel':
+            item['response'].append({'name':'400 illustrative shape (not a captured response)','originalRequest':copy.deepcopy(request),'status':'Bad Request','code':400,'header':headers,'body':json_text(example)})
+        else:
+            item['response'].append({'name':'200 illustrative shape (not a captured response)','originalRequest':copy.deepcopy(request),'status':'OK','code':200,'header':headers,'body':json_text(example)})
     if request.get('auth',{}).get('type') != 'noauth':
         item['response'].append({'name':'401 bearer challenge','originalRequest':copy.deepcopy(request),'status':'Unauthorized','code':401,'header':[{'key':'Content-Type','value':'application/json'},{'key':'WWW-Authenticate','value':'Bearer'}],'body':'{"error":"Bearer authentication is required."}'})
-    scripts = ["pm.test('Expected HTTP status', () => pm.response.to.have.status(200));"]
+    scripts = ["pm.test('Expected HTTP status', () => pm.response.to.have.status("+('400' if path == '/v1/responses/{id}/cancel' else '200')+"));"]
     if path == '/v1.0/token' and method == 'POST':
         scripts += ["if (pm.response.code === 200) {", "  const session = pm.response.json();", "  pm.test('Session token returned', () => pm.expect(session.token).to.be.a('string').and.not.empty);", "  pm.environment.set('bearerToken', session.token);", "  pm.environment.set('tenantGuid', session.tenantId);", "  pm.environment.set('userGuid', session.userId);", "}"]
     if path.endswith('/token') and '/credentials/' in path or path.endswith('/token/rotate') or (method == 'POST' and path.endswith('/credentials')):
@@ -530,7 +633,13 @@ def request_item(row):
         scripts += ["pm.test('Generation completed', () => pm.expect(pm.response.json().done).to.eql(true));"]
     if path in ['/v1/chat/completions','/v1/completions']:
         scripts += ["pm.test('Completion choices returned', () => pm.expect(pm.response.json().choices).to.be.an('array').and.not.empty);"]
-    if method != 'HEAD' and path not in ['/','/favicon.ico','/swagger','/metrics','/api/pull','/api/delete']:
+    if path == '/v1/responses':
+        scripts += ["const created = pm.response.json();", "pm.test('Response object returned', () => { pm.expect(created.object).to.eql('response'); pm.expect(created.output).to.be.an('array'); });", "if (created.store) pm.environment.set('responseId', created.id);"]
+    if path == '/v1/files' and method == 'POST':
+        scripts += ["const uploaded = pm.response.json();", "pm.test('File object returned', () => pm.expect(uploaded.id).to.match(/^file-/));", "pm.environment.set('fileId', uploaded.id);"]
+    if path.startswith('/v1/audio/'):
+        scripts += ["pm.test('Transcript returned', () => pm.expect(pm.response.json().text).to.be.a('string'));"]
+    if method != 'HEAD' and path not in ['/','/favicon.ico','/swagger','/metrics','/api/pull','/api/delete','/v1/files/{id}/content']:
         scripts += ["pm.test('JSON response', () => pm.response.to.be.json);"]
     item['event'] = [{'listen':'test','script':{'type':'text/javascript','exec':scripts}}]
     return item
@@ -573,7 +682,7 @@ def streaming_item(row):
 def collection(rows, original):
     c = {'info':copy.deepcopy(original['info']),'auth':{'type':'bearer','bearer':[{'key':'token','value':'{{bearerToken}}','type':'string'}]},'variable':[], 'item':[]}
     c['info']['description'] = 'Complete SharpAI REST collection. See REST_API.md. Three top-level folders cover Ollama, OpenAI and Management APIs, including authentication, scoped libraries, history, diagnostics and infrastructure. Set private environment values for bearerToken and loginPassword; no real secrets are committed. Login captures its returned session into the active environment. Select requests in the order appropriate to your records; this catalog includes mutating operations and secret reveal/rotation. Regression scenarios preserve negative authentication and TUI contract assertions. This collection is generated by scripts/generate-rest-reference.py; HTTP routes come from docs/api/openapi.json and request/response details from checked source contracts.'
-    values = {'protocol':'http','hostname':'localhost','port':'8000','bearerToken':'','adminBearerToken':'','tenantGuid':'default','loginEmail':'admin@sharpai','loginPassword':'','userGuid':'','credentialGuid':'','roleGuid':'','permissionGuid':'','assignmentGuid':'','sessionGuid':'','modelGuid':'','historyId':'','systemPromptId':'','modelConfigurationId':'','model':'','modelOwner':'','modelRepository':'','maxTokens':'2048','embeddingModel':'','modelSource':'https://huggingface.co/ggml-org/models-moved/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/stories15M-q4_0.gguf','modelPath':'/app/models/example.gguf','importName':'example-import','presetName':'example-preset','newUserEmail':'example@sharpai.local','newUserPassword':'','settingsJson':''}
+    values = {'protocol':'http','hostname':'localhost','port':'8000','bearerToken':'','adminBearerToken':'','tenantGuid':'default','loginEmail':'admin@sharpai','loginPassword':'','userGuid':'','credentialGuid':'','roleGuid':'','permissionGuid':'','assignmentGuid':'','sessionGuid':'','modelGuid':'','historyId':'','systemPromptId':'','modelConfigurationId':'','model':'','modelOwner':'','modelRepository':'','maxTokens':'2048','embeddingModel':'','modelSource':'https://huggingface.co/ggml-org/models-moved/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/stories15M-q4_0.gguf','modelPath':'/app/models/example.gguf','importName':'example-import','presetName':'example-preset','responseId':'','fileId':'','uploadPath':'','audioPath':'','audioModel':'','newUserEmail':'example@sharpai.local','newUserPassword':'','settingsJson':''}
     c['variable'] = [{'key':key,'value':values[key],'type':'string'} for key in values]
     for folder_name in ['Ollama APIs','OpenAI APIs','Management APIs']:
         folder = {'name':folder_name,'item':[]}
@@ -619,6 +728,9 @@ def reference(rows, types):
             if request.get('auth',{}).get('type') != 'noauth': command += ' \\\n  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"'
             if row['path']=='/v1.0/token' and row['method']=='POST': command += ' \\\n  -H "x-email: ${SHARPAI_EMAIL}" \\\n  -H "x-password: ${SHARPAI_PASSWORD}" \\\n  -H "x-tenant-guid: ${SHARPAI_TENANT_GUID:-default}"'
             if c['body'] is not None: command += ' \\\n  -H "Content-Type: application/json" --data-binary @request.json'
+            for field in c.get('form') or []:
+                value = '@'+field['src'] if field['type'] == 'file' else field['value']
+                command += ' \\\n  -F "'+field['key']+'='+re.sub(r'\{\{(\w+)\}\}',lambda m:'${'+re.sub(r'(?<!^)(?=[A-Z])','_',m.group(1)).upper()+'}',value)+'"'
             lines += ['', '**Request:**'+(' Save the JSON body above as `request.json` and replace collection placeholders with your values.' if c['body'] is not None else ''),'','```sh',command,'```']
     lines += ['','## Field reference','','These tables list JSON field names, CLR value types, and validation/default documentation from the checked DTO sources. Nullable values may be omitted or null unless an operation requires them. JSON arrays correspond to `List<T>`/array types; enums normally serialize as their named values (defined numeric values are also accepted for settings enums). Operation-specific requirements above take precedence over generic DTO descriptions. Compatibility DTOs can contain accepted but unused fields: consult the compatibility limits before relying on them. Response-only fields (IDs, timestamps, protection flags, computed capabilities) are assigned by the server, not writable inputs.','']
     for schema in types:
@@ -645,7 +757,8 @@ def validate_collection(rows, generated):
             identifiers.add(item['id'])
             if item['name'] in expected:
                 covered.add(item['name'])
-                assert any(example['code'] == 200 for example in item['response']), item['name']
+                # Cancel has no success path in SharpAI (no background mode); its saved example is the 400.
+                assert any(example['code'] == (400 if item['name'] == 'POST /v1/responses/{id}/cancel' else 200) for example in item['response']), item['name']
                 assert item['event'], 'Missing assertions: '+item['name']
             request = item['request']
             if request.get('body',{}).get('raw'):

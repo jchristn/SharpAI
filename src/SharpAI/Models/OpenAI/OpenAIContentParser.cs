@@ -7,8 +7,9 @@ namespace SharpAI.Models.OpenAI
 
     /// <summary>
     /// Parses OpenAI chat message <c>content</c>, which is a string, null, or an array of parts: <c>text</c>,
-    /// <c>image_url</c>, and <c>input_audio</c> (Chat Completions), plus <c>input_text</c> and <c>input_image</c>
-    /// (Responses style). Stateless and thread-safe.
+    /// <c>image_url</c>, <c>input_audio</c>, and <c>file</c> (Chat Completions), plus <c>input_text</c>, <c>input_image</c>,
+    /// <c>input_file</c>, and <c>output_text</c> (Responses style). File and file-id parts are returned as media for the
+    /// caller to resolve. Stateless and thread-safe.
     /// </summary>
     public static class OpenAIContentParser
     {
@@ -60,7 +61,15 @@ namespace SharpAI.Models.OpenAI
                         break;
                     case "image_url":
                     case "input_image":
-                        result.Media.Add(new OpenAIContentMedia { Kind = "image", Url = ReadImageUrl(part) });
+                        string imageFileId = ReadString(part, "file_id");
+                        if (!String.IsNullOrEmpty(imageFileId) && !part.TryGetProperty("image_url", out JsonElement _))
+                            result.Media.Add(new OpenAIContentMedia { Kind = "image", FileId = imageFileId });
+                        else
+                            result.Media.Add(new OpenAIContentMedia { Kind = "image", Url = ReadImageUrl(part) });
+                        break;
+                    case "file":
+                    case "input_file":
+                        result.Media.Add(ReadFile(part, type));
                         break;
                     case "input_audio":
                         if (!part.TryGetProperty("input_audio", out JsonElement audio) || audio.ValueKind != JsonValueKind.Object)
@@ -73,7 +82,7 @@ namespace SharpAI.Models.OpenAI
                         Append(builder, ReadString(part, "refusal"));
                         break;
                     default:
-                        throw new ArgumentException("Content part type '" + type + "' is not supported. Supported types: text, image_url, input_audio.");
+                        throw new ArgumentException("Content part type '" + type + "' is not supported. Supported types: text, image_url, input_audio, file (and input_text, input_image, input_file, output_text).");
                 }
             }
 
@@ -92,6 +101,29 @@ namespace SharpAI.Models.OpenAI
         {
             if (element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String) return value.GetString();
             return null;
+        }
+
+        // Chat Completions nests the fields in a 'file' object; Responses puts them on the part itself.
+        private static OpenAIContentMedia ReadFile(JsonElement part, string type)
+        {
+            JsonElement source = part;
+            if (type == "file")
+            {
+                if (!part.TryGetProperty("file", out source) || source.ValueKind != JsonValueKind.Object)
+                    throw new ArgumentException("A file part needs a 'file' object with 'file_id' or 'file_data'.");
+            }
+
+            OpenAIContentMedia media = new OpenAIContentMedia
+            {
+                Kind = "file",
+                FileId = ReadString(source, "file_id"),
+                FileData = ReadString(source, "file_data"),
+                Filename = ReadString(source, "filename"),
+                FileUrl = ReadString(source, "file_url")
+            };
+            if (String.IsNullOrEmpty(media.FileId) && String.IsNullOrEmpty(media.FileData) && String.IsNullOrEmpty(media.FileUrl))
+                throw new ArgumentException("A " + type + " part needs 'file_id' or 'file_data'.");
+            return media;
         }
 
         private static string ReadImageUrl(JsonElement part)

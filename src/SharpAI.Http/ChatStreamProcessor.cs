@@ -38,8 +38,8 @@ namespace SharpAI.Http
         }
 
         private readonly ReasoningModeEnum _Mode;
-        private readonly ReasoningSplitter _Splitter;
-        private readonly ToolCallStreamFilter _Filter;
+        private readonly ReasoningSplitter? _Splitter;
+        private readonly ToolCallStreamFilter? _Filter;
         private readonly bool _SingleToolCall;
         private readonly StringBuilder _Content = new StringBuilder();
         private readonly StringBuilder _Reasoning = new StringBuilder();
@@ -81,7 +81,7 @@ namespace SharpAI.Http
         /// <returns>What can be sent now, before any tool calls.</returns>
         public ChatDelta Finish()
         {
-            if (_Finished) return new ChatDelta(null, null);
+            if (_Finished) return new ChatDelta(null, null) { IsFinal = true };
             ChatDelta last = Route(_Splitter != null ? _Splitter.Flush() : new ReasoningSegment());
             _Finished = true;
             string content = last.Content;
@@ -105,7 +105,7 @@ namespace SharpAI.Http
                 _Content.Append(content.Substring(last.Content.Length));
             }
 
-            return new ChatDelta(content, last.Reasoning);
+            return new ChatDelta(content, last.Reasoning) { IsFinal = true };
         }
 
         private ChatDelta Route(ReasoningSegment segment)

@@ -339,7 +339,7 @@ namespace SharpAI.Http
 
             int maxTokens = gcr.MaxTokens ?? preset?.MaxTokens ?? 128;
             float temperature = gcr.Temperature ?? preset?.Temperature ?? 0.6f;
-            string[]? stop = MergeStop(NormalizeStop(gcr.Stop), preset?.Stop);
+            string[]? stop = ChatGeneration.MergeStop(NormalizeStop(gcr.Stop), preset?.Stop);
             string[] modelPrompts = new string[prompts.Length];
             for (int i = 0; i < prompts.Length; i++)
             {
@@ -360,10 +360,10 @@ namespace SharpAI.Http
                     List<CompletionCandidate> candidates = new List<CompletionCandidate>();
                     for (int c = 0; c < candidateCount; c++)
                     {
-                        TokenLogprobCollector collector = gcr.Logprobs.HasValue || candidateCount > choiceCount ? new TokenLogprobCollector(gcr.Logprobs ?? 0) : null;
+                        TokenLogprobCollector? collector = gcr.Logprobs.HasValue || candidateCount > choiceCount ? new TokenLogprobCollector(gcr.Logprobs ?? 0) : null;
                         int before = statistics.CompletionTokens;
                         string output = await engine.GenerateTextAsync(modelPrompts[p], maxTokens, temperature, stop, null, token, statistics,
-                            BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false);
+                            ChatGeneration.BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false);
                         candidates.Add(new CompletionCandidate
                         {
                             Text = output,
@@ -398,7 +398,7 @@ namespace SharpAI.Http
                 for (int c = 0; c < choiceCount; c++)
                 {
                     int index = p * choiceCount + c;
-                    TokenLogprobCollector collector = gcr.Logprobs.HasValue ? new TokenLogprobCollector(gcr.Logprobs.Value) : null;
+                    TokenLogprobCollector? collector = gcr.Logprobs.HasValue ? new TokenLogprobCollector(gcr.Logprobs.Value) : null;
                     int sent = 0;
                     int offset = 0;
                     int before = statistics.CompletionTokens;
@@ -408,7 +408,7 @@ namespace SharpAI.Http
                         offset = prompts[p].Length;
                     }
                     await foreach (string text in engine.GenerateTextStreamAsync(modelPrompts[p], maxTokens, temperature, stop, null, token, statistics,
-                        BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false))
+                        ChatGeneration.BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false))
                     {
                         OpenAILogprobs? chunkLogprobs = null;
                         if (collector != null)
@@ -435,9 +435,28 @@ namespace SharpAI.Http
         }
 
         /// <summary>Execute the compatible inference request. Returns null after streaming, otherwise a response object.</summary>
+        public Task<object?> GenerateChatCompletion(
+            ApiRequest req,
+            OpenAIGenerateChatCompletionRequest gcr,
+            CancellationToken token = default)
+        {
+            return GenerateChatCompletion(req, gcr, null, token);
+        }
+
+        /// <summary>
+        /// Execute a chat completion whose content may reference uploaded files. Returns null after streaming, otherwise a
+        /// response object.
+        /// </summary>
+        /// <param name="req">Request; must not be null.</param>
+        /// <param name="gcr">Body; must not be null.</param>
+        /// <param name="files">Resolver for <c>file_id</c> content parts bound to the caller's scope, or null when the host
+        /// stores no files (such parts then fail with 400).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Response object, or null after streaming.</returns>
         public async Task<object?> GenerateChatCompletion(
             ApiRequest req,
             OpenAIGenerateChatCompletionRequest gcr,
+            IInputFileResolver? files,
             CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(req);
@@ -496,7 +515,7 @@ namespace SharpAI.Http
             if (topLogprobs > 0 && gcr.Logprobs != true) return InvalidRequest(req, "top_logprobs requires logprobs to be true.", "top_logprobs");
 
             // Parse every message before loading the model so malformed content fails fast with a 400.
-            List<ChatMessage> messages = BuildChatMessages(gcr.Messages);
+            List<ChatMessage> messages = await ChatMessageBuilder.FromOpenAIAsync(gcr.Messages, files, token).ConfigureAwait(false);
 
             string enginePath = _Models.GetPath(modelFile);
             bool wasLoaded = _Models.IsLoaded(enginePath);
@@ -522,37 +541,34 @@ namespace SharpAI.Http
                 };
             }
 
-            List<MediaInput> media = CollectMedia(messages);
-            ValidateMediaSupport(engine, media, gcr.Model);
-
             // Preset defaults (W5.T4): a preset system prompt is applied when the request carries no system
             // message; temperature/max-tokens/stop fall back to the preset when the request omits them.
-            if (preset != null) ApplyPresetSystemPrompt(messages, preset.SystemPrompt);
-            int effectiveMaxTokens = gcr.MaxCompletionTokens ?? gcr.MaxTokens ?? preset?.MaxTokens ?? 128;
-            float effectiveTemperature = gcr.Temperature ?? preset?.Temperature ?? 0.6f;
-            string[]? effectiveStop = MergeStop(NormalizeStop(gcr.Stop), preset?.Stop);
+            if (preset != null) ChatGeneration.ApplyPresetSystemPrompt(messages, preset.SystemPrompt);
 
             // Tool/function calling (W4.T1): when the caller supplies tools and does not disable them via
-            // tool_choice, inject a system instruction describing the tools in the <tool_call>{...} format
-            // that ToolCallParser understands, then parse the model's output back into tool_calls below.
-            List<ToolDefinition> toolDefinitions = ToolRequestMapper.FromOpenAI(gcr.Tools);
-            bool toolsRequested = toolDefinitions.Count > 0 && ToolChoiceAllowsCalls(gcr.ToolChoice);
-            if (toolsRequested) InjectToolInstruction(messages, toolDefinitions, ToolChoiceRequired(gcr.ToolChoice), ToolChoiceName(gcr.ToolChoice));
-            bool singleToolCall = gcr.ParallelToolCalls == false;
-
+            // tool_choice, a system instruction describes the tools in the <tool_call>{...} format that
+            // ToolCallParser understands, and the model's output is parsed back into tool_calls below.
             // JSON mode / structured outputs (W4.T4): when response_format requests JSON and tools are not in
-            // play, constrain decoding with a JSON GBNF grammar so the output is guaranteed valid JSON.
-            string? jsonGrammar = toolsRequested ? null : JsonGrammar.ForOpenAIResponseFormat(gcr.ResponseFormat);
+            // play, decoding is constrained with a JSON GBNF grammar so the output is guaranteed valid JSON.
+            ChatGenerationOptions options = new ChatGenerationOptions
+            {
+                Messages = messages,
+                Tools = ToolRequestMapper.FromOpenAI(gcr.Tools),
+                ToolsAllowed = ToolChoiceAllowsCalls(gcr.ToolChoice),
+                ToolsRequired = ToolChoiceRequired(gcr.ToolChoice),
+                RequiredToolName = ToolChoiceName(gcr.ToolChoice),
+                SingleToolCall = gcr.ParallelToolCalls == false,
+                MaxTokens = gcr.MaxCompletionTokens ?? gcr.MaxTokens ?? preset?.MaxTokens ?? 128,
+                Temperature = gcr.Temperature ?? preset?.Temperature ?? 0.6f,
+                Stop = ChatGeneration.MergeStop(NormalizeStop(gcr.Stop), preset?.Stop),
+                Grammar = JsonGrammar.ForOpenAIResponseFormat(gcr.ResponseFormat),
+                ReasoningMode = String.Equals(gcr.ReasoningEffort, "none", StringComparison.Ordinal) ? ReasoningModeEnum.Suppress : ReasoningModeEnum.Split
+            };
 
             // Prefer the model's embedded GGUF chat template; fall back to the family template.
-            ChatTemplateResult templateResult = _Models.FormatChat(engine, modelFile, messages);
-            ReasoningModeEnum reasoningMode = String.Equals(gcr.ReasoningEffort, "none", StringComparison.Ordinal) ? ReasoningModeEnum.Suppress : ReasoningModeEnum.Split;
-            string prompt = PrepareReasoningPrompt(templateResult.Prompt, reasoningMode);
-            bool startInsideReasoning = ReasoningSplitter.PromptOpensReasoning(prompt);
+            ChatGenerationPlan plan = ChatGeneration.Prepare(_Models, engine, modelFile, gcr.Model, options);
 
-            engine.ValidateContext(prompt, media, effectiveMaxTokens);
-
-            string requestId = req.Http.Response.Headers.Get(Constants.RequestIdHeader);
+            string requestId = req.Http.Response.Headers.Get(Constants.RequestIdHeader) ?? String.Empty;
             long created = ToUnixTimestamp(DateTime.UtcNow);
 
             if (gcr.Stream != true)
@@ -571,30 +587,23 @@ namespace SharpAI.Http
                 for (int c = 0; c < choiceCount; c++)
                 {
                     TokenLogprobCollector? collector = gcr.Logprobs == true ? new TokenLogprobCollector(topLogprobs) : null;
-                    ChatStreamProcessor processor = new ChatStreamProcessor(reasoningMode, startInsideReasoning, toolsRequested, singleToolCall);
-                    int before = statistics.CompletionTokens;
-                    await foreach (string curr in engine.GenerateChatCompletionStreamAsync(prompt, media, effectiveMaxTokens, effectiveTemperature,
-                        effectiveStop, jsonGrammar, token, statistics,
-                        BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false))
-                    {
-                        processor.Process(curr);
-                    }
-                    processor.Finish();
-                    if (processor.Reasoning.Length > 0) reasoningTokens += engine.CountTokens(processor.Reasoning, false, true);
+                    ChatGenerationResult result = await ChatGeneration.RunAsync(engine, plan, statistics,
+                        ChatGeneration.BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias), null, token).ConfigureAwait(false);
+                    reasoningTokens += result.ReasoningTokens;
 
-                    bool calledTools = processor.ToolCalls.Count > 0;
+                    bool calledTools = result.ToolCalls.Count > 0;
                     ret.Choices.Add(new OpenAIChatChoice
                     {
                         Index = c,
                         Message = new OpenAIChatMessage
                         {
                             Role = "assistant",
-                            Content = calledTools && processor.Content.Length == 0 ? null : processor.Content,
-                            ReasoningContent = processor.Reasoning.Length > 0 ? processor.Reasoning : null,
-                            ToolCalls = calledTools ? ToolResponseMapper.ToOpenAI(processor.ToolCalls) : null
+                            Content = calledTools && result.Content.Length == 0 ? null : result.Content,
+                            ReasoningContent = result.Reasoning.Length > 0 ? result.Reasoning : null,
+                            ToolCalls = calledTools ? ToolResponseMapper.ToOpenAI(result.ToolCalls) : null
                         },
                         Logprobs = collector != null ? ToChatLogprobs(collector, 0) : null,
-                        FinishReason = calledTools ? "tool_calls" : statistics.CompletionTokens - before >= effectiveMaxTokens ? "length" : "stop"
+                        FinishReason = calledTools ? "tool_calls" : result.ReachedTokenLimit ? "length" : "stop"
                     });
                 }
 
@@ -612,42 +621,29 @@ namespace SharpAI.Http
 
             for (int c = 0; c < choiceCount; c++)
             {
+                int choice = c;
                 TokenLogprobCollector? collector = gcr.Logprobs == true ? new TokenLogprobCollector(topLogprobs) : null;
-                ChatStreamProcessor processor = new ChatStreamProcessor(reasoningMode, startInsideReasoning, toolsRequested, singleToolCall);
                 int sentLogprobs = 0;
-                int before = statistics.CompletionTokens;
 
-                await SendChatChunk(req, requestId, created, gcr.Model, c, new OpenAIChatMessage { Role = "assistant", Content = "" }, null, null, token).ConfigureAwait(false);
+                await SendChatChunk(req, requestId, created, gcr.Model, choice, new OpenAIChatMessage { Role = "assistant", Content = "" }, null, null, token).ConfigureAwait(false);
 
-                await foreach (string curr in engine.GenerateChatCompletionStreamAsync(prompt, media, effectiveMaxTokens, effectiveTemperature,
-                    effectiveStop, jsonGrammar, token, statistics,
-                    BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias)).ConfigureAwait(false))
-                {
-                    ChatDelta delta = processor.Process(curr);
-                    if (delta.IsEmpty) continue;
-                    OpenAIChatLogprobs? chunkLogprobs = null;
-                    if (collector != null)
+                ChatGenerationResult result = await ChatGeneration.RunAsync(engine, plan, statistics,
+                    ChatGeneration.BuildSampling(gcr.TopP, gcr.PresencePenalty, gcr.FrequencyPenalty, gcr.Seed, collector, logitBias),
+                    async (delta, cancellation) =>
                     {
-                        chunkLogprobs = ToChatLogprobs(collector, sentLogprobs);
-                        sentLogprobs = collector.Entries.Count;
-                    }
-                    await SendChatDelta(req, requestId, created, gcr.Model, c, delta, chunkLogprobs, token).ConfigureAwait(false);
-                }
+                        OpenAIChatLogprobs? chunkLogprobs = null;
+                        if (collector != null && (!delta.IsFinal || collector.Entries.Count > sentLogprobs))
+                            chunkLogprobs = ToChatLogprobs(collector, sentLogprobs);
+                        if (collector != null) sentLogprobs = collector.Entries.Count;
+                        await SendChatDelta(req, requestId, created, gcr.Model, choice, delta, chunkLogprobs, cancellation).ConfigureAwait(false);
+                    }, token).ConfigureAwait(false);
 
-                ChatDelta final = processor.Finish();
-                if (!final.IsEmpty)
+                string finishReason = result.ReachedTokenLimit ? "length" : "stop";
+                if (result.ToolCalls.Count > 0)
                 {
-                    OpenAIChatLogprobs? chunkLogprobs = collector != null && collector.Entries.Count > sentLogprobs ? ToChatLogprobs(collector, sentLogprobs) : null;
-                    if (collector != null) sentLogprobs = collector.Entries.Count;
-                    await SendChatDelta(req, requestId, created, gcr.Model, c, final, chunkLogprobs, token).ConfigureAwait(false);
-                }
-
-                string finishReason = statistics.CompletionTokens - before >= effectiveMaxTokens ? "length" : "stop";
-                if (processor.ToolCalls.Count > 0)
-                {
-                    List<OpenAIToolCall> calls = ToolResponseMapper.ToOpenAI(processor.ToolCalls);
+                    List<OpenAIToolCall> calls = ToolResponseMapper.ToOpenAI(result.ToolCalls);
                     for (int i = 0; i < calls.Count; i++) calls[i].Index = i;
-                    await SendChatChunk(req, requestId, created, gcr.Model, c, new OpenAIChatMessage { ToolCalls = calls }, null, null, token).ConfigureAwait(false);
+                    await SendChatChunk(req, requestId, created, gcr.Model, choice, new OpenAIChatMessage { ToolCalls = calls }, null, null, token).ConfigureAwait(false);
                     finishReason = "tool_calls";
                 }
 
@@ -655,7 +651,7 @@ namespace SharpAI.Http
                 {
                     id = requestId, @object = "chat.completion.chunk",
                     created = created, model = gcr.Model,
-                    choices = new object[] { new { index = c, delta = new { }, finish_reason = finishReason } }, usage = (object?)null
+                    choices = new object[] { new { index = choice, delta = new { }, finish_reason = finishReason } }, usage = (object?)null
                 }, false) }, false, token).ConfigureAwait(false);
             }
 
@@ -727,105 +723,6 @@ namespace SharpAI.Http
             DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             double unixTime = (dateTime.ToUniversalTime() - epoch).TotalSeconds;
             return (long)unixTime;
-        }
-
-        // Convert OpenAI messages to prompt messages. Content arrays are parsed into text plus media; assistant
-        // tool calls are replayed in the <tool_call> format; tool results become <tool_response> user turns that
-        // name the tool, found from the tool_call_id of the earlier assistant call.
-        private static List<ChatMessage> BuildChatMessages(List<OpenAIChatMessage> source)
-        {
-            List<ChatMessage> messages = new List<ChatMessage>();
-            Dictionary<string, string> toolNames = new Dictionary<string, string>(StringComparer.Ordinal);
-
-            foreach (OpenAIChatMessage msg in source)
-            {
-                if (msg == null) continue;
-                OpenAIMessageContent content = OpenAIContentParser.Parse(msg.Content);
-                string role = String.IsNullOrEmpty(msg.Role) ? "user" : msg.Role;
-
-                if (role == "tool")
-                {
-                    string toolName = msg.Name;
-                    if (String.IsNullOrEmpty(toolName) && !String.IsNullOrEmpty(msg.ToolCallId)) toolNames.TryGetValue(msg.ToolCallId, out toolName);
-                    ToolHistoryRenderer.AddResult(messages, toolName, content.Text);
-                    continue;
-                }
-
-                string text = content.Text;
-                if (role == "assistant" && msg.ToolCalls != null && msg.ToolCalls.Count > 0)
-                {
-                    List<ParsedToolCall> calls = new List<ParsedToolCall>();
-                    foreach (OpenAIToolCall call in msg.ToolCalls)
-                    {
-                        if (call?.Function == null || String.IsNullOrEmpty(call.Function.Name)) continue;
-                        calls.Add(new ParsedToolCall { Name = call.Function.Name, ArgumentsJson = call.Function.Arguments });
-                        if (!String.IsNullOrEmpty(call.Id)) toolNames[call.Id] = call.Function.Name;
-                    }
-                    text = ToolHistoryRenderer.RenderAssistant(text, calls);
-                }
-
-                ChatMessage message = new ChatMessage { Role = role, Content = text, Timestamp = DateTime.UtcNow };
-                if (content.Media.Count > 0)
-                {
-                    message.Media = new List<MediaInput>();
-                    foreach (OpenAIContentMedia part in content.Media) message.Media.Add(ToMediaInput(part));
-                }
-                messages.Add(message);
-            }
-
-            return messages;
-        }
-
-        private static MediaInput ToMediaInput(OpenAIContentMedia part)
-        {
-            if (part.Kind == "audio")
-            {
-                string format = String.IsNullOrEmpty(part.Format) ? null : part.Format.ToLowerInvariant();
-                string mediaType = format == null ? null : format == "mp3" ? "audio/mpeg" : "audio/" + format;
-                return MediaInput.FromBase64(part.Data, mediaType);
-            }
-
-            if (part.Url != null && part.Url.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return MediaInput.FromBase64(part.Url);
-            if (part.Url != null && (part.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || part.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
-                throw new NotSupportedException("Remote image URLs are not fetched. Send the image inline as a data: URL (data:image/png;base64,...).");
-            return MediaInput.FromBase64(part.Url ?? String.Empty);
-        }
-
-        private static List<MediaInput> CollectMedia(List<ChatMessage> messages)
-        {
-            List<MediaInput> media = new List<MediaInput>();
-            foreach (ChatMessage message in messages)
-            {
-                if (message.Media != null) media.AddRange(message.Media);
-            }
-            return media;
-        }
-
-        private static void ValidateMediaSupport(LlamaSharpEngine engine, List<MediaInput> media, string model)
-        {
-            MediaSupport.Validate(engine, media, model);
-        }
-
-        // Prepare the rendered prompt for the requested reasoning mode. When reasoning is suppressed and the template
-        // opened a <think> block, close it immediately so the model answers without reasoning.
-        private static string PrepareReasoningPrompt(string prompt, ReasoningModeEnum mode)
-        {
-            if (mode == ReasoningModeEnum.Suppress && ReasoningSplitter.PromptOpensReasoning(prompt)) return prompt + "\n\n</think>\n\n";
-            return prompt;
-        }
-
-        private static SharpAI.Models.Ollama.OllamaCompletionOptions BuildSampling(float? topP, float? presencePenalty, float? frequencyPenalty, int? seed,
-            TokenLogprobCollector? collector, Dictionary<int, float>? logitBias)
-        {
-            return new SharpAI.Models.Ollama.OllamaCompletionOptions
-            {
-                TopP = topP,
-                PresencePenalty = presencePenalty,
-                FrequencyPenalty = frequencyPenalty,
-                Seed = seed,
-                LogprobCollector = collector,
-                LogitBias = logitBias
-            };
         }
 
         // OpenAI logit_bias maps token ids (as strings) to a bias from -100 to 100.
@@ -929,60 +826,6 @@ namespace SharpAI.Http
             if (toolChoice is string s) return s;
             if (toolChoice is JsonElement element && element.ValueKind == JsonValueKind.String) return element.GetString();
             return null;
-        }
-
-        // Apply a preset's default system prompt: prepend it as a system message only when the request did
-        // not already provide one (an explicit request system message takes precedence).
-        private static void ApplyPresetSystemPrompt(List<ChatMessage> messages, string systemPrompt)
-        {
-            if (String.IsNullOrEmpty(systemPrompt)) return;
-
-            for (int i = 0; i < messages.Count; i++)
-            {
-                if (String.Equals(messages[i].Role, "system", StringComparison.OrdinalIgnoreCase)) return;
-            }
-
-            messages.Insert(0, new ChatMessage { Role = "system", Content = systemPrompt, Timestamp = DateTime.UtcNow });
-        }
-
-        // Merge request stop sequences with a preset's, de-duplicating; returns null when the result is empty.
-        private static string[]? MergeStop(string[]? requestStop, List<string>? presetStop)
-        {
-            List<string> merged = new List<string>();
-            if (requestStop != null) merged.AddRange(requestStop);
-            if (presetStop != null)
-            {
-                foreach (string s in presetStop)
-                {
-                    if (!String.IsNullOrEmpty(s) && !merged.Contains(s)) merged.Add(s);
-                }
-            }
-            return merged.Count > 0 ? merged.ToArray() : null;
-        }
-
-        // Inject the tool-description system instruction. Appends to the first existing system message when
-        // present (so a caller-provided system prompt is preserved), otherwise inserts a new system message
-        // at the front.
-        private static void InjectToolInstruction(List<ChatMessage> messages, List<ToolDefinition> tools, bool required, string? requiredName)
-        {
-            string instruction = ToolPromptBuilder.BuildSystemInstruction(tools, required, requiredName);
-            if (String.IsNullOrEmpty(instruction)) return;
-
-            for (int i = 0; i < messages.Count; i++)
-            {
-                if (String.Equals(messages[i].Role, "system", StringComparison.OrdinalIgnoreCase))
-                {
-                    messages[i].Content = (messages[i].Content ?? String.Empty).TrimEnd() + "\n\n" + instruction;
-                    return;
-                }
-            }
-
-            messages.Insert(0, new ChatMessage
-            {
-                Role = "system",
-                Content = instruction,
-                Timestamp = DateTime.UtcNow
-            });
         }
 
         // OpenAI's `stop` field can be a string, an array of strings, or null.

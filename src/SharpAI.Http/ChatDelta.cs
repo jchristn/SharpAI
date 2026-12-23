@@ -33,6 +33,16 @@ namespace SharpAI.Http
             get { return _Content.Length == 0 && _Reasoning.Length == 0; }
         }
 
+        /// <summary>
+        /// True for the delta released by <see cref="ChatStreamProcessor.Finish"/> (the last one for a choice).
+        /// </summary>
+        public bool IsFinal
+        {
+            get { return _IsFinal; }
+            set { _IsFinal = value; }
+        }
+
+        private bool _IsFinal;
         private string _Content = String.Empty;
         private string _Reasoning = String.Empty;
 
@@ -41,10 +51,10 @@ namespace SharpAI.Http
         /// </summary>
         /// <param name="content">Answer text; null becomes empty.</param>
         /// <param name="reasoning">Reasoning text; null becomes empty.</param>
-        public ChatDelta(string content, string reasoning)
+        public ChatDelta(string? content, string? reasoning)
         {
-            Content = content;
-            Reasoning = reasoning;
+            _Content = content ?? String.Empty;
+            _Reasoning = reasoning ?? String.Empty;
         }
     }
 }

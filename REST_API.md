@@ -243,7 +243,7 @@ apply to the managed server. A separate standalone collection lives under `postm
 
 ## Endpoint index
 
-The reference covers **101 registered operations**. Metrics availability depends on server configuration.
+The reference covers **115 registered operations**. Metrics availability depends on server configuration.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -340,14 +340,28 @@ The reference covers **101 registered operations**. Metrics availability depends
 | GET | [`/v1.0/token`](#get-v1-0-token) | Read the current session |
 | POST | [`/v1.0/token`](#post-v1-0-token) | Log in and create a session token |
 | DELETE | [`/v1.0/token`](#delete-v1-0-token) | Revoke the current session |
+| POST | [`/v1/audio/transcriptions`](#post-v1-audio-transcriptions) | Transcribe speech (OpenAI-compatible) |
+| POST | [`/v1/audio/translations`](#post-v1-audio-translations) | Translate speech to English (OpenAI-compatible) |
 | POST | [`/v1/chat/completions`](#post-v1-chat-completions) | Generate chat completion (OpenAI-compatible) |
 | POST | [`/v1/completions`](#post-v1-completions) | Generate text completion (OpenAI-compatible) |
 | POST | [`/v1/embeddings`](#post-v1-embeddings) | Generate embeddings (OpenAI-compatible) |
+| GET | [`/v1/files`](#get-v1-files) | List files (OpenAI Files API) |
+| POST | [`/v1/files`](#post-v1-files) | Upload a file (OpenAI Files API) |
+| GET | [`/v1/files/{id}`](#get-v1-files-id) | Retrieve file metadata (OpenAI Files API) |
+| DELETE | [`/v1/files/{id}`](#delete-v1-files-id) | Delete a file (OpenAI Files API) |
+| GET | [`/v1/files/{id}/content`](#get-v1-files-id-content) | Download file content (OpenAI Files API) |
 | GET | [`/v1/models`](#get-v1-models) | List models (OpenAI-compatible) |
 | GET | [`/v1/models/{id}`](#get-v1-models-id) | Retrieve a model (OpenAI-compatible) |
 | DELETE | [`/v1/models/{id}`](#delete-v1-models-id) | Delete a model (OpenAI-compatible) |
 | GET | [`/v1/models/{owner}/{name}`](#get-v1-models-owner-name) | Retrieve a model (OpenAI-compatible) |
 | DELETE | [`/v1/models/{owner}/{name}`](#delete-v1-models-owner-name) | Delete a model (OpenAI-compatible) |
+| POST | [`/v1/responses`](#post-v1-responses) | Create a model response (OpenAI Responses API) |
+| POST | [`/v1/responses/compact`](#post-v1-responses-compact) | Compact a conversation (OpenAI Responses API) |
+| POST | [`/v1/responses/input_tokens`](#post-v1-responses-input-tokens) | Count input tokens (OpenAI Responses API) |
+| GET | [`/v1/responses/{id}`](#get-v1-responses-id) | Retrieve a stored response (OpenAI Responses API) |
+| DELETE | [`/v1/responses/{id}`](#delete-v1-responses-id) | Delete a stored response (OpenAI Responses API) |
+| POST | [`/v1/responses/{id}/cancel`](#post-v1-responses-id-cancel) | Cancel a background response (OpenAI Responses API) |
+| GET | [`/v1/responses/{id}/input_items`](#get-v1-responses-id-input-items) | List a stored response's input items (OpenAI Responses API) |
 
 ## Ollama APIs
 
@@ -737,6 +751,62 @@ curl -X GET "${SHARPAI_URL}/api/version" \
 
 ## OpenAI APIs
 
+<a id="post-v1-audio-transcriptions"></a>
+
+### POST /v1/audio/transcriptions
+
+Transcribe speech (OpenAI-compatible)
+
+**Authorization:** Inference Execute.
+
+**Required inputs:** multipart/form-data fields file (audio) and model.
+
+**Success response:** json (default): {text, usage: {type: "duration", seconds}}; text: plain text; verbose_json: {task: "transcribe", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.
+
+Transcribes speech by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: "...") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), language (ISO-639-1 hint), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Transcribes speech with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional language, prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).
+
+**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.
+
+**Request:**
+
+```sh
+curl -X POST "${SHARPAI_URL}/v1/audio/transcriptions" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}" \
+  -F "file=@${AUDIO_PATH}" \
+  -F "model=${AUDIO_MODEL}" \
+  -F "response_format=json"
+```
+
+<a id="post-v1-audio-translations"></a>
+
+### POST /v1/audio/translations
+
+Translate speech to English (OpenAI-compatible)
+
+**Authorization:** Inference Execute.
+
+**Required inputs:** multipart/form-data fields file (audio) and model.
+
+**Success response:** json (default): {text, usage: {type: "duration", seconds}}; text: plain text; verbose_json: {task: "translate", language, duration, text, segments: [one segment spanning the audio], usage}; srt and vtt: one cue spanning the audio. With stream=true: server-sent events transcript.text.delta (the whole text) then transcript.text.done.
+
+Translates speech into English text by prompting an audio-capable chat model (a GGUF with an audio mmproj projector beside it, such as Ultravox); other models return 400. The model's framing (for example The speaker says: "...") and wrapping quotes are removed. multipart/form-data fields: file (WAV, MP3, FLAC or OGG; at most 25 MiB), model (required), prompt (vocabulary hint), response_format (json, text, verbose_json, srt, vtt), temperature (0 to 1, default 0), timestamp_granularities[] (accepted; timestamps are segment level only), stream. Duration comes from the WAV, FLAC or MP3 header; usage falls back to token counts when it cannot be read. Accuracy depends on the model: small chat-tuned audio models are not dedicated speech recognizers. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Translates speech into English text with an audio-capable model (a GGUF with an audio mmproj projector, such as Ultravox); other models return 400. multipart/form-data: file (WAV, MP3, FLAC, or OGG; at most 25 MiB), model, optional prompt, response_format (json default, text, verbose_json, srt, vtt), temperature (0-1), timestamp_granularities[] (segment level only: one segment spans the audio), stream (true sends transcript.text.delta and transcript.text.done events once the text is complete).
+
+**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.
+
+**Request:**
+
+```sh
+curl -X POST "${SHARPAI_URL}/v1/audio/translations" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}" \
+  -F "file=@${AUDIO_PATH}" \
+  -F "model=${AUDIO_MODEL}" \
+  -F "response_format=json"
+```
+
 <a id="post-v1-chat-completions"></a>
 
 ### POST /v1/chat/completions
@@ -753,7 +823,7 @@ Generate chat completion (OpenAI-compatible)
 
 model and messages are required. Send the full conversation on each chat call; server sessions authenticate users and do not store chat context. Output tokens include hidden reasoning. API default budget is 128 when not supplied (or preset default for chat); UI Balanced configuration explicitly supplies 2048. Context preflight may reject prompt plus output budget with 400. Capacity/admission failures return 429. Unsupported completion model returns 403; missing model returns 404. OpenAI defaults to nonstreaming; stream=true uses SSE.
 
-**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events.
+**Server description:** OpenAI-compatible chat completion endpoint. Supports streaming via server-sent events. Content parts may reference files uploaded to /v1/files ({type:"file", file:{file_id}}); images and audio become media input and UTF-8 text files are inlined.
 
 **Declared responses:** 200, 429. Protected operations can also return 401; authorization checks can return 403.
 
@@ -858,6 +928,145 @@ model and input are required; input accepts a string or string array, not token 
 curl -X POST "${SHARPAI_URL}/v1/embeddings" \
   -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}" \
   -H "Content-Type: application/json" --data-binary @request.json
+```
+
+<a id="get-v1-files"></a>
+
+### GET /v1/files
+
+List files (OpenAI Files API)
+
+**Authorization:** Inference Read.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Query parameters (optional):**
+- `purpose`: Only files with this purpose.
+- `limit`: 1 to 10000; default 10000.
+- `order`: asc or desc by created_at; default desc.
+- `after`: Return files after this file id.
+
+**Success response:** {object: "list", data: [{id: "file-<32 hex>", object: "file", bytes, created_at, filename, purpose, status: "processed", status_details: null, expires_at: null}], first_id, last_id, has_more}.
+
+Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Lists the caller tenant's files as {object:"list", data, first_id, last_id, has_more}. Query: purpose, limit (1-10000, default 10000), order (asc or desc by created_at, default desc), after (file id).
+
+**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.
+
+**Request:**
+
+```sh
+curl -X GET "${SHARPAI_URL}/v1/files" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="post-v1-files"></a>
+
+### POST /v1/files
+
+Upload a file (OpenAI Files API)
+
+**Authorization:** Inference Write.
+
+**Required inputs:** multipart/form-data fields file and purpose.
+
+**Success response:** {id: "file-<32 hex>", object: "file", bytes, created_at, filename, purpose, status: "processed", status_details: null, expires_at: null}.
+
+multipart/form-data with file and purpose (any non-empty string, for example vision or user_data). Uploads larger than Storage.MaxUploadBytes (default 104857600) return 413; a chunked upload without Content-Length returns 411. Reference the id from chat content ({type: "file", file: {file_id}}) or Responses content (input_image or input_file with file_id): images and audio become model media input, UTF-8 text files are inlined into the prompt, other types return 400. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** multipart/form-data with file (required) and purpose (required, any non-empty string such as vision or user_data). Returns {id:"file-...", object:"file", bytes, created_at, filename, purpose, status:"processed", expires_at:null}. Files are stored per tenant under Storage.FilesDirectory; uploads larger than Storage.MaxUploadBytes (default 100 MiB) return 413. Reference the id in chat (file parts) or Responses (input_image/input_file) content.
+
+**Declared responses:** 200, 413. Protected operations can also return 401; authorization checks can return 403.
+
+**Request:**
+
+```sh
+curl -X POST "${SHARPAI_URL}/v1/files" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}" \
+  -F "purpose=user_data" \
+  -F "file=@${UPLOAD_PATH}"
+```
+
+<a id="get-v1-files-id"></a>
+
+### GET /v1/files/{id}
+
+Retrieve file metadata (OpenAI Files API)
+
+**Authorization:** Inference Read.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id: "file-<32 hex>", object: "file", bytes, created_at, filename, purpose, status: "processed", status_details: null, expires_at: null}.
+
+Unknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Returns the file object. Unknown ids, or ids of another tenant, return 404.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X GET "${SHARPAI_URL}/v1/files/${FILE_ID}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="delete-v1-files-id"></a>
+
+### DELETE /v1/files/{id}
+
+Delete a file (OpenAI Files API)
+
+**Authorization:** Inference Write.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id, object: "file", deleted: true}.
+
+Unknown ids, or files of another tenant, return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Deletes the file and returns {id, object:"file", deleted:true}. Unknown ids return 404.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X DELETE "${SHARPAI_URL}/v1/files/${FILE_ID}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="get-v1-files-id-content"></a>
+
+### GET /v1/files/{id}/content
+
+Download file content (OpenAI Files API)
+
+**Authorization:** Inference Read.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** The stored bytes, with the content type recorded at upload.
+
+Unknown ids return 404. Files are stored per tenant under Storage.FilesDirectory (default ./files/), as <id>.bin with a JSON metadata sidecar; client file names are display metadata only. Available on the SharpAI server only (not sharpai serve). Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Returns the stored bytes with the content type recorded at upload.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X GET "${SHARPAI_URL}/v1/files/${FILE_ID}/content" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
 ```
 
 <a id="get-v1-models"></a>
@@ -991,6 +1200,238 @@ Model names containing a slash may be sent URL-encoded as one segment (/v1/model
 
 ```sh
 curl -X DELETE "${SHARPAI_URL}/v1/models/${MODEL_OWNER}/${MODEL_REPOSITORY}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="post-v1-responses"></a>
+
+### POST /v1/responses
+
+Create a model response (OpenAI Responses API)
+
+**Authorization:** Inference Execute.
+
+**Required inputs:** model and input (a string or an item array); everything else is optional.
+
+**Success response:** {id: "resp_...", object: "response", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: "max_output_tokens"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: "summary_text", text}]}, message {id, type, status, role: "assistant", content: [{type: "output_text", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}; with stream=true, typed server-sent events (event: <type>, data: {type, sequence_number, ...}): response.created, response.in_progress, response.output_item.added, response.reasoning_summary_part.added, response.reasoning_summary_text.delta/.done, response.reasoning_summary_part.done, response.content_part.added, response.output_text.delta/.done, response.content_part.done, response.function_call_arguments.delta/.done, response.output_item.done, then response.completed or response.incomplete (or error and response.failed).
+
+input is a string or an array of items: messages (role user, assistant, system or developer; content a string or input_text/input_image/input_file/input_audio parts), function_call, function_call_output, reasoning (accepted and ignored) and compaction (from /v1/responses/compact). Honored: instructions, tools (function tools only, flat {type: "function", name, description, parameters, strict}), tool_choice (auto, none, required, {type: "function", name}, allowed_tools), parallel_tool_calls, max_output_tokens (default 4096, fitted to the context when omitted), temperature, top_p, reasoning.effort (none disables thinking where the template allows), text.format (text, json_object, json_schema: JSON syntax is enforced by grammar and the schema is stated in the prompt), store (default true), previous_response_id (prepends the stored conversation; instructions do not carry over), metadata, seed. Other fields such as include, truncation, user, service_tier and prompt_cache_key are accepted and ignored. Hosted tools (web_search, file_search, code_interpreter, computer_use, mcp, image_generation) and background=true return 400; an unknown previous_response_id returns 404 previous_response_not_found; an unknown model returns 404 model_not_found. input_image and input_file parts may reference /v1/files uploads by file_id (server only). Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** OpenAI Responses API. input is a string or an array of items (message, function_call, function_call_output, reasoning, compaction); instructions, function tools (flat {type:"function", name, description, parameters, strict}), tool_choice, parallel_tool_calls, max_output_tokens, temperature, top_p, reasoning.effort (none disables thinking), text.format (text, json_object, json_schema), store (default true), previous_response_id, metadata, and seed are honored; other fields are accepted and ignored. Hosted tools and background=true return 400. stream=true sends typed server-sent events (event: response.created ... response.completed, each with an increasing sequence_number). input_image and input_file parts may reference files uploaded to /v1/files by file_id.
+
+**Declared responses:** 200, 404, 429. Protected operations can also return 401; authorization checks can return 403.
+
+**Example JSON body:**
+
+```json
+{
+  "model": "{{model}}",
+  "instructions": "Answer briefly.",
+  "input": "Hello",
+  "max_output_tokens": 2048,
+  "store": true
+}
+```
+
+**Request:** Save the JSON body above as `request.json` and replace collection placeholders with your values.
+
+```sh
+curl -X POST "${SHARPAI_URL}/v1/responses" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}" \
+  -H "Content-Type: application/json" --data-binary @request.json
+```
+
+<a id="post-v1-responses-compact"></a>
+
+### POST /v1/responses/compact
+
+Compact a conversation (OpenAI Responses API)
+
+**Authorization:** Inference Execute.
+
+**Required inputs:** model and input (a string or an item array); everything else is optional.
+
+**Success response:** {id: "cmp_...", object: "response.compaction", created_at, model, output: [{id, type: "compaction", encrypted_content}], usage}.
+
+Summarizes the conversation (previous_response_id history plus input) with the model. Pass output verbatim as the start of the next request's input; SharpAI expands its own compaction items into a summary system message and ignores compaction items it did not create. encrypted_content is base64, not encrypted. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Summarizes the conversation (input after any previous_response_id history) with the model and returns {id, object:"response.compaction", created_at, model, output:[{type:"compaction", id, encrypted_content}], usage}. Send output verbatim as the next request's input, followed by new messages.
+
+**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.
+
+**Example JSON body:**
+
+```json
+{
+  "model": "{{model}}",
+  "input": [
+    {
+      "role": "user",
+      "content": "My name is Ada."
+    },
+    {
+      "type": "message",
+      "role": "assistant",
+      "content": "Nice to meet you, Ada."
+    }
+  ]
+}
+```
+
+**Request:** Save the JSON body above as `request.json` and replace collection placeholders with your values.
+
+```sh
+curl -X POST "${SHARPAI_URL}/v1/responses/compact" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}" \
+  -H "Content-Type: application/json" --data-binary @request.json
+```
+
+<a id="post-v1-responses-input-tokens"></a>
+
+### POST /v1/responses/input_tokens
+
+Count input tokens (OpenAI Responses API)
+
+**Authorization:** Inference Execute.
+
+**Required inputs:** model and input (a string or an item array); everything else is optional.
+
+**Success response:** {object: "response.input_tokens", input_tokens}.
+
+Accepts the /v1/responses request shape, renders it with the model's chat template (instructions, previous_response_id history, tool instruction) and counts tokens. Loads the model. Images and audio count as their placeholder text, not as projected embeddings. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Renders a Responses request (instructions, input, previous_response_id history, and the tool instruction) with the model's chat template and returns {object:"response.input_tokens", input_tokens}. Loads the model. Images and audio count as their placeholder text.
+
+**Declared responses:** 200. Protected operations can also return 401; authorization checks can return 403.
+
+**Example JSON body:**
+
+```json
+{
+  "model": "{{model}}",
+  "input": "Hello"
+}
+```
+
+**Request:** Save the JSON body above as `request.json` and replace collection placeholders with your values.
+
+```sh
+curl -X POST "${SHARPAI_URL}/v1/responses/input_tokens" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}" \
+  -H "Content-Type: application/json" --data-binary @request.json
+```
+
+<a id="get-v1-responses-id"></a>
+
+### GET /v1/responses/{id}
+
+Retrieve a stored response (OpenAI Responses API)
+
+**Authorization:** Inference Read.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id: "resp_...", object: "response", created_at, status (completed or incomplete), background: false, error: null, incomplete_details ({reason: "max_output_tokens"} or null), instructions, max_output_tokens, model, output: [reasoning {id, type, summary: [{type: "summary_text", text}]}, message {id, type, status, role: "assistant", content: [{type: "output_text", text, annotations: []}]}, function_call {id, type, status, call_id, name, arguments}], parallel_tool_calls, previous_response_id, reasoning: {effort, summary}, service_tier, store, temperature, text: {format}, tool_choice, tools, top_p, truncation, usage: {input_tokens, input_tokens_details: {cached_tokens}, output_tokens, output_tokens_details: {reasoning_tokens}, total_tokens}, user, metadata}.
+
+Unknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Returns a response created with store=true by the caller's tenant. Stored responses are kept in memory (at most 1000, for 24 hours, least recently used evicted first) and are lost on restart. Unknown ids return 404.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X GET "${SHARPAI_URL}/v1/responses/${RESPONSE_ID}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="delete-v1-responses-id"></a>
+
+### DELETE /v1/responses/{id}
+
+Delete a stored response (OpenAI Responses API)
+
+**Authorization:** Inference Write.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** {id, object: "response", deleted: true}.
+
+Unknown ids, or ids stored by another tenant, return 404. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Deletes a stored response and returns {id, object:"response", deleted:true}. Unknown ids return 404.
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X DELETE "${SHARPAI_URL}/v1/responses/${RESPONSE_ID}" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="post-v1-responses-id-cancel"></a>
+
+### POST /v1/responses/{id}/cancel
+
+Cancel a background response (OpenAI Responses API)
+
+**Authorization:** Inference Execute.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Success response:** Never succeeds: SharpAI has no background mode, so a stored response returns 400 "Only background responses can be cancelled." and an unknown id returns 404.
+
+Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** SharpAI has no background mode, so a stored response answers 400 invalid_request_error ("Only background responses can be cancelled.") and an unknown id answers 404.
+
+**Declared responses:** 400, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X POST "${SHARPAI_URL}/v1/responses/${RESPONSE_ID}/cancel" \
+  -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
+```
+
+<a id="get-v1-responses-id-input-items"></a>
+
+### GET /v1/responses/{id}/input_items
+
+List a stored response's input items (OpenAI Responses API)
+
+**Authorization:** Inference Read.
+
+**Required inputs:** No JSON body. Supply all named path parameters and authentication when required.
+
+**Query parameters (optional):**
+- `limit`: 1 to 100; default 20.
+- `order`: asc or desc; default desc.
+- `after`: Return items after this item id.
+- `before`: Return items before this item id.
+
+**Success response:** {object: "list", data: [input items with ids], first_id, last_id, has_more}.
+
+Lists the items sent as input to this response (not the previous_response_id history it continued). Unknown cursor ids return 400. Stored responses live in server memory, per tenant (one shared scope in sharpai serve): at most 1000 for 24 hours, least recently used evicted first, lost on restart. Errors use the OpenAI envelope {error: {message, type, param, code}}.
+
+**Server description:** Returns {object:"list", data, first_id, last_id, has_more} over the input items of a stored response. Query: limit (1-100, default 20), order (asc or desc, default desc), after and before (item ids).
+
+**Declared responses:** 200, 404. Protected operations can also return 401; authorization checks can return 403.
+
+**Path parameters (required):** `id`. URL-encode each value. Use the owning resource's identifier; model inspection uses a GUID, while preset name uses a registered preset name.
+
+**Request:**
+
+```sh
+curl -X GET "${SHARPAI_URL}/v1/responses/${RESPONSE_ID}/input_items" \
   -H "Authorization: Bearer ${SHARPAI_BEARER_TOKEN}"
 ```
 
@@ -3745,6 +4186,8 @@ Source: [src/SharpAI/Models/Ollama/OllamaChatMessage.cs](src/SharpAI/Models/Olla
 | `content` | `string` | Content of the message (required). |
 | `images` | `List<string>` | Base64-encoded images for multimodal models (optional). Only valid for user messages. |
 | `tool_calls` | `List<OllamaToolCall>` | Tool calls made by the assistant (optional). Only valid for assistant messages. |
+| `thinking` | `string` | Reasoning text from an earlier assistant turn (optional). Accepted so clients can send the full turn back; it is not replayed to the model. |
+| `tool_name` | `string` | Name of the tool whose result this message carries (optional). Only meaningful for 'tool' messages. |
 
 ### OllamaCompletionContext
 
@@ -3866,6 +4309,7 @@ Source: [src/SharpAI/Models/Ollama/OllamaGenerateChatCompletionRequest.cs](src/S
 | `template` | `string` | The full prompt template (overrides what is defined in the Modelfile) (optional). |
 | `stream` | `bool?` | Enable streaming of generated text (optional, defaults to true). |
 | `keep_alive` | `string` | How long to keep the model loaded in memory after this request (optional; null uses the server default). Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms". 0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely. Numbers are stored as their invariant string form; parse with SharpAI.Helpers.KeepAliveParser.Parse. |
+| `think` | `string` | Reasoning control for thinking models (optional): true, false, or an effort level "low", "medium", "high", normalized to lower-case text. When enabled, reasoning is returned separately in thinking; when false, reasoning is suppressed. Null (default) returns any reasoning in thinking and keeps it out of the answer text, unless options.display_thinking is true. |
 | `tools` | `List<OllamaTool>` | Tools/functions available for the model to use (optional). |
 
 ### OllamaGenerateChatCompletionResult
@@ -3925,7 +4369,9 @@ Source: [src/SharpAI/Models/Ollama/OllamaGenerateCompletionRequest.cs](src/Sharp
 | `template` | `string` | The full prompt or prompt template (overrides what is defined in the Modelfile) (optional). |
 | `context` | `List<int>` | The context from a previous request, used to keep a conversation going (optional). |
 | `stream` | `bool?` | Enable streaming of generated text (optional, defaults to true). |
-| `raw` | `bool?` | If false, the response will not include the prompt (optional). |
+| `suffix` | `string` | Text that follows the generated text, for fill-in-the-middle models (optional). Requires a model whose vocabulary defines fill-in-the-middle tokens. |
+| `think` | `string` | Reasoning control for thinking models (optional): true, false, or "low", "medium", "high". When enabled, reasoning is returned separately in thinking; when false, it is suppressed. Null (default) returns any reasoning in thinking. |
+| `raw` | `bool?` | When true, the prompt is sent to the model exactly as given; when false or null (default), the prompt and system are formatted with the model's chat template, matching Ollama. |
 | `format` | `string` | Format to return the response in. Currently only "json" is supported (optional). |
 | `images` | `List<string>` | Base64-encoded images for multimodal models (optional). |
 | `keep_alive` | `string` | How long to keep the model loaded in memory after this request (optional; null uses the server default). Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms". 0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely. Numbers are stored as their invariant string form; parse with SharpAI.Helpers.KeepAliveParser.Parse. |
@@ -3966,6 +4412,7 @@ Source: [src/SharpAI/Models/Ollama/OllamaGenerateEmbeddingsRequest.cs](src/Sharp
 | `options` | `OllamaEmbeddingsOptions` | Options for generating embeddings (optional). |
 | `keep_alive` | `string` | How long to keep the model loaded in memory after this request (optional; null uses the server default). Accepts a JSON number of seconds or a string: a number of seconds or a duration such as "5m", "1h30m", "300ms". 0 unloads the model when the request finishes; a negative value keeps it loaded indefinitely. Numbers are stored as their invariant string form; parse with SharpAI.Helpers.KeepAliveParser.Parse. |
 | `truncate` | `bool?` | Truncate inputs that exceed the model's context window (optional). |
+| `dimensions` | `int?` | Number of dimensions to return (optional). The embedding is shortened to this many values and rescaled to unit length. Minimum 1; at most the model's embedding size. |
 
 ### OllamaGenerateEmbeddingsResult
 
@@ -4270,6 +4717,7 @@ Source: [src/SharpAI/Models/OpenAI/OpenAIChatMessage.cs](src/SharpAI/Models/Open
 | `name` | `string` | Name of the author of this message. |
 | `tool_calls` | `List<OpenAIToolCall>` | Tool calls made by the assistant. |
 | `tool_call_id` | `string` | Tool call ID this message is responding to. |
+| `reasoning_content` | `string` | Reasoning text produced before the answer (assistant responses from thinking models). Null when the model produced none or reasoning was disabled with reasoning_effort: "none". |
 
 ### OpenAICompletionChoice
 
@@ -4305,6 +4753,21 @@ Source: [src/SharpAI/Models/OpenAI/OpenAICompletionTokensDetails.cs](src/SharpAI
 | `audio_tokens` | `int?` | Number of audio tokens generated. |
 | `accepted_prediction_tokens` | `int?` | Number of tokens that were accepted. |
 | `rejected_prediction_tokens` | `int?` | Number of tokens that were rejected. |
+
+### OpenAIContentMedia
+
+Source: [src/SharpAI/Models/OpenAI/OpenAIContentMedia.cs](src/SharpAI/Models/OpenAI/OpenAIContentMedia.cs).
+
+| JSON field | Type | Meaning / validation |
+| --- | --- | --- |
+| `Kind` | `string` | Part kind: image, audio, or file. Never null. |
+| `Url` | `string` | Image URL as sent: a data: URL or a remote URL. Null for audio parts and for images sent by file id. |
+| `Data` | `string` | Base64 audio data. Null for image parts. |
+| `Format` | `string` | Audio format as sent (for example wav or mp3). Null when not given. |
+| `FileId` | `string` | Uploaded file id (file-...) for an image or file part that references a stored file. Null otherwise. |
+| `FileData` | `string` | Inline file content for a file part: base64 or a data: URL. Null when the part references a file id. |
+| `Filename` | `string` | File name sent with a file part. Null when not given. |
+| `FileUrl` | `string` | Remote file URL sent with a file part (file_url). Null when not given. |
 
 ### OpenAIEmbedding
 
@@ -4353,6 +4816,8 @@ Source: [src/SharpAI/Models/OpenAI/OpenAIGenerateChatCompletionRequest.cs](src/S
 | `stream_options` | `OpenAIStreamOptions` | Optional streaming usage controls. Null preserves the default stream contract. |
 | `model` | `string` | ID of the model to use (required). |
 | `messages` | `List<OpenAIChatMessage>` | Messages for the chat conversation (required). |
+| `reasoning_effort` | `string` | Reasoning effort for thinking models (optional): none, minimal, low, medium, high, or xhigh. none suppresses reasoning; any other value returns it in reasoning_content. Local models do not take a reasoning budget, so the levels above none behave the same. Null (default) returns any reasoning in reasoning_content. |
+| `max_completion_tokens` | `int?` | Upper bound on generated tokens, including reasoning (optional). Takes precedence over max_tokens. Minimum 1. |
 | `response_format` | `OpenAIResponseFormat` | Response format specification. |
 | `max_tokens` | `int?` | The maximum number of tokens to generate. |
 | `temperature` | `float?` | Temperature for sampling (0-2). |
@@ -4474,6 +4939,15 @@ Source: [src/SharpAI/Models/OpenAI/OpenAILogprobs.cs](src/SharpAI/Models/OpenAI/
 | `top_logprobs` | `List<Dictionary<string, float>>` | Top log probabilities for each token position. |
 | `text_offset` | `List<int>` | Text offset for each token. |
 
+### OpenAIMessageContent
+
+Source: [src/SharpAI/Models/OpenAI/OpenAIMessageContent.cs](src/SharpAI/Models/OpenAI/OpenAIMessageContent.cs).
+
+| JSON field | Type | Meaning / validation |
+| --- | --- | --- |
+| `Text` | `string` | Text of the message; text parts are joined with newlines. Never null. |
+| `Media` | `List<OpenAIContentMedia>` | Image and audio parts in order. Never null. |
+
 ### OpenAIPromptTokensDetails
 
 Source: [src/SharpAI/Models/OpenAI/OpenAIPromptTokensDetails.cs](src/SharpAI/Models/OpenAI/OpenAIPromptTokensDetails.cs).
@@ -4541,6 +5015,7 @@ Source: [src/SharpAI/Models/OpenAI/OpenAIToolCall.cs](src/SharpAI/Models/OpenAI/
 
 | JSON field | Type | Meaning / validation |
 | --- | --- | --- |
+| `index` | `int?` | Position of the call in the message's tool_calls list. Set on streamed deltas; null otherwise. |
 | `id` | `string` | Unique identifier for the tool call. |
 | `type` | `string` | Type of tool call (currently only "function"). |
 | `function` | `OpenAIToolCallFunction` | Function call details. |
@@ -4946,6 +5421,7 @@ Source: [src/SharpAI.Server/Classes/Requests/ImportModelRequest.cs](src/SharpAI.
 | --- | --- | --- |
 | `path` | `string` | Absolute or relative path to a local .gguf file readable by the server process. Required. |
 | `name` | `string` | Registry name to assign to the imported model. When null or empty, the file name (without its extension) is used. |
+| `projector` | `string` | Optional absolute or relative path to a local multimodal projector (mmproj) GGUF readable by the server process. When set, it is copied into the model's folder as mmproj-&lt;original name&gt; (unchanged when the name already starts with mmproj) so the model can accept images or audio. Null or empty imports a text-only model. |
 
 ### AuthSettings
 
@@ -5039,6 +5515,8 @@ Source: [src/SharpAI.Server/Classes/Settings/StorageSettings.cs](src/SharpAI.Ser
 | --- | --- | --- |
 | `TempDirectory` | `string` | Temporary storage directory. |
 | `ModelsDirectory` | `string` | Models directory. |
+| `FilesDirectory` | `string` | Directory for files uploaded through /v1/files; each tenant gets a subdirectory. Default ./files/. |
+| `MaxUploadBytes` | `long` | Largest file accepted by /v1/files, in bytes. Minimum 1; maximum 2147483647 (2 GiB); default 104857600 (100 MiB). Audio uploads to /v1/audio/* are limited to 25 MiB independently. |
 
 ### SyslogServer
 
