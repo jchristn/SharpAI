@@ -19,7 +19,8 @@
     "observability": "Observability",
     "settings": "Settings",
     "inferenceHistory": "Inference History",
-    "access": "Access"
+    "access": "Access",
+    "files": "Files"
   },
   "topbar": {
     "signIn": "Sign in",
@@ -180,7 +181,18 @@
       "received": "Received",
       "requestId": "Request ID",
       "none": "none"
-    }
+    },
+    "formFields": "Form fields (multipart/form-data)",
+    "fieldName": "Field name",
+    "fieldValue": "Value",
+    "fieldFile": "File",
+    "addTextField": "Add text field",
+    "addFileField": "Add file field",
+    "removeField": "Remove field {{name}}",
+    "noFile": "No file selected",
+    "missingFile": "Choose a file for every file field and name every field.",
+    "binaryBody": "Binary response of {{size}} ({{type}}). It is not shown as text.",
+    "downloadBody": "Download response"
   },
   "observability": {
     "title": "Observability",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "Create an editable copy without changing the source. Copies default to personal visibility when signed in. · Model configurations",
     "DELETE /v1.0/model-configurations/{id}": "Delete · Model configurations",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Reveal bearer token",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Regenerate this token? The previous token will stop working immediately. Update any integrations that use it."
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Regenerate this token? The previous token will stop working immediately. Update any integrations that use it.",
+    "GET /v1/files": "List uploaded files. Optional query: purpose, limit, order, after.",
+    "POST /v1/files": "Upload a file as multipart/form-data with the file and purpose fields.",
+    "GET /v1/files/{id}": "Read the metadata of one uploaded file.",
+    "DELETE /v1/files/{id}": "Delete an uploaded file.",
+    "GET /v1/files/{id}/content": "Download the stored bytes of an uploaded file.",
+    "POST /v1/audio/transcriptions": "Transcribe speech with an audio-capable model (multipart/form-data: file, model).",
+    "POST /v1/audio/translations": "Translate speech into English text with an audio-capable model (multipart/form-data: file, model)."
   },
   "apiGroups": {
     "General": "General",
@@ -603,7 +622,9 @@
     "Administration": "Administration",
     "Library": "System prompts / Model configurations",
     "SystemPrompt": "System prompts",
-    "ModelConfiguration": "Model configurations"
+    "ModelConfiguration": "Model configurations",
+    "OpenAI - Files": "OpenAI - Files",
+    "OpenAI - Audio": "OpenAI - Audio"
   },
   "pull": {
     "complete": "Model ready",
@@ -655,7 +676,33 @@
     "warning": "AI can make mistakes. Please check answers.",
     "telemetry": "Response telemetry",
     "streamToggle": "Stream response",
-    "tokenLimit": "Token limit reached. Increase MaxTokens in the model configuration for a longer response."
+    "tokenLimit": "Token limit reached. Increase MaxTokens in the model configuration for a longer response.",
+    "attach": "Add attachment",
+    "attachImage": "Image",
+    "attachAudio": "Audio",
+    "attachText": "Text or code file",
+    "attachUploaded": "Uploaded file…",
+    "imageHelp": "Attach a PNG, JPEG, GIF, or WebP image up to {{limit}}.",
+    "audioHelp": "Attach WAV, MP3, or FLAC audio up to {{limit}}.",
+    "textHelp": "Add text, Markdown, CSV, JSON, or source code up to {{limit}} to the message.",
+    "uploadedHelp": "Reference a file uploaded on the Files page.",
+    "imageDisabled": "The selected model does not accept images. Choose a model with the vision capability.",
+    "audioDisabled": "The selected model does not accept audio. Choose a model with the audio capability.",
+    "attachments": "Attachments",
+    "removeAttachment": "Remove {{name}}",
+    "attachmentImage": "Attached image {{name}}",
+    "uploadedFile": "Uploaded file",
+    "tooLarge": "{{name}} is larger than {{limit}}.",
+    "unsupported": "{{name}} is not a supported attachment type.",
+    "notText": "{{name}} does not contain readable text.",
+    "tooMany": "Attach at most {{count}} files to one message.",
+    "readFailed": "Unable to read {{name}}.",
+    "dropHint": "Drop files to attach them",
+    "pickTitle": "Choose an uploaded file",
+    "pickEmpty": "No files are uploaded. Upload files on the Files page.",
+    "pickFile": "Attach {{name}}",
+    "pickUnsupported": "This file type cannot be sent to the selected model.",
+    "reasoning": "Reasoning"
   },
   "sampling": {
     "temperature": "Temperature",
@@ -1049,5 +1096,47 @@
     "compacted": "Context compacted. The visible conversation is preserved.",
     "modelUnknown": "Model not found. Use /model to list models.",
     "summaryFailed": "Compaction did not complete. The original context is unchanged."
+  },
+  "files": {
+    "title": "Files",
+    "description": "Upload files for chat attachments and OpenAI-compatible APIs, then download or delete them.",
+    "dropzone": "Drop files here to upload them",
+    "choose": "Choose files",
+    "uploadHelp": "Files are stored for your tenant. The server rejects files larger than its upload limit (100 MiB by default).",
+    "purpose": "Purpose",
+    "purposeOther": "Other…",
+    "customPurpose": "Custom purpose",
+    "customPurposePlaceholder": "for example fine-tune",
+    "allPurposes": "All purposes",
+    "filterPurpose": "Filter by purpose",
+    "uploads": "Uploads",
+    "uploading": "Uploading {{name}}",
+    "uploaded": "Uploaded {{name}}",
+    "uploadFailed": "Could not upload {{name}}: {{error}}",
+    "progress": "Upload progress for {{name}}",
+    "dismiss": "Dismiss {{name}}",
+    "colFilename": "File name",
+    "colId": "ID",
+    "colSize": "Size",
+    "colPurpose": "Purpose",
+    "colCreated": "Created",
+    "download": "Download {{name}}",
+    "delete": "Delete {{name}}",
+    "deleteTitle": "Delete file",
+    "deleteConfirm": "Delete {{name}} ({{id}})? Chat requests that reference this file will fail.",
+    "empty": "No files have been uploaded yet.",
+    "emptyFiltered": "No files have this purpose.",
+    "loadMore": "Load more",
+    "loadError": "Unable to load files.",
+    "downloadFailed": "Could not download {{name}}: {{error}}",
+    "deleteFailed": "Could not delete {{name}}: {{error}}",
+    "errors": {
+      "tooLarge": "The file is larger than the server's upload limit.",
+      "forbidden": "Your account does not have permission for this action.",
+      "notFound": "The file no longer exists.",
+      "missingPurpose": "Choose a purpose before uploading.",
+      "network": "Unable to reach the server.",
+      "unauthorized": "Your session has expired. Sign in again."
+    }
   }
 }

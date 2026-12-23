@@ -19,7 +19,8 @@
     "observability": "可観測性",
     "settings": "設定",
     "inferenceHistory": "推論履歴",
-    "access": "アクセス"
+    "access": "アクセス",
+    "files": "ファイル"
   },
   "topbar": {
     "signIn": "サインイン",
@@ -180,7 +181,18 @@
       "received": "受信日時",
       "requestId": "リクエスト ID",
       "none": "なし"
-    }
+    },
+    "formFields": "フォームフィールド（multipart/form-data）",
+    "fieldName": "フィールド名",
+    "fieldValue": "値",
+    "fieldFile": "ファイル",
+    "addTextField": "テキストフィールドを追加",
+    "addFileField": "ファイルフィールドを追加",
+    "removeField": "フィールド {{name}} を削除",
+    "noFile": "ファイルが選択されていません",
+    "missingFile": "すべてのファイルフィールドでファイルを選択し、すべてのフィールドに名前を付けてください。",
+    "binaryBody": "{{size}} のバイナリ応答（{{type}}）です。テキストとしては表示されません。",
+    "downloadBody": "応答をダウンロード"
   },
   "observability": {
     "title": "可観測性",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "元を変更せず編集可能なコピーを作成。ログイン時は個人用が既定です。 · モデル設定",
     "DELETE /v1.0/model-configurations/{id}": "削除 · モデル設定",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Bearer トークンを表示",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "トークンを再生成しますか？古いトークンは直ちに無効になります。使用中の連携設定を更新してください。"
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "トークンを再生成しますか？古いトークンは直ちに無効になります。使用中の連携設定を更新してください。",
+    "GET /v1/files": "アップロード済みファイルを一覧表示します。任意のクエリ: purpose、limit、order、after。",
+    "POST /v1/files": "file と purpose フィールドを含む multipart/form-data としてファイルをアップロードします。",
+    "GET /v1/files/{id}": "アップロード済みファイル 1 件のメタデータを取得します。",
+    "DELETE /v1/files/{id}": "アップロード済みファイルを削除します。",
+    "GET /v1/files/{id}/content": "アップロード済みファイルの保存されたバイトをダウンロードします。",
+    "POST /v1/audio/transcriptions": "音声対応モデルで音声を文字起こしします（multipart/form-data: file、model）。",
+    "POST /v1/audio/translations": "音声対応モデルで音声を英語のテキストに翻訳します（multipart/form-data: file、model）。"
   },
   "apiGroups": {
     "General": "一般",
@@ -603,7 +622,9 @@
     "Administration": "管理",
     "Library": "システムプロンプト / モデル設定",
     "SystemPrompt": "システムプロンプト",
-    "ModelConfiguration": "モデル設定"
+    "ModelConfiguration": "モデル設定",
+    "OpenAI - Files": "OpenAI - ファイル",
+    "OpenAI - Audio": "OpenAI - 音声"
   },
   "pull": {
     "complete": "モデルの準備が完了しました",
@@ -655,7 +676,33 @@
     "warning": "AIは間違えることがあります。回答を確認してください。",
     "telemetry": "応答テレメトリ",
     "streamToggle": "回答をストリーミング",
-    "tokenLimit": "トークン上限に達しました。より長い応答にはモデル設定の MaxTokens を増やしてください。"
+    "tokenLimit": "トークン上限に達しました。より長い応答にはモデル設定の MaxTokens を増やしてください。",
+    "attach": "添付ファイルを追加",
+    "attachImage": "画像",
+    "attachAudio": "音声",
+    "attachText": "テキストまたはコードファイル",
+    "attachUploaded": "アップロード済みファイル…",
+    "imageHelp": "{{limit}} までの PNG、JPEG、GIF、WebP 画像を添付します。",
+    "audioHelp": "{{limit}} までの WAV、MP3、FLAC 音声を添付します。",
+    "textHelp": "{{limit}} までのテキスト、Markdown、CSV、JSON、ソースコードをメッセージに追加します。",
+    "uploadedHelp": "「ファイル」ページでアップロードしたファイルを参照します。",
+    "imageDisabled": "選択したモデルは画像を受け付けません。ビジョン機能を持つモデルを選択してください。",
+    "audioDisabled": "選択したモデルは音声を受け付けません。音声機能を持つモデルを選択してください。",
+    "attachments": "添付ファイル",
+    "removeAttachment": "{{name}} を削除",
+    "attachmentImage": "添付画像 {{name}}",
+    "uploadedFile": "アップロード済みファイル",
+    "tooLarge": "{{name}} は {{limit}} を超えています。",
+    "unsupported": "{{name}} はサポートされていない添付形式です。",
+    "notText": "{{name}} には読み取り可能なテキストが含まれていません。",
+    "tooMany": "1 つのメッセージに添付できるファイルは最大 {{count}} 個です。",
+    "readFailed": "{{name}} を読み取れません。",
+    "dropHint": "ファイルをドロップして添付",
+    "pickTitle": "アップロード済みファイルを選択",
+    "pickEmpty": "アップロード済みのファイルがありません。「ファイル」ページでアップロードしてください。",
+    "pickFile": "{{name}} を添付",
+    "pickUnsupported": "このファイル形式は選択したモデルに送信できません。",
+    "reasoning": "推論"
   },
   "sampling": {
     "temperature": "温度",
@@ -1049,5 +1096,47 @@
     "compacted": "コンテキストを圧縮しました。表示中の会話は保持されます。",
     "modelUnknown": "モデルが見つかりません。/model で一覧を表示します。",
     "summaryFailed": "要約が完了しませんでした。元のコンテキストは変更されていません。"
+  },
+  "files": {
+    "title": "ファイル",
+    "description": "チャットの添付ファイルや OpenAI 互換 API で使うファイルをアップロードし、ダウンロードや削除を行います。",
+    "dropzone": "ここにファイルをドロップしてアップロード",
+    "choose": "ファイルを選択",
+    "uploadHelp": "ファイルはテナントごとに保存されます。サーバーはアップロード上限（既定では 100 MiB）を超えるファイルを拒否します。",
+    "purpose": "用途",
+    "purposeOther": "その他…",
+    "customPurpose": "カスタム用途",
+    "customPurposePlaceholder": "例: fine-tune",
+    "allPurposes": "すべての用途",
+    "filterPurpose": "用途で絞り込む",
+    "uploads": "アップロード",
+    "uploading": "{{name}} をアップロード中",
+    "uploaded": "{{name}} をアップロードしました",
+    "uploadFailed": "{{name}} をアップロードできませんでした: {{error}}",
+    "progress": "{{name}} のアップロード進捗",
+    "dismiss": "{{name}} を閉じる",
+    "colFilename": "ファイル名",
+    "colId": "ID",
+    "colSize": "サイズ",
+    "colPurpose": "用途",
+    "colCreated": "作成日時",
+    "download": "{{name}} をダウンロード",
+    "delete": "{{name}} を削除",
+    "deleteTitle": "ファイルを削除",
+    "deleteConfirm": "{{name}}（{{id}}）を削除しますか？このファイルを参照するチャットリクエストは失敗します。",
+    "empty": "まだファイルがアップロードされていません。",
+    "emptyFiltered": "この用途のファイルはありません。",
+    "loadMore": "さらに読み込む",
+    "loadError": "ファイルを読み込めません。",
+    "downloadFailed": "{{name}} をダウンロードできませんでした: {{error}}",
+    "deleteFailed": "{{name}} を削除できませんでした: {{error}}",
+    "errors": {
+      "tooLarge": "ファイルがサーバーのアップロード上限を超えています。",
+      "forbidden": "このアカウントにはこの操作の権限がありません。",
+      "notFound": "ファイルはもう存在しません。",
+      "missingPurpose": "アップロードする前に用途を選択してください。",
+      "network": "サーバーに接続できません。",
+      "unauthorized": "セッションの有効期限が切れました。もう一度サインインしてください。"
+    }
   }
 }

@@ -24,6 +24,7 @@ test.beforeEach(async ({ page }) => {
     else if (path === '/api/settings') body = route.request().method() === 'PUT' ? route.request().postDataJSON() : configuration;
     else if (path === '/health' || path === '/ready') body = { version: '4.1.0', backend: 'cpu' };
     else if (path === '/api/tags' || path === '/api/ps') body = { models: [] };
+    else if (path === '/v1/files' && route.request().method() === 'GET') body = { object: 'list', data: [], has_more: false };
     else if (path === '/openapi.json') body = { paths: { '/health': { get: { tags: ['Health'], summary: 'Server health' } } } };
     else if (path.startsWith('/v1.0/api/request-history')) body = { Objects: [], TotalCount: 0, Buckets: [] };
     else if (path === '/metrics' || path === '/engine-metrics') { await route.fulfill({ contentType: 'text/plain', body: 'sharpai_models_resident 0\nsharpai_inference_requests_total 0\n' }); return; }
@@ -36,6 +37,7 @@ for (const {path, heading} of [
   {path:'/',heading:'Overview'},
   {path:'/models',heading:'Models'},
   {path:'/playground',heading:'Playground'},
+  {path:'/files',heading:'Files'},
   {path:'/request-history',heading:'Request History'},
   {path:'/inference-history',heading:'Request History'},
   {path:'/api-explorer',heading:'API Explorer'},
@@ -386,7 +388,7 @@ for(const origin of ['http://sharpai.test','https://sharpai.test']) {
 for(const locale of ['en','es','pt','fr','it','de','zh','ar','ru','ms','hi','ja']) {
  test(`useful control help covers ${locale} forms tables and dialogs`,async({page})=>{
   await page.goto('/settings');await page.getByRole('combobox',{name:'Language',exact:true}).selectOption(locale);
-  for(const path of ['/settings','/playground','/models','/request-history','/api-explorer']) {
+  for(const path of ['/settings','/playground','/files','/models','/request-history','/api-explorer']) {
    await page.goto(path);await expect(page.locator('main h1')).toBeVisible();
    if(path==='/playground')await page.locator('.sa-library-picker button').last().click();
    if(path==='/models')await page.locator('button:has(svg)').filter({has:page.locator('svg path[d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"]')}).click();
@@ -516,6 +518,129 @@ test('request history has three deep-linked tabs with independent server filters
  await page.reload();await expect(page.getByRole('tab',{name:'Embeddings History',exact:true})).toHaveAttribute('aria-selected','true');await page.getByRole('tab',{name:'Embeddings History',exact:true}).focus();await page.keyboard.press('Home');await expect(page.getByRole('tab',{name:'API History',exact:true})).toBeFocused();
  await expect(page.locator('.sa-sidebar').getByRole('link',{name:'Inference History',exact:true})).toHaveCount(0);
  await page.goto('/inference-history');await expect(page).toHaveURL(/\/request-history\/inference$/);
+});
+
+// A 1x1 red PNG.
+const RED_PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==','base64');
+
+test('files page uploads with a purpose, lists, downloads, and deletes',async({page})=>{
+ const files:Record<string,unknown>[]=[];
+ let uploadBody='';let uploadType='';
+ await page.route('**/v1/files**',async route=>{
+  const request=route.request();const url=new URL(request.url());
+  if(url.pathname==='/v1/files'&&request.method()==='GET')return route.fulfill({json:{object:'list',data:files,has_more:false}});
+  if(url.pathname==='/v1/files'&&request.method()==='POST'){
+   uploadBody=request.postDataBuffer()?.toString('latin1')??'';uploadType=request.headers()['content-type']??'';
+   const name=/filename="([^"]+)"/.exec(uploadBody)?.[1]??'upload';
+   if(name==='huge.bin')return route.fulfill({status:413,json:{error:{message:'Request body too large.',type:'invalid_request_error'}}});
+   const item={id:'file-'+'a'.repeat(32),object:'file',bytes:RED_PNG.length,created_at:1798000000,filename:name,purpose:'vision',status:'processed',expires_at:null};
+   files.unshift(item);return route.fulfill({json:item});
+  }
+  if(url.pathname.endsWith('/content'))return route.fulfill({contentType:'image/png',body:RED_PNG});
+  if(request.method()==='DELETE'){files.splice(0,1);return route.fulfill({json:{id:url.pathname.split('/').pop(),object:'file',deleted:true}});}
+  return route.fallback();
+ });
+ await page.goto('/files');
+ await expect(page.getByRole('heading',{name:'Files',exact:true})).toBeVisible();
+ await expect(page.getByText('No files have been uploaded yet.')).toBeVisible();
+ await page.getByRole('combobox',{name:'Purpose',exact:true}).selectOption('vision');
+ await page.locator('.sa-dropzone input[type=file]').setInputFiles([{name:'red.png',mimeType:'image/png',buffer:RED_PNG},{name:'huge.bin',mimeType:'application/octet-stream',buffer:Buffer.from('x')}]);
+ await expect(page.getByText("Could not upload huge.bin: The file is larger than the server's upload limit.")).toBeVisible();
+ await expect(page.getByRole('cell',{name:'red.png',exact:true})).toBeVisible();
+ expect(uploadType).toMatch(/^multipart\/form-data; boundary=/);
+ expect(uploadBody).toMatch(/name="purpose"\r\n\r\nvision/);
+ await expect(page.getByRole('cell',{name:'70 B'})).toBeVisible();
+ const download=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download red.png'}).click();
+ expect((await download).suggestedFilename()).toBe('red.png');
+ await page.getByRole('button',{name:'Delete red.png'}).click();
+ await expect(page.getByRole('dialog')).toContainText('file-'+'a'.repeat(32));
+ await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();
+ await expect(page.getByText('No files have been uploaded yet.')).toBeVisible();
+ const violations=(await new AxeBuilder({page}).analyze()).violations.filter(v=>v.impact==='critical'||v.impact==='serious');
+ expect(violations,JSON.stringify(violations,null,2)).toEqual([]);
+});
+
+test('playground sends an image as an OpenAI image_url part for a vision model and disables images otherwise',async({page})=>{
+ await page.route('**/api/tags',route=>route.fulfill({json:{models:[{name:'vision-model',capabilities:['completion','vision']},{name:'text-model',capabilities:['completion']}]}}));
+ const requests:Record<string,unknown>[]=[];
+ await page.route('**/v1/chat/completions',route=>{
+  requests.push(route.request().postDataJSON());
+  return route.fulfill({contentType:'text/event-stream',body:[
+   {choices:[{index:0,delta:{role:'assistant',content:''}}]},
+   {choices:[{index:0,delta:{reasoning_content:'Looking at the pixels.'}}]},
+   {choices:[{index:0,delta:{content:'The image is red.'}}]},
+   {choices:[{index:0,delta:{},finish_reason:'stop'}]},
+   {choices:[],usage:{prompt_tokens:20,completion_tokens:5,total_tokens:25}},
+  ].map(event=>`data: ${JSON.stringify(event)}\n\n`).join('')+'data: [DONE]\n\n'});
+ });
+ await page.goto('/playground');
+ await expect(page.getByLabel('Model',{exact:true})).toHaveValue('vision-model');
+ await page.getByRole('button',{name:'Add attachment',exact:true}).click();
+ const chooser=page.waitForEvent('filechooser');
+ await page.getByRole('menuitem',{name:'Image'}).click();
+ await (await chooser).setFiles({name:'red.png',mimeType:'image/png',buffer:RED_PNG});
+ await expect(page.locator('.sa-chat-composer img[alt="Attached image red.png"]')).toBeVisible();
+ await page.getByLabel('Prompt',{exact:true}).fill('What color is this?');
+ await page.getByRole('button',{name:'Send',exact:true}).click();
+ await expect(page.locator('.sa-chat-message--assistant .sa-chat-content')).toHaveText('The image is red.');
+ await expect(page.locator('.sa-chat-message--user img[alt="Attached image red.png"]')).toBeVisible();
+ await expect(page.locator('.sa-chat-composer .sa-attachment')).toHaveCount(0);
+ const reasoning=page.locator('.sa-chat-reasoning');
+ await reasoning.locator('summary').click();
+ await expect(reasoning).toContainText('Looking at the pixels.');
+ await page.getByRole('button',{name:'Response telemetry'}).focus();
+ await expect(page.locator('.sa-chat-metrics')).toContainText('Input tokens20');
+ const messages=requests[0].messages as {role:string;content:unknown}[];
+ expect(requests[0]).toMatchObject({model:'vision-model',stream:true,stream_options:{include_usage:true}});
+ expect(messages[messages.length-1]).toEqual({role:'user',content:[{type:'text',text:'What color is this?'},{type:'image_url',image_url:{url:'data:image/png;base64,'+RED_PNG.toString('base64')}}]});
+ await page.getByLabel('Model',{exact:true}).selectOption('text-model');
+ await page.getByRole('button',{name:'Add attachment',exact:true}).click();
+ const image=page.getByRole('menuitem',{name:/^Image/});
+ await expect(image).toBeDisabled();
+ await expect(image).toHaveAttribute('title',/does not accept images/);
+ await expect(page.getByRole('menuitem',{name:/^Audio/})).toBeDisabled();
+ await expect(page.getByRole('menuitem',{name:'Text or code file'})).toBeEnabled();
+ const textChooser=page.waitForEvent('filechooser');
+ await page.getByRole('menuitem',{name:'Text or code file'}).click();
+ await (await textChooser).setFiles({name:'notes.md',mimeType:'text/markdown',buffer:Buffer.from('# Notes\n')});
+ await expect(page.locator('.sa-chat-composer .sa-attachment')).toContainText('notes.md');
+});
+
+test('API explorer sends multipart form fields and shows binary responses as downloads',async({page})=>{
+ let contentType='';let posted='';
+ await page.route('**/v1/files**',async route=>{
+  const request=route.request();const url=new URL(request.url());
+  if(request.method()==='POST'){contentType=request.headers()['content-type']??'';posted=request.postDataBuffer()?.toString('latin1')??'';return route.fulfill({json:{id:'file-'+'b'.repeat(32),object:'file',bytes:RED_PNG.length,created_at:1798000000,filename:'red.png',purpose:'user_data',status:'processed',expires_at:null}});}
+  if(url.pathname.endsWith('/content'))return route.fulfill({contentType:'image/png',body:RED_PNG});
+  return route.fallback();
+ });
+ await page.goto('/api-explorer');
+ await page.getByRole('combobox',{name:'API operation'}).selectOption({label:'POST /v1/files'});
+ await expect(page.getByText('Form fields (multipart/form-data)')).toBeVisible();
+ await expect(page.getByRole('textbox',{name:'Request body (JSON)'})).toHaveCount(0);
+ await page.locator('.sa-multipart input[type=file]').setInputFiles({name:'red.png',mimeType:'image/png',buffer:RED_PNG});
+ const curl=page.locator('.sa-request-actions code');
+ await expect(curl).toContainText(`--form-string 'purpose=user_data'`);
+ await expect(curl).toContainText(`-F 'file=@"red.png"'`);
+ await expect(curl).not.toContainText('Content-Type');
+ await page.getByRole('button',{name:'Send',exact:true}).click();
+ const response=page.getByRole('region',{name:'Response'});
+ await expect(response.getByText('200',{exact:true})).toBeVisible();
+ await expect(response.locator('pre')).toContainText('file-'+'b'.repeat(32));
+ expect(contentType).toMatch(/^multipart\/form-data; boundary=/);
+ expect(posted).toMatch(/name="purpose"\r\n\r\nuser_data/);
+ expect(posted).toContain('filename="red.png"');
+ await page.getByRole('combobox',{name:'API operation'}).selectOption({label:'GET /v1/files/{id}/content'});
+ await page.getByLabel('Path parameter: id').fill('file-'+'b'.repeat(32));
+ await page.getByRole('button',{name:'Send',exact:true}).click();
+ await expect(response.getByText('Binary response of 70 B (image/png). It is not shown as text.')).toBeVisible();
+ await expect(response.locator('pre')).toHaveCount(0);
+ const download=page.waitForEvent('download');
+ await response.getByRole('button',{name:'Download response'}).click();
+ expect((await download).suggestedFilename()).toBe('file-'+'b'.repeat(32)+'.bin');
+ await response.getByRole('tab',{name:/Headers/}).click();
+ await expect(response.getByRole('cell',{name:'image/png'})).toBeVisible();
 });
 
 // Every protected workflow starts with a validated sign-in.

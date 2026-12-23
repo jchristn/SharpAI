@@ -7,6 +7,7 @@ import { AuthProvider } from './AuthProvider';
 import { AppShell } from './AppShell';
 import type { NavItem } from './AppShell';
 import { ApiExplorerView } from './pages/ApiExplorerView';
+import { FilesView } from './pages/FilesView';
 import { HomeView } from './pages/HomeView';
 import { ModelsView } from './pages/ModelsView';
 import { ObservabilityView } from './pages/ObservabilityView';
@@ -23,6 +24,7 @@ const NAV: NavItem[] = [
   {path:'/system-prompts',labelKey:'library.promptsTitle',group:'models'},
   {path:'/model-configurations',labelKey:'library.configurationsTitle',group:'models'},
   { path: '/playground', labelKey: 'nav.playground', group: 'models' },
+  { path: '/files', labelKey: 'nav.files', group: 'models' },
   { path: '/request-history', labelKey: 'nav.requestHistory', group: 'operations' },
   { path: '/api-explorer', labelKey: 'nav.apiExplorer', group: 'operations' },
   { path: '/observability', labelKey: 'nav.observability', group: 'operations' },
@@ -53,6 +55,7 @@ export function NewApp({ baseUrl, version = '4.1.0' }: NewAppProps): JSX.Element
             <Route path="/system-prompts" element={<LibraryView kind="system-prompts"/>}/>
             <Route path="/model-configurations" element={<LibraryView kind="model-configurations"/>}/>
             <Route path="/playground" element={<PlaygroundView />} />
+            <Route path="/files" element={<FilesView />} />
             <Route path="/request-history" element={<RequestHistoryView />} />
             <Route path="/request-history/:section" element={<RequestHistoryView />} />
             <Route path="/inference-history" element={<Navigate to="/request-history/inference" replace/>} />

@@ -18,6 +18,12 @@ const paths: Record<string, ReactNode> = {
   '/audit': <><path d="M5 3h14v18H5zM8 7h8m-8 5h8m-8 5h5"/></>,
   '/system-prompts': <><path d="M4 3h16v14H8l-4 4V3Z"/><path d="M8 7h8m-8 4h6"/></>,
   '/model-configurations': <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></>,
+  '/files': <><path d="M14 3H6v18h12V7l-4-4Z"/><path d="M14 3v4h4M9 13h6m-6 4h6"/></>,
+  paperclip: <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>,
+  upload: <><path d="M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5"/></>,
+  close: <path d="M6 6l12 12M18 6 6 18"/>,
+  file: <><path d="M14 3H6v18h12V7l-4-4Z"/><path d="M14 3v4h4"/></>,
+  audio: <><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></>,
   logout: <><path d="M9 3H4v18h5M9 12h12m-4-4 4 4-4 4"/></>,
   edit: <><path d="m15 4 5 5-10 10-6 1 1-6L15 4Z"/><path d="m13 6 5 5"/></>,
   stop: <rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none"/>,
@@ -37,6 +43,6 @@ const paths: Record<string, ReactNode> = {
   github: <path d="M9 19c-4 1-4-2-6-2m12 5v-4c0-1-.3-2-1-2 3-.4 6-1.5 6-6 0-1.3-.5-2.5-1.3-3.4.1-.9.1-2-.4-3.1 0 0-1.2-.4-3.5 1.3a12 12 0 0 0-6.6 0C6 3.1 4.8 3.5 4.8 3.5c-.5 1.1-.5 2.2-.4 3.1A5 5 0 0 0 3 10c0 4.5 3 5.6 6 6-.7.5-1 1.3-1 2v4"/>,
 };
 export function Icon({ name }: { name: string }): JSX.Element {
-  const utility = ['refresh','copy','eye','eye-off','logout','check'].includes(name);
+  const utility = ['refresh','copy','eye','eye-off','logout','check','close'].includes(name);
   return <svg className={utility ? `sa-utility-icon sa-utility-icon--${name}` : undefined} width={utility ? 16 : 24} height={utility ? 16 : 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths['/']}</svg>;
 }

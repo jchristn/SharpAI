@@ -19,7 +19,8 @@
     "observability": "अवलोकनशीलता",
     "settings": "सेटिंग्स",
     "inferenceHistory": "अनुमान इतिहास",
-    "access": "पहुँच"
+    "access": "पहुँच",
+    "files": "फ़ाइलें"
   },
   "topbar": {
     "signIn": "साइन इन करें",
@@ -180,7 +181,18 @@
       "received": "प्राप्त",
       "requestId": "अनुरोध ID",
       "none": "कोई नहीं"
-    }
+    },
+    "formFields": "फ़ॉर्म फ़ील्ड (multipart/form-data)",
+    "fieldName": "फ़ील्ड नाम",
+    "fieldValue": "मान",
+    "fieldFile": "फ़ाइल",
+    "addTextField": "टेक्स्ट फ़ील्ड जोड़ें",
+    "addFileField": "फ़ाइल फ़ील्ड जोड़ें",
+    "removeField": "फ़ील्ड {{name}} हटाएँ",
+    "noFile": "कोई फ़ाइल चयनित नहीं",
+    "missingFile": "हर फ़ाइल फ़ील्ड के लिए एक फ़ाइल चुनें और हर फ़ील्ड को नाम दें।",
+    "binaryBody": "{{size}} का बाइनरी रिस्पॉन्स ({{type}})। इसे टेक्स्ट के रूप में नहीं दिखाया जाता।",
+    "downloadBody": "रिस्पॉन्स डाउनलोड करें"
   },
   "observability": {
     "title": "अवलोकनशीलता",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "मूल बदले बिना संपादन योग्य प्रतिलिपि बनाएँ; लॉगिन पर व्यक्तिगत डिफ़ॉल्ट है। · मॉडल कॉन्फ़िगरेशन",
     "DELETE /v1.0/model-configurations/{id}": "हटाएं · मॉडल कॉन्फ़िगरेशन",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Bearer टोकन दिखाएँ",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "यह टोकन फिर बनाएँ? पिछला टोकन तुरंत काम करना बंद कर देगा। इसका उपयोग करने वाले एकीकरण अपडेट करें।"
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "यह टोकन फिर बनाएँ? पिछला टोकन तुरंत काम करना बंद कर देगा। इसका उपयोग करने वाले एकीकरण अपडेट करें।",
+    "GET /v1/files": "अपलोड की गई फ़ाइलों की सूची दिखाता है। वैकल्पिक क्वेरी: purpose, limit, order, after।",
+    "POST /v1/files": "file और purpose फ़ील्ड के साथ multipart/form-data के रूप में फ़ाइल अपलोड करता है।",
+    "GET /v1/files/{id}": "एक अपलोड की गई फ़ाइल का मेटाडेटा पढ़ता है।",
+    "DELETE /v1/files/{id}": "अपलोड की गई फ़ाइल हटाता है।",
+    "GET /v1/files/{id}/content": "अपलोड की गई फ़ाइल के संग्रहीत बाइट डाउनलोड करता है।",
+    "POST /v1/audio/transcriptions": "ऑडियो-सक्षम मॉडल से वाणी का ट्रांसक्रिप्शन करता है (multipart/form-data: file, model)।",
+    "POST /v1/audio/translations": "ऑडियो-सक्षम मॉडल से वाणी को अंग्रेज़ी टेक्स्ट में अनुवाद करता है (multipart/form-data: file, model)।"
   },
   "apiGroups": {
     "General": "सामान्य",
@@ -603,7 +622,9 @@
     "Administration": "प्रशासन",
     "Library": "सिस्टम प्रॉम्प्ट / मॉडल कॉन्फ़िगरेशन",
     "SystemPrompt": "सिस्टम प्रॉम्प्ट",
-    "ModelConfiguration": "मॉडल कॉन्फ़िगरेशन"
+    "ModelConfiguration": "मॉडल कॉन्फ़िगरेशन",
+    "OpenAI - Files": "ओपनएआई - फ़ाइलें",
+    "OpenAI - Audio": "ओपनएआई - ऑडियो"
   },
   "pull": {
     "complete": "मॉडल तैयार",
@@ -655,7 +676,33 @@
     "warning": "AI गलतियाँ कर सकता है। कृपया उत्तरों की जाँच करें।",
     "telemetry": "प्रतिक्रिया टेलीमेट्री",
     "streamToggle": "प्रतिक्रिया स्ट्रीम करें",
-    "tokenLimit": "टोकन सीमा पूरी हो गई। लंबे उत्तर के लिए मॉडल कॉन्फ़िगरेशन में MaxTokens बढ़ाएँ।"
+    "tokenLimit": "टोकन सीमा पूरी हो गई। लंबे उत्तर के लिए मॉडल कॉन्फ़िगरेशन में MaxTokens बढ़ाएँ।",
+    "attach": "अटैचमेंट जोड़ें",
+    "attachImage": "छवि",
+    "attachAudio": "ऑडियो",
+    "attachText": "टेक्स्ट या कोड फ़ाइल",
+    "attachUploaded": "अपलोड की गई फ़ाइल…",
+    "imageHelp": "{{limit}} तक की PNG, JPEG, GIF या WebP छवि संलग्न करें।",
+    "audioHelp": "{{limit}} तक का WAV, MP3 या FLAC ऑडियो संलग्न करें।",
+    "textHelp": "संदेश में {{limit}} तक का टेक्स्ट, Markdown, CSV, JSON या सोर्स कोड जोड़ें।",
+    "uploadedHelp": "फ़ाइलें पेज पर अपलोड की गई किसी फ़ाइल का संदर्भ दें।",
+    "imageDisabled": "चयनित मॉडल छवियाँ स्वीकार नहीं करता। विज़न क्षमता वाला मॉडल चुनें।",
+    "audioDisabled": "चयनित मॉडल ऑडियो स्वीकार नहीं करता। ऑडियो क्षमता वाला मॉडल चुनें।",
+    "attachments": "अटैचमेंट",
+    "removeAttachment": "{{name}} हटाएँ",
+    "attachmentImage": "संलग्न छवि {{name}}",
+    "uploadedFile": "अपलोड की गई फ़ाइल",
+    "tooLarge": "{{name}} {{limit}} से बड़ी है।",
+    "unsupported": "{{name}} समर्थित अटैचमेंट प्रकार नहीं है।",
+    "notText": "{{name}} में पढ़ने योग्य टेक्स्ट नहीं है।",
+    "tooMany": "एक संदेश में अधिकतम {{count}} फ़ाइलें संलग्न करें।",
+    "readFailed": "{{name}} पढ़ी नहीं जा सकी।",
+    "dropHint": "संलग्न करने के लिए फ़ाइलें छोड़ें",
+    "pickTitle": "अपलोड की गई फ़ाइल चुनें",
+    "pickEmpty": "कोई फ़ाइल अपलोड नहीं है। फ़ाइलें पेज पर फ़ाइलें अपलोड करें।",
+    "pickFile": "{{name}} संलग्न करें",
+    "pickUnsupported": "यह फ़ाइल प्रकार चयनित मॉडल को नहीं भेजा जा सकता।",
+    "reasoning": "तर्क"
   },
   "sampling": {
     "temperature": "तापमान",
@@ -1049,5 +1096,47 @@
     "compacted": "संदर्भ छोटा किया गया। दिखाई देने वाली बातचीत सुरक्षित है।",
     "modelUnknown": "मॉडल नहीं मिला। सूची के लिए /model चलाएँ।",
     "summaryFailed": "सार पूरा नहीं हुआ। मूल संदर्भ नहीं बदला है।"
+  },
+  "files": {
+    "title": "फ़ाइलें",
+    "description": "चैट अटैचमेंट और OpenAI-संगत API के लिए फ़ाइलें अपलोड करें, फिर उन्हें डाउनलोड करें या हटाएँ।",
+    "dropzone": "अपलोड करने के लिए फ़ाइलें यहाँ छोड़ें",
+    "choose": "फ़ाइलें चुनें",
+    "uploadHelp": "फ़ाइलें आपके टेनेंट के लिए संग्रहीत की जाती हैं। सर्वर अपनी अपलोड सीमा (डिफ़ॉल्ट रूप से 100 MiB) से बड़ी फ़ाइलें अस्वीकार करता है।",
+    "purpose": "उद्देश्य",
+    "purposeOther": "अन्य…",
+    "customPurpose": "कस्टम उद्देश्य",
+    "customPurposePlaceholder": "उदाहरण के लिए fine-tune",
+    "allPurposes": "सभी उद्देश्य",
+    "filterPurpose": "उद्देश्य के अनुसार फ़िल्टर करें",
+    "uploads": "अपलोड",
+    "uploading": "{{name}} अपलोड हो रही है",
+    "uploaded": "{{name}} अपलोड हो गई",
+    "uploadFailed": "{{name}} अपलोड नहीं हो सकी: {{error}}",
+    "progress": "{{name}} की अपलोड प्रगति",
+    "dismiss": "{{name}} खारिज करें",
+    "colFilename": "फ़ाइल नाम",
+    "colId": "आईडी",
+    "colSize": "आकार",
+    "colPurpose": "उद्देश्य",
+    "colCreated": "बनाया गया",
+    "download": "{{name}} डाउनलोड करें",
+    "delete": "{{name}} हटाएँ",
+    "deleteTitle": "फ़ाइल हटाएँ",
+    "deleteConfirm": "{{name}} ({{id}}) हटाएँ? इस फ़ाइल का संदर्भ देने वाले चैट अनुरोध विफल हो जाएँगे।",
+    "empty": "अभी तक कोई फ़ाइल अपलोड नहीं की गई है।",
+    "emptyFiltered": "इस उद्देश्य वाली कोई फ़ाइल नहीं है।",
+    "loadMore": "और लोड करें",
+    "loadError": "फ़ाइलें लोड नहीं हो सकीं।",
+    "downloadFailed": "{{name}} डाउनलोड नहीं हो सकी: {{error}}",
+    "deleteFailed": "{{name}} हटाई नहीं जा सकी: {{error}}",
+    "errors": {
+      "tooLarge": "फ़ाइल सर्वर की अपलोड सीमा से बड़ी है।",
+      "forbidden": "आपके खाते को इस कार्रवाई की अनुमति नहीं है।",
+      "notFound": "फ़ाइल अब मौजूद नहीं है।",
+      "missingPurpose": "अपलोड करने से पहले एक उद्देश्य चुनें।",
+      "network": "सर्वर तक नहीं पहुँचा जा सका।",
+      "unauthorized": "आपका सत्र समाप्त हो गया है। फिर से साइन इन करें।"
+    }
   }
 }

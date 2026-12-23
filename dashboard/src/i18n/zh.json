@@ -19,7 +19,8 @@
     "observability": "可观测性",
     "settings": "设置",
     "inferenceHistory": "推理历史",
-    "access": "访问管理"
+    "access": "访问管理",
+    "files": "文件"
   },
   "topbar": {
     "signIn": "登录",
@@ -180,7 +181,18 @@
       "received": "接收时间",
       "requestId": "请求 ID",
       "none": "无"
-    }
+    },
+    "formFields": "表单字段（multipart/form-data）",
+    "fieldName": "字段名",
+    "fieldValue": "值",
+    "fieldFile": "文件",
+    "addTextField": "添加文本字段",
+    "addFileField": "添加文件字段",
+    "removeField": "移除字段 {{name}}",
+    "noFile": "未选择文件",
+    "missingFile": "请为每个文件字段选择文件，并为每个字段命名。",
+    "binaryBody": "{{size}} 的二进制响应（{{type}}），不以文本形式显示。",
+    "downloadBody": "下载响应"
   },
   "observability": {
     "title": "可观测性",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "创建可编辑副本且不改变原件；登录后默认保存为个人项目。 · 模型配置",
     "DELETE /v1.0/model-configurations/{id}": "删除 · 模型配置",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "显示 Bearer 令牌",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "重新生成此令牌？旧令牌将立即失效。请更新使用它的集成。"
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "重新生成此令牌？旧令牌将立即失效。请更新使用它的集成。",
+    "GET /v1/files": "列出已上传的文件。可选查询参数：purpose、limit、order、after。",
+    "POST /v1/files": "以 multipart/form-data 形式上传文件，包含 file 和 purpose 字段。",
+    "GET /v1/files/{id}": "读取单个已上传文件的元数据。",
+    "DELETE /v1/files/{id}": "删除已上传的文件。",
+    "GET /v1/files/{id}/content": "下载已上传文件的存储字节。",
+    "POST /v1/audio/transcriptions": "使用支持音频的模型转录语音（multipart/form-data：file、model）。",
+    "POST /v1/audio/translations": "使用支持音频的模型将语音翻译为英文文本（multipart/form-data：file、model）。"
   },
   "apiGroups": {
     "General": "概述",
@@ -603,7 +622,9 @@
     "Administration": "管理",
     "Library": "系统提示词 / 模型配置",
     "SystemPrompt": "系统提示词",
-    "ModelConfiguration": "模型配置"
+    "ModelConfiguration": "模型配置",
+    "OpenAI - Files": "OpenAI-文件",
+    "OpenAI - Audio": "OpenAI-音频"
   },
   "pull": {
     "complete": "模型准备就绪",
@@ -655,7 +676,33 @@
     "warning": "AI 可能会出错。请核实回答。",
     "telemetry": "响应遥测",
     "streamToggle": "流式响应",
-    "tokenLimit": "已达到令牌上限。请在模型配置中增大 MaxTokens，以获得更长的回复。"
+    "tokenLimit": "已达到令牌上限。请在模型配置中增大 MaxTokens，以获得更长的回复。",
+    "attach": "添加附件",
+    "attachImage": "图片",
+    "attachAudio": "音频",
+    "attachText": "文本或代码文件",
+    "attachUploaded": "已上传的文件…",
+    "imageHelp": "附加不超过 {{limit}} 的 PNG、JPEG、GIF 或 WebP 图片。",
+    "audioHelp": "附加不超过 {{limit}} 的 WAV、MP3 或 FLAC 音频。",
+    "textHelp": "向消息中添加不超过 {{limit}} 的文本、Markdown、CSV、JSON 或源代码。",
+    "uploadedHelp": "引用在“文件”页面上传的文件。",
+    "imageDisabled": "所选模型不接受图片。请选择具备视觉能力的模型。",
+    "audioDisabled": "所选模型不接受音频。请选择具备音频能力的模型。",
+    "attachments": "附件",
+    "removeAttachment": "移除 {{name}}",
+    "attachmentImage": "已附加的图片 {{name}}",
+    "uploadedFile": "已上传的文件",
+    "tooLarge": "{{name}} 超过 {{limit}}。",
+    "unsupported": "{{name}} 不是受支持的附件类型。",
+    "notText": "{{name}} 不包含可读文本。",
+    "tooMany": "每条消息最多附加 {{count}} 个文件。",
+    "readFailed": "无法读取 {{name}}。",
+    "dropHint": "拖放文件以附加",
+    "pickTitle": "选择已上传的文件",
+    "pickEmpty": "尚未上传文件。请在“文件”页面上传文件。",
+    "pickFile": "附加 {{name}}",
+    "pickUnsupported": "此文件类型无法发送给所选模型。",
+    "reasoning": "推理过程"
   },
   "sampling": {
     "temperature": "温度",
@@ -1049,5 +1096,47 @@
     "compacted": "已压缩上下文，显示的对话保持不变。",
     "modelUnknown": "未找到模型。使用 /model 查看列表。",
     "summaryFailed": "总结未完成，原始上下文保持不变。"
+  },
+  "files": {
+    "title": "文件",
+    "description": "上传用于聊天附件和 OpenAI 兼容 API 的文件，之后可以下载或删除它们。",
+    "dropzone": "将文件拖放到此处以上传",
+    "choose": "选择文件",
+    "uploadHelp": "文件按您的租户存储。服务器会拒绝超过上传限制（默认 100 MiB）的文件。",
+    "purpose": "用途",
+    "purposeOther": "其他…",
+    "customPurpose": "自定义用途",
+    "customPurposePlaceholder": "例如 fine-tune",
+    "allPurposes": "所有用途",
+    "filterPurpose": "按用途筛选",
+    "uploads": "上传",
+    "uploading": "正在上传 {{name}}",
+    "uploaded": "已上传 {{name}}",
+    "uploadFailed": "无法上传 {{name}}：{{error}}",
+    "progress": "{{name}} 的上传进度",
+    "dismiss": "关闭 {{name}}",
+    "colFilename": "文件名",
+    "colId": "ID",
+    "colSize": "大小",
+    "colPurpose": "用途",
+    "colCreated": "创建时间",
+    "download": "下载 {{name}}",
+    "delete": "删除 {{name}}",
+    "deleteTitle": "删除文件",
+    "deleteConfirm": "删除 {{name}}（{{id}}）？引用此文件的聊天请求将会失败。",
+    "empty": "尚未上传任何文件。",
+    "emptyFiltered": "没有此用途的文件。",
+    "loadMore": "加载更多",
+    "loadError": "无法加载文件。",
+    "downloadFailed": "无法下载 {{name}}：{{error}}",
+    "deleteFailed": "无法删除 {{name}}：{{error}}",
+    "errors": {
+      "tooLarge": "文件超过了服务器的上传限制。",
+      "forbidden": "您的账户无权执行此操作。",
+      "notFound": "该文件已不存在。",
+      "missingPurpose": "上传前请选择用途。",
+      "network": "无法连接到服务器。",
+      "unauthorized": "您的会话已过期，请重新登录。"
+    }
   }
 }

@@ -3,6 +3,8 @@
 // dashboard view depends on this rather than calling fetch directly.
 
 import i18n from '../i18n/config';
+import { downloadName, isBinaryBody } from './binary';
+import type { DownloadedFile, FileDeleted, FileList, FileListQuery, FileObject, UploadFileOptions } from './files';
 
 import type {
   Credentials,
@@ -195,8 +197,11 @@ export class ApiClient {
    */
   async execute(method: string, path: string, body?: unknown): Promise<ExecuteResult> {
     const headers: Record<string, string> = { ...this.localeHeader(), ...this.authHeaders() };
-    let payload: string | undefined;
-    if (body !== undefined && body !== null && body !== '') {
+    let payload: string | FormData | undefined;
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      // The browser writes the multipart boundary into Content-Type itself.
+      payload = body;
+    } else if (body !== undefined && body !== null && body !== '') {
       headers['content-type'] = 'application/json';
       payload = typeof body === 'string' ? body : JSON.stringify(body);
     }
@@ -204,8 +209,13 @@ export class ApiClient {
     const started = performance.now();
     const response = await fetch(url, { method, headers, body: payload });
     const firstByteMs = performance.now() - started;
-    const text = await response.text();
+    const contentType = response.headers?.get('content-type') ?? null;
+    let bytes: Uint8Array;
+    if (typeof response.arrayBuffer === 'function') bytes = new Uint8Array(await response.arrayBuffer());
+    else bytes = new TextEncoder().encode(await response.text());
     const durationMs = performance.now() - started;
+    const binary = isBinaryBody(contentType, bytes);
+    const text = binary ? '' : new TextDecoder().decode(bytes);
     const responseHeaders: ExecuteHeader[] = [];
     response.headers?.forEach((value, name) => { responseHeaders.push({ name, value }); });
     responseHeaders.sort((a, b) => a.name.localeCompare(b.name));
@@ -213,15 +223,16 @@ export class ApiClient {
       status: response.status,
       statusText: response.statusText,
       ok: response.ok,
-      body: text.length > 0 ? safeJsonParse(text) : null,
+      body: binary ? null : text.length > 0 ? safeJsonParse(text) : null,
       text,
       headers: responseHeaders,
       durationMs,
       firstByteMs,
-      sizeBytes: new TextEncoder().encode(text).length,
+      sizeBytes: bytes.length,
       receivedAt: new Date().toISOString(),
       url,
       method,
+      ...(binary ? { binary: true, blob: new Blob([bytes as BlobPart], { type: contentType ?? 'application/octet-stream' }), filename: downloadName(url, response.headers?.get('content-disposition')) } : {}),
     };
   }
 
@@ -280,6 +291,109 @@ export class ApiClient {
       }
     }
     if (buffer.trim()) onEvent(safeJsonParse(buffer.trim()));
+  }
+
+  /** OpenAI-compatible chat completion (non-streaming); used when messages carry content parts. */
+  chatCompletion(body: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
+    return this.request<unknown>('POST', '/v1/chat/completions', { body: { ...body, stream: false }, signal });
+  }
+
+  /** Stream an OpenAI-compatible chat completion, invoking onEvent with each parsed server-sent event. */
+  async chatCompletionStream(body: Record<string, unknown>, onEvent: (event: unknown) => void, signal?: AbortSignal): Promise<void> {
+    const response = await fetch(this.buildUrl('/v1/chat/completions'), {
+      method: 'POST',
+      headers: { ...this.localeHeader(), ...this.authHeaders(), 'content-type': 'application/json', accept: 'text/event-stream' },
+      body: JSON.stringify({ ...body, stream: true, stream_options: { include_usage: true } }),
+      signal,
+    });
+    if (response.status === 401) this.onUnauthorized?.();
+    if (!response.ok) {
+      const text = await response.text();
+      throw new ApiError(response.status, extractError(safeJsonParse(text)) ?? response.statusText, text);
+    }
+    if (response.headers?.get('content-type')?.includes('text/html')) throw new ApiError(502, i18n.t('settings.invalidResponse'), null);
+    const reader = response.body?.getReader();
+    if (!reader) return;
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const flush = (block: string): void => {
+      const data = block.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, '')).join('\n');
+      if (!data || data === '[DONE]') return;
+      onEvent(safeJsonParse(data));
+    };
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      let match = /\r?\n\r?\n/.exec(buffer);
+      while (match) {
+        flush(buffer.slice(0, match.index));
+        buffer = buffer.slice(match.index + match[0].length);
+        match = /\r?\n\r?\n/.exec(buffer);
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) flush(buffer);
+  }
+
+  // ---- files (OpenAI Files API) ----
+
+  listFiles(query?: FileListQuery): Promise<FileList> {
+    return this.request<FileList>('GET', '/v1/files', { query: query ? { ...query } : undefined });
+  }
+
+  getFile(id: string): Promise<FileObject> {
+    return this.request<FileObject>('GET', `/v1/files/${encodeURIComponent(id)}`);
+  }
+
+  deleteFile(id: string): Promise<FileDeleted> {
+    return this.request<FileDeleted>('DELETE', `/v1/files/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * Upload a file as multipart/form-data. Uses XMLHttpRequest so upload progress can be reported. Failures
+   * reject with ApiError; a network failure uses status 0 and an abort rejects with an AbortError.
+   */
+  uploadFile(file: Blob, filename: string, purpose: string, options?: UploadFileOptions): Promise<FileObject> {
+    const form = new FormData();
+    form.append('purpose', purpose);
+    form.append('file', file, filename);
+    return new Promise<FileObject>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', this.buildUrl('/v1/files'));
+      for (const [name, value] of Object.entries({ ...this.localeHeader(), ...this.authHeaders() })) xhr.setRequestHeader(name, value);
+      xhr.upload.onprogress = (event: ProgressEvent): void => {
+        options?.onProgress?.({ loaded: event.loaded, total: event.lengthComputable ? event.total : file.size });
+      };
+      xhr.onload = (): void => {
+        const parsed = xhr.responseText ? safeJsonParse(xhr.responseText) : undefined;
+        if (xhr.status === 401) this.onUnauthorized?.();
+        if (xhr.status >= 200 && xhr.status < 300 && parsed && typeof parsed === 'object') { resolve(parsed as FileObject); return; }
+        if (xhr.status >= 200 && xhr.status < 300) { reject(new ApiError(502, i18n.t('settings.invalidResponse'), parsed)); return; }
+        reject(new ApiError(xhr.status, extractError(parsed) ?? xhr.statusText, parsed));
+      };
+      xhr.onerror = (): void => reject(new ApiError(0, i18n.t('files.errors.network'), null));
+      xhr.onabort = (): void => reject(new DOMException('Upload aborted', 'AbortError'));
+      if (options?.signal) {
+        if (options.signal.aborted) { xhr.abort(); return; }
+        options.signal.addEventListener('abort', () => xhr.abort(), { once: true });
+      }
+      xhr.send(form);
+    });
+  }
+
+  /** Download a file's stored bytes with the session's credentials. */
+  async downloadFile(id: string): Promise<DownloadedFile> {
+    const response = await fetch(this.buildUrl(`/v1/files/${encodeURIComponent(id)}/content`), {
+      headers: { ...this.localeHeader(), ...this.authHeaders() },
+    });
+    if (response.status === 401) this.onUnauthorized?.();
+    if (!response.ok) {
+      const text = await response.text();
+      throw new ApiError(response.status, extractError(safeJsonParse(text)) ?? response.statusText, text);
+    }
+    const blob = await response.blob();
+    return { blob, contentType: response.headers?.get('content-type') ?? blob.type };
   }
 
   generate(body: unknown): Promise<unknown> {
@@ -439,10 +553,15 @@ export interface ExecuteResult {
   durationMs: number;
   /** Milliseconds from sending the request until response headers arrived. */
   firstByteMs: number;
-  /** Size of the response body in UTF-8 bytes. */
+  /** Size of the response body in bytes. */
   sizeBytes: number;
   /** ISO 8601 time at which the response finished. */
   receivedAt: string;
   url: string;
   method: string;
+  /** True when the body is binary; text and body are then empty and blob holds the bytes. */
+  binary?: boolean;
+  blob?: Blob;
+  /** Suggested download name for a binary body. */
+  filename?: string;
 }

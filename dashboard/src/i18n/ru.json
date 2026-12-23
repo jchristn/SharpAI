@@ -19,7 +19,8 @@
     "observability": "Наблюдаемость",
     "settings": "Настройки",
     "inferenceHistory": "История вывода",
-    "access": "Доступ"
+    "access": "Доступ",
+    "files": "Файлы"
   },
   "topbar": {
     "signIn": "Войти",
@@ -180,7 +181,18 @@
       "received": "Получено",
       "requestId": "ID запроса",
       "none": "нет"
-    }
+    },
+    "formFields": "Поля формы (multipart/form-data)",
+    "fieldName": "Имя поля",
+    "fieldValue": "Значение",
+    "fieldFile": "Файл",
+    "addTextField": "Добавить текстовое поле",
+    "addFileField": "Добавить поле файла",
+    "removeField": "Удалить поле {{name}}",
+    "noFile": "Файл не выбран",
+    "missingFile": "Выберите файл для каждого поля файла и задайте имя каждому полю.",
+    "binaryBody": "Двоичный ответ размером {{size}} ({{type}}). Он не отображается как текст.",
+    "downloadBody": "Скачать ответ"
   },
   "observability": {
     "title": "Наблюдаемость",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "Создаёт редактируемую копию без изменения источника; после входа по умолчанию личную. · Конфигурации модели",
     "DELETE /v1.0/model-configurations/{id}": "Удалить · Конфигурации модели",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Показать Bearer-токен",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Перевыпустить токен? Предыдущий сразу перестанет работать. Обновите использующие его интеграции."
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Перевыпустить токен? Предыдущий сразу перестанет работать. Обновите использующие его интеграции.",
+    "GET /v1/files": "Выводит список загруженных файлов. Необязательные параметры запроса: purpose, limit, order, after.",
+    "POST /v1/files": "Загружает файл как multipart/form-data с полями file и purpose.",
+    "GET /v1/files/{id}": "Возвращает метаданные одного загруженного файла.",
+    "DELETE /v1/files/{id}": "Удаляет загруженный файл.",
+    "GET /v1/files/{id}/content": "Скачивает сохранённые байты загруженного файла.",
+    "POST /v1/audio/transcriptions": "Транскрибирует речь с помощью модели с поддержкой аудио (multipart/form-data: file, model).",
+    "POST /v1/audio/translations": "Переводит речь в английский текст с помощью модели с поддержкой аудио (multipart/form-data: file, model)."
   },
   "apiGroups": {
     "General": "Общие сведения",
@@ -603,7 +622,9 @@
     "Administration": "Администрация",
     "Library": "Системные промпты / Конфигурации модели",
     "SystemPrompt": "Системные промпты",
-    "ModelConfiguration": "Конфигурации модели"
+    "ModelConfiguration": "Конфигурации модели",
+    "OpenAI - Files": "OpenAI - Файлы",
+    "OpenAI - Audio": "OpenAI - Аудио"
   },
   "pull": {
     "complete": "Модель готова",
@@ -655,7 +676,33 @@
     "warning": "ИИ может ошибаться. Проверяйте ответы.",
     "telemetry": "Телеметрия ответа",
     "streamToggle": "Потоковый ответ",
-    "tokenLimit": "Достигнут лимит токенов. Увеличьте MaxTokens в конфигурации модели для более длинного ответа."
+    "tokenLimit": "Достигнут лимит токенов. Увеличьте MaxTokens в конфигурации модели для более длинного ответа.",
+    "attach": "Добавить вложение",
+    "attachImage": "Изображение",
+    "attachAudio": "Аудио",
+    "attachText": "Текстовый файл или файл кода",
+    "attachUploaded": "Загруженный файл…",
+    "imageHelp": "Прикрепите изображение PNG, JPEG, GIF или WebP размером до {{limit}}.",
+    "audioHelp": "Прикрепите аудио WAV, MP3 или FLAC размером до {{limit}}.",
+    "textHelp": "Добавьте в сообщение текст, Markdown, CSV, JSON или исходный код размером до {{limit}}.",
+    "uploadedHelp": "Сошлитесь на файл, загруженный на странице «Файлы».",
+    "imageDisabled": "Выбранная модель не принимает изображения. Выберите модель с возможностью компьютерного зрения.",
+    "audioDisabled": "Выбранная модель не принимает аудио. Выберите модель с поддержкой аудио.",
+    "attachments": "Вложения",
+    "removeAttachment": "Удалить {{name}}",
+    "attachmentImage": "Прикреплённое изображение {{name}}",
+    "uploadedFile": "Загруженный файл",
+    "tooLarge": "{{name}} больше {{limit}}.",
+    "unsupported": "{{name}} — неподдерживаемый тип вложения.",
+    "notText": "{{name}} не содержит читаемого текста.",
+    "tooMany": "Прикрепляйте к одному сообщению не более {{count}} файлов.",
+    "readFailed": "Не удалось прочитать {{name}}.",
+    "dropHint": "Перетащите файлы, чтобы прикрепить их",
+    "pickTitle": "Выберите загруженный файл",
+    "pickEmpty": "Нет загруженных файлов. Загрузите файлы на странице «Файлы».",
+    "pickFile": "Прикрепить {{name}}",
+    "pickUnsupported": "Этот тип файла нельзя отправить выбранной модели.",
+    "reasoning": "Рассуждения"
   },
   "sampling": {
     "temperature": "Температура",
@@ -1049,5 +1096,47 @@
     "compacted": "Контекст сокращён. Видимый разговор сохранён.",
     "modelUnknown": "Модель не найдена. Список: /model.",
     "summaryFailed": "Суммирование не завершено. Исходный контекст не изменён."
+  },
+  "files": {
+    "title": "Файлы",
+    "description": "Загружайте файлы для вложений в чат и API, совместимых с OpenAI, а затем скачивайте или удаляйте их.",
+    "dropzone": "Перетащите файлы сюда, чтобы загрузить их",
+    "choose": "Выбрать файлы",
+    "uploadHelp": "Файлы хранятся для вашего арендатора. Сервер отклоняет файлы, превышающие его лимит загрузки (по умолчанию 100 MiB).",
+    "purpose": "Назначение",
+    "purposeOther": "Другое…",
+    "customPurpose": "Своё назначение",
+    "customPurposePlaceholder": "например, fine-tune",
+    "allPurposes": "Все назначения",
+    "filterPurpose": "Фильтр по назначению",
+    "uploads": "Загрузки",
+    "uploading": "Загрузка {{name}}",
+    "uploaded": "{{name}} загружен",
+    "uploadFailed": "Не удалось загрузить {{name}}: {{error}}",
+    "progress": "Ход загрузки {{name}}",
+    "dismiss": "Скрыть {{name}}",
+    "colFilename": "Имя файла",
+    "colId": "ID",
+    "colSize": "Размер",
+    "colPurpose": "Назначение",
+    "colCreated": "Создан",
+    "download": "Скачать {{name}}",
+    "delete": "Удалить {{name}}",
+    "deleteTitle": "Удалить файл",
+    "deleteConfirm": "Удалить {{name}} ({{id}})? Запросы чата, ссылающиеся на этот файл, завершатся ошибкой.",
+    "empty": "Файлы ещё не загружены.",
+    "emptyFiltered": "Нет файлов с этим назначением.",
+    "loadMore": "Загрузить ещё",
+    "loadError": "Не удалось загрузить список файлов.",
+    "downloadFailed": "Не удалось скачать {{name}}: {{error}}",
+    "deleteFailed": "Не удалось удалить {{name}}: {{error}}",
+    "errors": {
+      "tooLarge": "Файл превышает лимит загрузки сервера.",
+      "forbidden": "У вашей учётной записи нет разрешения на это действие.",
+      "notFound": "Файл больше не существует.",
+      "missingPurpose": "Выберите назначение перед загрузкой.",
+      "network": "Не удаётся связаться с сервером.",
+      "unauthorized": "Срок действия сеанса истёк. Войдите снова."
+    }
   }
 }
