@@ -53,6 +53,14 @@
       ]
     },
     {
+      "path": "/files",
+      "key": "nav.files",
+      "terminalRoute": null,
+      "command": null,
+      "status": "web-only",
+      "testIds": []
+    },
+    {
       "path": "/request-history",
       "key": "nav.requestHistory",
       "terminalRoute": "/request-history",

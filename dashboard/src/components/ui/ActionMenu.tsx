@@ -10,18 +10,25 @@ export interface ActionMenuItem {
   danger?: boolean;
   disabled?: boolean;
   help?: string;
+  /** Secondary text shown under the label, for example why the item is disabled. */
+  detail?: string;
 }
 
 export interface ActionMenuProps {
   items: ActionMenuItem[];
   label?: string;
+  /** Trigger icon name; defaults to the overflow (more) icon. */
+  icon?: string;
+  disabled?: boolean;
+  /** Open above the trigger, for triggers near the bottom of the viewport. */
+  placement?: 'below' | 'above';
 }
 
 /**
  * A portaled row-action menu. The menu is rendered into document.body and positioned under its trigger so
  * it never clips inside an overflow container, and it closes on outside click, Escape, scroll, or resize.
  */
-export function ActionMenu({ items, label }: ActionMenuProps): JSX.Element {
+export function ActionMenu({ items, label, icon = 'more', disabled = false, placement = 'below' }: ActionMenuProps): JSX.Element {
   const { t } = useTranslation();
   const menuLabel = label ?? t('common.actions');
   const menuRef = useRef<HTMLDivElement>(null);
@@ -48,7 +55,9 @@ export function ActionMenu({ items, label }: ActionMenuProps): JSX.Element {
 
     const reposition = (): void => {
       const rect=triggerRef.current?.getBoundingClientRect();
-      if(rect) setCoords({top:Math.min(rect.bottom+4,window.innerHeight-100),left:Math.max(8,Math.min(rect.right-160,window.innerWidth-168))});
+      if(!rect) return;
+      if(placement==='above') { const height=menuRef.current?.offsetHeight ?? 0; setCoords({top:Math.max(8,rect.top-height-4),left:Math.max(8,Math.min(rect.left,window.innerWidth-(menuRef.current?.offsetWidth ?? 168)-8))}); return; }
+      setCoords({top:Math.min(rect.bottom+4,window.innerHeight-100),left:Math.max(8,Math.min(rect.right-160,window.innerWidth-168))});
     };
     menuRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});
     reposition();
@@ -62,7 +71,7 @@ export function ActionMenu({ items, label }: ActionMenuProps): JSX.Element {
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onDocClick);
     };
-  }, [open]);
+  }, [open, placement]);
 
   const toggle = (): void => {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -72,8 +81,8 @@ export function ActionMenu({ items, label }: ActionMenuProps): JSX.Element {
 
   return (
     <>
-      <button ref={triggerRef} type="button" className="sa-btn sa-btn--ghost" onClick={toggle} aria-label={menuLabel} title={menuLabel} aria-haspopup="menu" aria-expanded={open}>
-        <Icon name="more" />
+      <button ref={triggerRef} type="button" className="sa-btn sa-btn--ghost" onClick={toggle} aria-label={menuLabel} title={menuLabel} aria-haspopup="menu" aria-expanded={open} disabled={disabled}>
+        <Icon name={icon} />
       </button>
       {open
         ? createPortal(
@@ -91,7 +100,7 @@ export function ActionMenu({ items, label }: ActionMenuProps): JSX.Element {
                     item.onClick();
                   }}
                 >
-                  {item.label}
+                  {item.detail ? <span className="sa-menu__label">{item.label}<small className="sa-menu__detail">{item.detail}</small></span> : item.label}
                 </button>
               ))}
             </div>,

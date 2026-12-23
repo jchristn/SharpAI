@@ -42,4 +42,22 @@ describe('API Explorer response', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Headers/ }));
     expect(screen.getByText(/Access-Control-Expose-Headers/)).toBeInTheDocument();
   });
+
+  it('summarizes binary bodies and offers a download instead of text', () => {
+    const create = vi.fn().mockReturnValue('blob:x');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: create });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const blob = new Blob([Uint8Array.of(0x89, 0x50, 0, 1)], { type: 'image/png' });
+    render(<ApiExplorerResponse result={{ ...result, body: null, text: '', sizeBytes: 4, binary: true, blob, filename: 'file-1.bin', headers: [{ name: 'content-type', value: 'image/png' }] }} />);
+    expect(screen.getByText('Binary response of 4 B (image/png). It is not shown as text.')).toBeInTheDocument();
+    expect(screen.queryByText('Lines')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy response' })).toBeNull();
+    expect(document.querySelector('pre')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Download response' }));
+    expect(create).toHaveBeenCalledWith(blob);
+    expect(click).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('tab', { name: /Headers/ }));
+    expect(screen.getByRole('button', { name: 'Copy headers' })).toBeInTheDocument();
+  });
 });

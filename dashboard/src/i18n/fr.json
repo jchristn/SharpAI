@@ -19,7 +19,8 @@
     "observability": "Observabilité",
     "settings": "Paramètres",
     "inferenceHistory": "Historique d'inférence",
-    "access": "Accès"
+    "access": "Accès",
+    "files": "Fichiers"
   },
   "topbar": {
     "signIn": "Connectez-vous",
@@ -180,7 +181,18 @@
       "received": "Reçu",
       "requestId": "ID de requête",
       "none": "aucun"
-    }
+    },
+    "formFields": "Champs du formulaire (multipart/form-data)",
+    "fieldName": "Nom du champ",
+    "fieldValue": "Valeur",
+    "fieldFile": "Fichier",
+    "addTextField": "Ajouter un champ texte",
+    "addFileField": "Ajouter un champ fichier",
+    "removeField": "Retirer le champ {{name}}",
+    "noFile": "Aucun fichier sélectionné",
+    "missingFile": "Choisissez un fichier pour chaque champ fichier et nommez chaque champ.",
+    "binaryBody": "Réponse binaire de {{size}} ({{type}}). Elle n’est pas affichée sous forme de texte.",
+    "downloadBody": "Télécharger la réponse"
   },
   "observability": {
     "title": "Observabilité",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "Crée une copie modifiable sans changer la source ; personnelle par défaut après connexion. · Configurations du modèle",
     "DELETE /v1.0/model-configurations/{id}": "Supprimer · Configurations du modèle",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Afficher le jeton Bearer",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Régénérer ce jeton ? L’ancien cessera immédiatement de fonctionner. Mettez à jour les intégrations qui l’utilisent."
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Régénérer ce jeton ? L’ancien cessera immédiatement de fonctionner. Mettez à jour les intégrations qui l’utilisent.",
+    "GET /v1/files": "Liste les fichiers téléversés. Requête facultative : purpose, limit, order, after.",
+    "POST /v1/files": "Téléverse un fichier en multipart/form-data avec les champs file et purpose.",
+    "GET /v1/files/{id}": "Lit les métadonnées d’un fichier téléversé.",
+    "DELETE /v1/files/{id}": "Supprime un fichier téléversé.",
+    "GET /v1/files/{id}/content": "Télécharge les octets stockés d’un fichier téléversé.",
+    "POST /v1/audio/transcriptions": "Transcrit la parole avec un modèle compatible audio (multipart/form-data : file, model).",
+    "POST /v1/audio/translations": "Traduit la parole en texte anglais avec un modèle compatible audio (multipart/form-data : file, model)."
   },
   "apiGroups": {
     "General": "Général",
@@ -603,7 +622,9 @@
     "Administration": "Administration",
     "Library": "Prompts système / Configurations du modèle",
     "SystemPrompt": "Prompts système",
-    "ModelConfiguration": "Configurations du modèle"
+    "ModelConfiguration": "Configurations du modèle",
+    "OpenAI - Files": "OpenAI - Fichiers",
+    "OpenAI - Audio": "OpenAI - Audio"
   },
   "pull": {
     "complete": "Modèle prêt",
@@ -655,7 +676,33 @@
     "warning": "L’IA peut faire des erreurs. Vérifiez les réponses.",
     "telemetry": "Télémétrie de la réponse",
     "streamToggle": "Diffuser la réponse",
-    "tokenLimit": "Limite de jetons atteinte. Augmentez MaxTokens dans la configuration du modèle pour une réponse plus longue."
+    "tokenLimit": "Limite de jetons atteinte. Augmentez MaxTokens dans la configuration du modèle pour une réponse plus longue.",
+    "attach": "Ajouter une pièce jointe",
+    "attachImage": "Image",
+    "attachAudio": "Audio",
+    "attachText": "Fichier texte ou de code",
+    "attachUploaded": "Fichier téléversé…",
+    "imageHelp": "Joignez une image PNG, JPEG, GIF ou WebP de {{limit}} maximum.",
+    "audioHelp": "Joignez un audio WAV, MP3 ou FLAC de {{limit}} maximum.",
+    "textHelp": "Ajoutez au message du texte, du Markdown, du CSV, du JSON ou du code source de {{limit}} maximum.",
+    "uploadedHelp": "Faites référence à un fichier téléversé sur la page Fichiers.",
+    "imageDisabled": "Le modèle sélectionné n’accepte pas les images. Choisissez un modèle doté de la capacité vision.",
+    "audioDisabled": "Le modèle sélectionné n’accepte pas l’audio. Choisissez un modèle doté de la capacité audio.",
+    "attachments": "Pièces jointes",
+    "removeAttachment": "Retirer {{name}}",
+    "attachmentImage": "Image jointe {{name}}",
+    "uploadedFile": "Fichier téléversé",
+    "tooLarge": "{{name}} dépasse {{limit}}.",
+    "unsupported": "{{name}} n’est pas un type de pièce jointe pris en charge.",
+    "notText": "{{name}} ne contient pas de texte lisible.",
+    "tooMany": "Joignez au maximum {{count}} fichiers à un message.",
+    "readFailed": "Impossible de lire {{name}}.",
+    "dropHint": "Déposez des fichiers pour les joindre",
+    "pickTitle": "Choisir un fichier téléversé",
+    "pickEmpty": "Aucun fichier téléversé. Téléversez des fichiers sur la page Fichiers.",
+    "pickFile": "Joindre {{name}}",
+    "pickUnsupported": "Ce type de fichier ne peut pas être envoyé au modèle sélectionné.",
+    "reasoning": "Raisonnement"
   },
   "sampling": {
     "temperature": "Température",
@@ -1049,5 +1096,47 @@
     "compacted": "Contexte condensé. La conversation visible est conservée.",
     "modelUnknown": "Modèle introuvable. Utilisez /model pour les lister.",
     "summaryFailed": "Le résumé a échoué. Le contexte initial est inchangé."
+  },
+  "files": {
+    "title": "Fichiers",
+    "description": "Téléversez des fichiers pour les pièces jointes du chat et les API compatibles OpenAI, puis téléchargez-les ou supprimez-les.",
+    "dropzone": "Déposez des fichiers ici pour les téléverser",
+    "choose": "Choisir des fichiers",
+    "uploadHelp": "Les fichiers sont stockés pour votre tenant. Le serveur refuse les fichiers dépassant sa limite de téléversement (100 MiB par défaut).",
+    "purpose": "Objectif",
+    "purposeOther": "Autre…",
+    "customPurpose": "Objectif personnalisé",
+    "customPurposePlaceholder": "par exemple fine-tune",
+    "allPurposes": "Tous les objectifs",
+    "filterPurpose": "Filtrer par objectif",
+    "uploads": "Téléversements",
+    "uploading": "Téléversement de {{name}}",
+    "uploaded": "{{name}} téléversé",
+    "uploadFailed": "Impossible de téléverser {{name}} : {{error}}",
+    "progress": "Progression du téléversement de {{name}}",
+    "dismiss": "Ignorer {{name}}",
+    "colFilename": "Nom du fichier",
+    "colId": "ID",
+    "colSize": "Taille",
+    "colPurpose": "Objectif",
+    "colCreated": "Créé le",
+    "download": "Télécharger {{name}}",
+    "delete": "Supprimer {{name}}",
+    "deleteTitle": "Supprimer le fichier",
+    "deleteConfirm": "Supprimer {{name}} ({{id}}) ? Les requêtes de chat qui font référence à ce fichier échoueront.",
+    "empty": "Aucun fichier n’a encore été téléversé.",
+    "emptyFiltered": "Aucun fichier n’a cet objectif.",
+    "loadMore": "Charger plus",
+    "loadError": "Impossible de charger les fichiers.",
+    "downloadFailed": "Impossible de télécharger {{name}} : {{error}}",
+    "deleteFailed": "Impossible de supprimer {{name}} : {{error}}",
+    "errors": {
+      "tooLarge": "Le fichier dépasse la limite de téléversement du serveur.",
+      "forbidden": "Votre compte n’a pas l’autorisation d’effectuer cette action.",
+      "notFound": "Le fichier n’existe plus.",
+      "missingPurpose": "Choisissez un objectif avant de téléverser.",
+      "network": "Impossible de joindre le serveur.",
+      "unauthorized": "Votre session a expiré. Reconnectez-vous."
+    }
   }
 }

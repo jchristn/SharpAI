@@ -200,6 +200,8 @@
 .sa-menu__item:hover { background: var(--sa-surface-2); }
 .sa-menu__item--danger { color: var(--sa-danger); }
 .sa-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
+.sa-menu__label { display: flex; flex-direction: column; gap: 2px; }
+.sa-menu__detail { display: block; max-width: 260px; color: var(--sa-text-muted); font-size: var(--sa-text-xs, 11px); white-space: normal; line-height: 1.35; }
 
 .sa-chart {
   background: var(--sa-surface);

@@ -8,9 +8,10 @@ A React and TypeScript workspace for the SharpAI server, built with Vite. The da
 
 - **Overview:** model counts, request activity, and recent failures.
 - **Models:** running and downloaded models, streaming pull progress, confirmed deletion and unloading.
-- **Playground:** streaming chat with a stop button, installed-model suggestions, and embedding previews.
+- **Playground:** streaming chat with a stop button, installed-model suggestions, image/audio/text attachments, a collapsible reasoning panel, and embedding previews.
+- **Files:** upload (drag and drop or picker, with progress and a purpose), list, filter, download, and delete files in the OpenAI-compatible Files API.
 - **Request and inference history:** time ranges, filters, charts, pagination, and request details.
-- **API Explorer:** browse the live OpenAPI document and execute requests with the current session.
+- **API Explorer:** browse the operation catalog and execute requests with the current session. Multipart operations (`POST /v1/files`, `/v1/audio/transcriptions`, `/v1/audio/translations`) use a form-field editor and generate `curl -F`/`--form-string` commands; binary responses are offered as downloads.
 - **Observability:** health, readiness, live metrics, and a Grafana link.
 - **Settings:** grouped configuration forms with typed controls, masked credentials, lists, and key/value overrides. Saves preserve unmodified fields. Some changes require a server restart.
 
@@ -68,6 +69,14 @@ not currently report a separate reasoning-token count. Sampling controls are req
 use server defaults. Context/memory settings remain in Settings. Pull progress includes transfer bytes,
 percentage when known, the current file, and a clear completion or error state; the HTTP stream remains NDJSON
 for Ollama clients. Closing the dialog leaves the server-side transfer running.
+
+Attachments: the paperclip menu, drag and drop, or paste adds images (PNG, JPEG, GIF, WebP up to 10 MB), audio
+(WAV, MP3, FLAC up to 25 MB), text or source files (inlined, up to 1 MB), or a file already uploaded on the Files
+page (sent as `{type:"file", file:{file_id}}`). Images need a model whose `capabilities` include `vision` and audio
+needs `audio`; otherwise the menu item is disabled with an explanation. Turns with attachments are sent to
+`/v1/chat/completions` as OpenAI content parts (`image_url` data URLs, `input_audio`); other turns keep using
+Ollama `/api/chat`. Reasoning returned separately (`message.thinking` or `reasoning_content`) appears in a
+collapsed Reasoning panel above the answer.
 
 For initial administrator credentials and enabling sign-in, see
 [Dashboard sign-in credentials](../docs/DEPLOYMENT_GUIDE.md#dashboard-sign-in-credentials).

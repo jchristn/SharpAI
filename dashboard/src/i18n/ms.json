@@ -19,7 +19,8 @@
     "observability": "Kebolehlihatan",
     "settings": "Tetapan",
     "inferenceHistory": "Sejarah Inferens",
-    "access": "Akses"
+    "access": "Akses",
+    "files": "Fail"
   },
   "topbar": {
     "signIn": "Log masuk",
@@ -180,7 +181,18 @@
       "received": "Diterima",
       "requestId": "ID permintaan",
       "none": "tiada"
-    }
+    },
+    "formFields": "Medan borang (multipart/form-data)",
+    "fieldName": "Nama medan",
+    "fieldValue": "Nilai",
+    "fieldFile": "Fail",
+    "addTextField": "Tambah medan teks",
+    "addFileField": "Tambah medan fail",
+    "removeField": "Alih keluar medan {{name}}",
+    "noFile": "Tiada fail dipilih",
+    "missingFile": "Pilih fail untuk setiap medan fail dan namakan setiap medan.",
+    "binaryBody": "Respons binari bersaiz {{size}} ({{type}}). Ia tidak dipaparkan sebagai teks.",
+    "downloadBody": "Muat turun respons"
   },
   "observability": {
     "title": "Kebolehlihatan",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "Cipta salinan boleh sunting tanpa menukar sumber; peribadi secara lalai selepas log masuk. · Konfigurasi model",
     "DELETE /v1.0/model-configurations/{id}": "Padam · Konfigurasi model",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Dedahkan token Bearer",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Jana semula token ini? Token lama akan berhenti berfungsi serta-merta. Kemas kini integrasi yang menggunakannya."
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Jana semula token ini? Token lama akan berhenti berfungsi serta-merta. Kemas kini integrasi yang menggunakannya.",
+    "GET /v1/files": "Senaraikan fail yang dimuat naik. Pertanyaan pilihan: purpose, limit, order, after.",
+    "POST /v1/files": "Muat naik fail sebagai multipart/form-data dengan medan file dan purpose.",
+    "GET /v1/files/{id}": "Baca metadata satu fail yang dimuat naik.",
+    "DELETE /v1/files/{id}": "Padam fail yang dimuat naik.",
+    "GET /v1/files/{id}/content": "Muat turun bait tersimpan bagi fail yang dimuat naik.",
+    "POST /v1/audio/transcriptions": "Transkripsikan pertuturan dengan model yang menyokong audio (multipart/form-data: file, model).",
+    "POST /v1/audio/translations": "Terjemahkan pertuturan kepada teks bahasa Inggeris dengan model yang menyokong audio (multipart/form-data: file, model)."
   },
   "apiGroups": {
     "General": "Am",
@@ -603,7 +622,9 @@
     "Administration": "Pentadbiran",
     "Library": "Prom sistem / Konfigurasi model",
     "SystemPrompt": "Prom sistem",
-    "ModelConfiguration": "Konfigurasi model"
+    "ModelConfiguration": "Konfigurasi model",
+    "OpenAI - Files": "OpenAI - Fail",
+    "OpenAI - Audio": "OpenAI - Audio"
   },
   "pull": {
     "complete": "Model sedia",
@@ -655,7 +676,33 @@
     "warning": "AI boleh membuat kesilapan. Sila semak jawapan.",
     "telemetry": "Telemetri respons",
     "streamToggle": "Strim respons",
-    "tokenLimit": "Had token dicapai. Tingkatkan MaxTokens dalam konfigurasi model untuk respons yang lebih panjang."
+    "tokenLimit": "Had token dicapai. Tingkatkan MaxTokens dalam konfigurasi model untuk respons yang lebih panjang.",
+    "attach": "Tambah lampiran",
+    "attachImage": "Imej",
+    "attachAudio": "Audio",
+    "attachText": "Fail teks atau kod",
+    "attachUploaded": "Fail yang dimuat naik…",
+    "imageHelp": "Lampirkan imej PNG, JPEG, GIF atau WebP sehingga {{limit}}.",
+    "audioHelp": "Lampirkan audio WAV, MP3 atau FLAC sehingga {{limit}}.",
+    "textHelp": "Tambahkan teks, Markdown, CSV, JSON atau kod sumber sehingga {{limit}} pada mesej.",
+    "uploadedHelp": "Rujuk fail yang dimuat naik di halaman Fail.",
+    "imageDisabled": "Model yang dipilih tidak menerima imej. Pilih model dengan keupayaan penglihatan.",
+    "audioDisabled": "Model yang dipilih tidak menerima audio. Pilih model dengan keupayaan audio.",
+    "attachments": "Lampiran",
+    "removeAttachment": "Alih keluar {{name}}",
+    "attachmentImage": "Imej dilampirkan {{name}}",
+    "uploadedFile": "Fail yang dimuat naik",
+    "tooLarge": "{{name}} melebihi {{limit}}.",
+    "unsupported": "{{name}} bukan jenis lampiran yang disokong.",
+    "notText": "{{name}} tidak mengandungi teks yang boleh dibaca.",
+    "tooMany": "Lampirkan paling banyak {{count}} fail pada satu mesej.",
+    "readFailed": "Tidak dapat membaca {{name}}.",
+    "dropHint": "Lepaskan fail untuk melampirkannya",
+    "pickTitle": "Pilih fail yang dimuat naik",
+    "pickEmpty": "Tiada fail dimuat naik. Muat naik fail di halaman Fail.",
+    "pickFile": "Lampirkan {{name}}",
+    "pickUnsupported": "Jenis fail ini tidak boleh dihantar kepada model yang dipilih.",
+    "reasoning": "Penaakulan"
   },
   "sampling": {
     "temperature": "Suhu",
@@ -1049,5 +1096,47 @@
     "compacted": "Konteks dipadatkan. Perbualan yang dipaparkan dikekalkan.",
     "modelUnknown": "Model tidak ditemui. Gunakan /model untuk senarai.",
     "summaryFailed": "Ringkasan tidak selesai. Konteks asal tidak berubah."
+  },
+  "files": {
+    "title": "Fail",
+    "description": "Muat naik fail untuk lampiran sembang dan API yang serasi dengan OpenAI, kemudian muat turun atau padamkannya.",
+    "dropzone": "Lepaskan fail di sini untuk memuat naiknya",
+    "choose": "Pilih fail",
+    "uploadHelp": "Fail disimpan untuk penyewa anda. Pelayan menolak fail yang melebihi had muat naiknya (100 MiB secara lalai).",
+    "purpose": "Tujuan",
+    "purposeOther": "Lain-lain…",
+    "customPurpose": "Tujuan tersuai",
+    "customPurposePlaceholder": "contohnya fine-tune",
+    "allPurposes": "Semua tujuan",
+    "filterPurpose": "Tapis mengikut tujuan",
+    "uploads": "Muat naik",
+    "uploading": "Memuat naik {{name}}",
+    "uploaded": "{{name}} telah dimuat naik",
+    "uploadFailed": "Tidak dapat memuat naik {{name}}: {{error}}",
+    "progress": "Kemajuan muat naik {{name}}",
+    "dismiss": "Ketepikan {{name}}",
+    "colFilename": "Nama fail",
+    "colId": "ID",
+    "colSize": "Saiz",
+    "colPurpose": "Tujuan",
+    "colCreated": "Dicipta",
+    "download": "Muat turun {{name}}",
+    "delete": "Padam {{name}}",
+    "deleteTitle": "Padam fail",
+    "deleteConfirm": "Padam {{name}} ({{id}})? Permintaan sembang yang merujuk fail ini akan gagal.",
+    "empty": "Belum ada fail yang dimuat naik.",
+    "emptyFiltered": "Tiada fail dengan tujuan ini.",
+    "loadMore": "Muat lagi",
+    "loadError": "Tidak dapat memuatkan fail.",
+    "downloadFailed": "Tidak dapat memuat turun {{name}}: {{error}}",
+    "deleteFailed": "Tidak dapat memadam {{name}}: {{error}}",
+    "errors": {
+      "tooLarge": "Fail melebihi had muat naik pelayan.",
+      "forbidden": "Akaun anda tidak mempunyai kebenaran untuk tindakan ini.",
+      "notFound": "Fail tidak wujud lagi.",
+      "missingPurpose": "Pilih tujuan sebelum memuat naik.",
+      "network": "Tidak dapat menghubungi pelayan.",
+      "unauthorized": "Sesi anda telah tamat. Log masuk semula."
+    }
   }
 }

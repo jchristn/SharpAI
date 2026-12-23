@@ -19,7 +19,8 @@
     "observability": "إمكانية الملاحظة",
     "settings": "الإعدادات",
     "inferenceHistory": "تاريخ الاستدلال",
-    "access": "الوصول"
+    "access": "الوصول",
+    "files": "الملفات"
   },
   "topbar": {
     "signIn": "تسجيل الدخول",
@@ -180,7 +181,18 @@
       "received": "وقت الاستلام",
       "requestId": "معرّف الطلب",
       "none": "لا يوجد"
-    }
+    },
+    "formFields": "حقول النموذج (multipart/form-data)",
+    "fieldName": "اسم الحقل",
+    "fieldValue": "القيمة",
+    "fieldFile": "الملف",
+    "addTextField": "إضافة حقل نصي",
+    "addFileField": "إضافة حقل ملف",
+    "removeField": "إزالة الحقل {{name}}",
+    "noFile": "لم يتم تحديد ملف",
+    "missingFile": "اختر ملفًا لكل حقل ملف وسمِّ كل حقل.",
+    "binaryBody": "استجابة ثنائية بحجم {{size}} ({{type}}). لا تُعرض كنص.",
+    "downloadBody": "تنزيل الاستجابة"
   },
   "observability": {
     "title": "إمكانية الملاحظة",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "ينشئ نسخة قابلة للتحرير دون تغيير المصدر؛ تكون شخصية افتراضياً عند الدخول. · تكوينات النموذج",
     "DELETE /v1.0/model-configurations/{id}": "حذف · تكوينات النموذج",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "إظهار رمز Bearer",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "هل تريد إعادة إنشاء الرمز؟ سيتوقف الرمز السابق فورًا. حدّث التطبيقات المتكاملة التي تستخدمه."
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "هل تريد إعادة إنشاء الرمز؟ سيتوقف الرمز السابق فورًا. حدّث التطبيقات المتكاملة التي تستخدمه.",
+    "GET /v1/files": "يسرد الملفات المرفوعة. استعلام اختياري: purpose، limit، order، after.",
+    "POST /v1/files": "يرفع ملفًا بتنسيق multipart/form-data مع الحقلين file و purpose.",
+    "GET /v1/files/{id}": "يقرأ البيانات الوصفية لملف مرفوع واحد.",
+    "DELETE /v1/files/{id}": "يحذف ملفًا مرفوعًا.",
+    "GET /v1/files/{id}/content": "ينزّل البايتات المخزّنة لملف مرفوع.",
+    "POST /v1/audio/transcriptions": "يفرّغ الكلام نصيًا باستخدام نموذج يدعم الصوت (multipart/form-data: file، model).",
+    "POST /v1/audio/translations": "يترجم الكلام إلى نص إنجليزي باستخدام نموذج يدعم الصوت (multipart/form-data: file، model)."
   },
   "apiGroups": {
     "General": "عام",
@@ -603,7 +622,9 @@
     "Administration": "الإدارة",
     "Library": "مطالبات النظام / تكوينات النموذج",
     "SystemPrompt": "مطالبات النظام",
-    "ModelConfiguration": "تكوينات النموذج"
+    "ModelConfiguration": "تكوينات النموذج",
+    "OpenAI - Files": "OpenAI - الملفات",
+    "OpenAI - Audio": "OpenAI - الصوت"
   },
   "pull": {
     "complete": "النموذج جاهز",
@@ -655,7 +676,33 @@
     "warning": "قد يرتكب الذكاء الاصطناعي أخطاء. يرجى التحقق من الإجابات.",
     "telemetry": "قياسات الاستجابة",
     "streamToggle": "بث الاستجابة",
-    "tokenLimit": "تم بلوغ حد الرموز. زِد MaxTokens في إعدادات النموذج للحصول على رد أطول."
+    "tokenLimit": "تم بلوغ حد الرموز. زِد MaxTokens في إعدادات النموذج للحصول على رد أطول.",
+    "attach": "إضافة مرفق",
+    "attachImage": "صورة",
+    "attachAudio": "صوت",
+    "attachText": "ملف نصي أو برمجي",
+    "attachUploaded": "ملف مرفوع…",
+    "imageHelp": "أرفق صورة PNG أو JPEG أو GIF أو WebP بحجم يصل إلى {{limit}}.",
+    "audioHelp": "أرفق صوتًا بتنسيق WAV أو MP3 أو FLAC بحجم يصل إلى {{limit}}.",
+    "textHelp": "أضف إلى الرسالة نصًا أو Markdown أو CSV أو JSON أو شيفرة مصدرية بحجم يصل إلى {{limit}}.",
+    "uploadedHelp": "أشر إلى ملف مرفوع في صفحة الملفات.",
+    "imageDisabled": "النموذج المحدد لا يقبل الصور. اختر نموذجًا يتمتع بقدرة الرؤية.",
+    "audioDisabled": "النموذج المحدد لا يقبل الصوت. اختر نموذجًا يتمتع بقدرة الصوت.",
+    "attachments": "المرفقات",
+    "removeAttachment": "إزالة {{name}}",
+    "attachmentImage": "الصورة المرفقة {{name}}",
+    "uploadedFile": "ملف مرفوع",
+    "tooLarge": "حجم {{name}} أكبر من {{limit}}.",
+    "unsupported": "{{name}} ليس نوع مرفق مدعومًا.",
+    "notText": "لا يحتوي {{name}} على نص قابل للقراءة.",
+    "tooMany": "أرفق {{count}} ملفات كحد أقصى برسالة واحدة.",
+    "readFailed": "تعذّرت قراءة {{name}}.",
+    "dropHint": "أفلت الملفات لإرفاقها",
+    "pickTitle": "اختر ملفًا مرفوعًا",
+    "pickEmpty": "لا توجد ملفات مرفوعة. ارفع الملفات من صفحة الملفات.",
+    "pickFile": "إرفاق {{name}}",
+    "pickUnsupported": "لا يمكن إرسال هذا النوع من الملفات إلى النموذج المحدد.",
+    "reasoning": "الاستدلال"
   },
   "sampling": {
     "temperature": "درجة الحرارة",
@@ -1049,5 +1096,47 @@
     "compacted": "تم ضغط السياق مع الاحتفاظ بالمحادثة المعروضة.",
     "modelUnknown": "لم يتم العثور على النموذج. استخدم /model لعرض القائمة.",
     "summaryFailed": "لم يكتمل التلخيص. السياق الأصلي لم يتغير."
+  },
+  "files": {
+    "title": "الملفات",
+    "description": "ارفع ملفات لمرفقات الدردشة وواجهات API المتوافقة مع OpenAI، ثم نزّلها أو احذفها.",
+    "dropzone": "أفلت الملفات هنا لرفعها",
+    "choose": "اختر ملفات",
+    "uploadHelp": "تُخزَّن الملفات للمستأجر الخاص بك. يرفض الخادم الملفات التي تتجاوز حد الرفع (100 MiB افتراضيًا).",
+    "purpose": "الغرض",
+    "purposeOther": "أخرى…",
+    "customPurpose": "غرض مخصص",
+    "customPurposePlaceholder": "على سبيل المثال fine-tune",
+    "allPurposes": "كل الأغراض",
+    "filterPurpose": "التصفية حسب الغرض",
+    "uploads": "عمليات الرفع",
+    "uploading": "جارٍ رفع {{name}}",
+    "uploaded": "تم رفع {{name}}",
+    "uploadFailed": "تعذّر رفع {{name}}: {{error}}",
+    "progress": "تقدّم رفع {{name}}",
+    "dismiss": "تجاهل {{name}}",
+    "colFilename": "اسم الملف",
+    "colId": "المعرّف",
+    "colSize": "الحجم",
+    "colPurpose": "الغرض",
+    "colCreated": "تاريخ الإنشاء",
+    "download": "تنزيل {{name}}",
+    "delete": "حذف {{name}}",
+    "deleteTitle": "حذف الملف",
+    "deleteConfirm": "هل تريد حذف {{name}} ({{id}})؟ ستفشل طلبات الدردشة التي تشير إلى هذا الملف.",
+    "empty": "لم يتم رفع أي ملفات بعد.",
+    "emptyFiltered": "لا توجد ملفات بهذا الغرض.",
+    "loadMore": "تحميل المزيد",
+    "loadError": "تعذّر تحميل الملفات.",
+    "downloadFailed": "تعذّر تنزيل {{name}}: {{error}}",
+    "deleteFailed": "تعذّر حذف {{name}}: {{error}}",
+    "errors": {
+      "tooLarge": "حجم الملف يتجاوز حد الرفع في الخادم.",
+      "forbidden": "ليس لدى حسابك إذن لتنفيذ هذا الإجراء.",
+      "notFound": "الملف لم يعد موجودًا.",
+      "missingPurpose": "اختر غرضًا قبل الرفع.",
+      "network": "تعذّر الوصول إلى الخادم.",
+      "unauthorized": "انتهت صلاحية جلستك. سجّل الدخول مرة أخرى."
+    }
   }
 }

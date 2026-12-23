@@ -19,7 +19,8 @@
     "observability": "Observabilidade",
     "settings": "Configurações",
     "inferenceHistory": "Histórico de Inferência",
-    "access": "Acesso"
+    "access": "Acesso",
+    "files": "Arquivos"
   },
   "topbar": {
     "signIn": "Entrar",
@@ -180,7 +181,18 @@
       "received": "Recebido",
       "requestId": "ID da solicitação",
       "none": "nenhum"
-    }
+    },
+    "formFields": "Campos do formulário (multipart/form-data)",
+    "fieldName": "Nome do campo",
+    "fieldValue": "Valor",
+    "fieldFile": "Arquivo",
+    "addTextField": "Adicionar campo de texto",
+    "addFileField": "Adicionar campo de arquivo",
+    "removeField": "Remover campo {{name}}",
+    "noFile": "Nenhum arquivo selecionado",
+    "missingFile": "Escolha um arquivo para cada campo de arquivo e dê nome a todos os campos.",
+    "binaryBody": "Resposta binária de {{size}} ({{type}}). Ela não é exibida como texto.",
+    "downloadBody": "Baixar resposta"
   },
   "observability": {
     "title": "Observabilidade",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "Cria cópia editável sem mudar a origem; pessoal por padrão quando conectado. · Configurações do modelo",
     "DELETE /v1.0/model-configurations/{id}": "Excluir · Configurações do modelo",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Revelar token Bearer",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Gerar um novo token? O anterior deixará de funcionar imediatamente. Atualize as integrações que o utilizam."
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Gerar um novo token? O anterior deixará de funcionar imediatamente. Atualize as integrações que o utilizam.",
+    "GET /v1/files": "Lista os arquivos enviados. Consulta opcional: purpose, limit, order, after.",
+    "POST /v1/files": "Envia um arquivo como multipart/form-data com os campos file e purpose.",
+    "GET /v1/files/{id}": "Lê os metadados de um arquivo enviado.",
+    "DELETE /v1/files/{id}": "Exclui um arquivo enviado.",
+    "GET /v1/files/{id}/content": "Baixa os bytes armazenados de um arquivo enviado.",
+    "POST /v1/audio/transcriptions": "Transcreve fala com um modelo compatível com áudio (multipart/form-data: file, model).",
+    "POST /v1/audio/translations": "Traduz fala para texto em inglês com um modelo compatível com áudio (multipart/form-data: file, model)."
   },
   "apiGroups": {
     "General": "Geral",
@@ -603,7 +622,9 @@
     "Administration": "Administração",
     "Library": "Prompts do sistema / Configurações do modelo",
     "SystemPrompt": "Prompts do sistema",
-    "ModelConfiguration": "Configurações do modelo"
+    "ModelConfiguration": "Configurações do modelo",
+    "OpenAI - Files": "OpenAI - Arquivos",
+    "OpenAI - Audio": "OpenAI - Áudio"
   },
   "pull": {
     "complete": "Modelo pronto",
@@ -655,7 +676,33 @@
     "warning": "A IA pode cometer erros. Verifique as respostas.",
     "telemetry": "Telemetria da resposta",
     "streamToggle": "Transmitir resposta",
-    "tokenLimit": "Limite de tokens atingido. Aumente MaxTokens na configuração do modelo para uma resposta mais longa."
+    "tokenLimit": "Limite de tokens atingido. Aumente MaxTokens na configuração do modelo para uma resposta mais longa.",
+    "attach": "Adicionar anexo",
+    "attachImage": "Imagem",
+    "attachAudio": "Áudio",
+    "attachText": "Arquivo de texto ou código",
+    "attachUploaded": "Arquivo enviado…",
+    "imageHelp": "Anexe uma imagem PNG, JPEG, GIF ou WebP de até {{limit}}.",
+    "audioHelp": "Anexe áudio WAV, MP3 ou FLAC de até {{limit}}.",
+    "textHelp": "Adicione à mensagem texto, Markdown, CSV, JSON ou código-fonte de até {{limit}}.",
+    "uploadedHelp": "Faça referência a um arquivo enviado na página Arquivos.",
+    "imageDisabled": "O modelo selecionado não aceita imagens. Escolha um modelo com capacidade de visão.",
+    "audioDisabled": "O modelo selecionado não aceita áudio. Escolha um modelo com capacidade de áudio.",
+    "attachments": "Anexos",
+    "removeAttachment": "Remover {{name}}",
+    "attachmentImage": "Imagem anexada {{name}}",
+    "uploadedFile": "Arquivo enviado",
+    "tooLarge": "{{name}} é maior que {{limit}}.",
+    "unsupported": "{{name}} não é um tipo de anexo compatível.",
+    "notText": "{{name}} não contém texto legível.",
+    "tooMany": "Anexe no máximo {{count}} arquivos a uma mensagem.",
+    "readFailed": "Não foi possível ler {{name}}.",
+    "dropHint": "Solte arquivos para anexá-los",
+    "pickTitle": "Escolha um arquivo enviado",
+    "pickEmpty": "Nenhum arquivo enviado. Envie arquivos na página Arquivos.",
+    "pickFile": "Anexar {{name}}",
+    "pickUnsupported": "Este tipo de arquivo não pode ser enviado ao modelo selecionado.",
+    "reasoning": "Raciocínio"
   },
   "sampling": {
     "temperature": "Temperatura",
@@ -1049,5 +1096,47 @@
     "compacted": "Contexto compactado. A conversa visível foi preservada.",
     "modelUnknown": "Modelo não encontrado. Use /model para listar.",
     "summaryFailed": "O resumo não foi concluído. O contexto original não mudou."
+  },
+  "files": {
+    "title": "Arquivos",
+    "description": "Envie arquivos para anexos de chat e APIs compatíveis com a OpenAI e, depois, baixe-os ou exclua-os.",
+    "dropzone": "Solte arquivos aqui para enviá-los",
+    "choose": "Escolher arquivos",
+    "uploadHelp": "Os arquivos são armazenados para o seu tenant. O servidor rejeita arquivos maiores que o limite de envio (100 MiB por padrão).",
+    "purpose": "Finalidade",
+    "purposeOther": "Outra…",
+    "customPurpose": "Finalidade personalizada",
+    "customPurposePlaceholder": "por exemplo fine-tune",
+    "allPurposes": "Todas as finalidades",
+    "filterPurpose": "Filtrar por finalidade",
+    "uploads": "Envios",
+    "uploading": "Enviando {{name}}",
+    "uploaded": "{{name}} enviado",
+    "uploadFailed": "Não foi possível enviar {{name}}: {{error}}",
+    "progress": "Progresso do envio de {{name}}",
+    "dismiss": "Dispensar {{name}}",
+    "colFilename": "Nome do arquivo",
+    "colId": "ID",
+    "colSize": "Tamanho",
+    "colPurpose": "Finalidade",
+    "colCreated": "Criado em",
+    "download": "Baixar {{name}}",
+    "delete": "Excluir {{name}}",
+    "deleteTitle": "Excluir arquivo",
+    "deleteConfirm": "Excluir {{name}} ({{id}})? As solicitações de chat que fazem referência a este arquivo falharão.",
+    "empty": "Nenhum arquivo foi enviado ainda.",
+    "emptyFiltered": "Nenhum arquivo tem esta finalidade.",
+    "loadMore": "Carregar mais",
+    "loadError": "Não foi possível carregar os arquivos.",
+    "downloadFailed": "Não foi possível baixar {{name}}: {{error}}",
+    "deleteFailed": "Não foi possível excluir {{name}}: {{error}}",
+    "errors": {
+      "tooLarge": "O arquivo é maior que o limite de envio do servidor.",
+      "forbidden": "Sua conta não tem permissão para esta ação.",
+      "notFound": "O arquivo não existe mais.",
+      "missingPurpose": "Escolha uma finalidade antes de enviar.",
+      "network": "Não foi possível acessar o servidor.",
+      "unauthorized": "Sua sessão expirou. Entre novamente."
+    }
   }
 }

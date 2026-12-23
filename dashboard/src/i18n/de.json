@@ -19,7 +19,8 @@
     "observability": "Beobachtbarkeit",
     "settings": "Einstellungen",
     "inferenceHistory": "Inferenzverlauf",
-    "access": "Zugriff"
+    "access": "Zugriff",
+    "files": "Dateien"
   },
   "topbar": {
     "signIn": "Anmelden",
@@ -180,7 +181,18 @@
       "received": "Empfangen",
       "requestId": "Anfrage-ID",
       "none": "keiner"
-    }
+    },
+    "formFields": "Formularfelder (multipart/form-data)",
+    "fieldName": "Feldname",
+    "fieldValue": "Wert",
+    "fieldFile": "Datei",
+    "addTextField": "Textfeld hinzufügen",
+    "addFileField": "Dateifeld hinzufügen",
+    "removeField": "Feld {{name}} entfernen",
+    "noFile": "Keine Datei ausgewählt",
+    "missingFile": "Wählen Sie für jedes Dateifeld eine Datei und benennen Sie jedes Feld.",
+    "binaryBody": "Binäre Antwort mit {{size}} ({{type}}). Sie wird nicht als Text angezeigt.",
+    "downloadBody": "Antwort herunterladen"
   },
   "observability": {
     "title": "Beobachtbarkeit",
@@ -581,7 +593,14 @@
     "POST /v1.0/model-configurations/{id}/duplicate": "Erstellt eine bearbeitbare Kopie ohne Quelländerung; angemeldet standardmäßig persönlich. · Modellkonfigurationen",
     "DELETE /v1.0/model-configurations/{id}": "Löschen · Modellkonfigurationen",
     "GET /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token": "Bearer-Token anzeigen",
-    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Dieses Token erneuern? Das bisherige Token wird sofort ungültig. Aktualisieren Sie alle betroffenen Integrationen."
+    "POST /v1.0/tenants/{tenantGuid}/credentials/{credentialGuid}/token/rotate": "Dieses Token erneuern? Das bisherige Token wird sofort ungültig. Aktualisieren Sie alle betroffenen Integrationen.",
+    "GET /v1/files": "Listet hochgeladene Dateien auf. Optionale Abfrage: purpose, limit, order, after.",
+    "POST /v1/files": "Lädt eine Datei als multipart/form-data mit den Feldern file und purpose hoch.",
+    "GET /v1/files/{id}": "Liest die Metadaten einer hochgeladenen Datei.",
+    "DELETE /v1/files/{id}": "Löscht eine hochgeladene Datei.",
+    "GET /v1/files/{id}/content": "Lädt die gespeicherten Bytes einer hochgeladenen Datei herunter.",
+    "POST /v1/audio/transcriptions": "Transkribiert Sprache mit einem audiofähigen Modell (multipart/form-data: file, model).",
+    "POST /v1/audio/translations": "Übersetzt Sprache in englischen Text mit einem audiofähigen Modell (multipart/form-data: file, model)."
   },
   "apiGroups": {
     "General": "Allgemein",
@@ -603,7 +622,9 @@
     "Administration": "Verwaltung",
     "Library": "System-Prompts / Modellkonfigurationen",
     "SystemPrompt": "System-Prompts",
-    "ModelConfiguration": "Modellkonfigurationen"
+    "ModelConfiguration": "Modellkonfigurationen",
+    "OpenAI - Files": "OpenAI – Dateien",
+    "OpenAI - Audio": "OpenAI – Audio"
   },
   "pull": {
     "complete": "Modell bereit",
@@ -655,7 +676,33 @@
     "warning": "KI kann Fehler machen. Bitte prüfen Sie die Antworten.",
     "telemetry": "Antworttelemetrie",
     "streamToggle": "Antwort streamen",
-    "tokenLimit": "Tokenlimit erreicht. Erhöhen Sie MaxTokens in der Modellkonfiguration für eine längere Antwort."
+    "tokenLimit": "Tokenlimit erreicht. Erhöhen Sie MaxTokens in der Modellkonfiguration für eine längere Antwort.",
+    "attach": "Anhang hinzufügen",
+    "attachImage": "Bild",
+    "attachAudio": "Audio",
+    "attachText": "Text- oder Codedatei",
+    "attachUploaded": "Hochgeladene Datei…",
+    "imageHelp": "Hängen Sie ein PNG-, JPEG-, GIF- oder WebP-Bild bis {{limit}} an.",
+    "audioHelp": "Hängen Sie WAV-, MP3- oder FLAC-Audio bis {{limit}} an.",
+    "textHelp": "Fügen Sie der Nachricht Text, Markdown, CSV, JSON oder Quellcode bis {{limit}} hinzu.",
+    "uploadedHelp": "Verweisen Sie auf eine auf der Seite „Dateien“ hochgeladene Datei.",
+    "imageDisabled": "Das ausgewählte Modell akzeptiert keine Bilder. Wählen Sie ein Modell mit Vision-Fähigkeit.",
+    "audioDisabled": "Das ausgewählte Modell akzeptiert kein Audio. Wählen Sie ein Modell mit Audio-Fähigkeit.",
+    "attachments": "Anhänge",
+    "removeAttachment": "{{name}} entfernen",
+    "attachmentImage": "Angehängtes Bild {{name}}",
+    "uploadedFile": "Hochgeladene Datei",
+    "tooLarge": "{{name}} ist größer als {{limit}}.",
+    "unsupported": "{{name}} ist kein unterstützter Anhangstyp.",
+    "notText": "{{name}} enthält keinen lesbaren Text.",
+    "tooMany": "Hängen Sie höchstens {{count}} Dateien an eine Nachricht an.",
+    "readFailed": "{{name}} kann nicht gelesen werden.",
+    "dropHint": "Dateien zum Anhängen ablegen",
+    "pickTitle": "Hochgeladene Datei auswählen",
+    "pickEmpty": "Keine Dateien hochgeladen. Laden Sie Dateien auf der Seite „Dateien“ hoch.",
+    "pickFile": "{{name}} anhängen",
+    "pickUnsupported": "Dieser Dateityp kann nicht an das ausgewählte Modell gesendet werden.",
+    "reasoning": "Denkprozess"
   },
   "sampling": {
     "temperature": "Temperatur",
@@ -1049,5 +1096,47 @@
     "compacted": "Kontext gekürzt. Das sichtbare Gespräch bleibt erhalten.",
     "modelUnknown": "Modell nicht gefunden. Modelle mit /model auflisten.",
     "summaryFailed": "Zusammenfassung nicht abgeschlossen. Der ursprüngliche Kontext bleibt erhalten."
+  },
+  "files": {
+    "title": "Dateien",
+    "description": "Laden Sie Dateien für Chat-Anhänge und OpenAI-kompatible APIs hoch und laden Sie sie anschließend herunter oder löschen Sie sie.",
+    "dropzone": "Dateien zum Hochladen hier ablegen",
+    "choose": "Dateien auswählen",
+    "uploadHelp": "Dateien werden für Ihren Mandanten gespeichert. Der Server lehnt Dateien ab, die sein Upload-Limit überschreiten (standardmäßig 100 MiB).",
+    "purpose": "Zweck",
+    "purposeOther": "Andere…",
+    "customPurpose": "Benutzerdefinierter Zweck",
+    "customPurposePlaceholder": "zum Beispiel fine-tune",
+    "allPurposes": "Alle Zwecke",
+    "filterPurpose": "Nach Zweck filtern",
+    "uploads": "Uploads",
+    "uploading": "{{name}} wird hochgeladen",
+    "uploaded": "{{name}} hochgeladen",
+    "uploadFailed": "{{name}} konnte nicht hochgeladen werden: {{error}}",
+    "progress": "Upload-Fortschritt für {{name}}",
+    "dismiss": "{{name}} ausblenden",
+    "colFilename": "Dateiname",
+    "colId": "ID",
+    "colSize": "Größe",
+    "colPurpose": "Zweck",
+    "colCreated": "Erstellt",
+    "download": "{{name}} herunterladen",
+    "delete": "{{name}} löschen",
+    "deleteTitle": "Datei löschen",
+    "deleteConfirm": "{{name}} ({{id}}) löschen? Chat-Anfragen, die auf diese Datei verweisen, schlagen fehl.",
+    "empty": "Es wurden noch keine Dateien hochgeladen.",
+    "emptyFiltered": "Keine Dateien haben diesen Zweck.",
+    "loadMore": "Mehr laden",
+    "loadError": "Dateien können nicht geladen werden.",
+    "downloadFailed": "{{name}} konnte nicht heruntergeladen werden: {{error}}",
+    "deleteFailed": "{{name}} konnte nicht gelöscht werden: {{error}}",
+    "errors": {
+      "tooLarge": "Die Datei überschreitet das Upload-Limit des Servers.",
+      "forbidden": "Ihr Konto hat keine Berechtigung für diese Aktion.",
+      "notFound": "Die Datei existiert nicht mehr.",
+      "missingPurpose": "Wählen Sie vor dem Hochladen einen Zweck.",
+      "network": "Der Server ist nicht erreichbar.",
+      "unauthorized": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an."
+    }
   }
 }

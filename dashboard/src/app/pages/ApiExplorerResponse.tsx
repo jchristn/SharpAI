@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { ExecuteHeader, ExecuteResult } from '../../api/ApiClient';
 import { CopyButton, StatusBadge, toneForHttpStatus } from '../../components/ui';
 import { formatBytes, formatDateTime, formatDurationMs, formatNumber } from '../../i18n/format';
+import { saveBlob } from '../../api/files';
+import { Icon } from '../Icon';
 
 type ResponseTab = 'response' | 'headers';
 
@@ -19,7 +21,7 @@ function headerValue(headers: ExecuteHeader[], name: string): string | undefined
 }
 
 function formatBody(result: ExecuteResult): string {
-  if (result.text.length === 0) return '';
+  if (result.binary || result.text.length === 0) return '';
   if (typeof result.body === 'string') return result.text;
   try { return JSON.stringify(result.body, null, 2); } catch { return result.text; }
 }
@@ -50,7 +52,7 @@ export function ApiExplorerResponse({ result }: { result: ExecuteResult }): JSX.
     { key: 'size', label: t('apiExplorer.meta.size'), value: formatBytes(result.sizeBytes, locale), title: t('apiExplorer.meta.sizeHelp', { bytes: formatNumber(result.sizeBytes, locale) }) },
     { key: 'type', label: t('apiExplorer.meta.type'), value: contentType ?? t('apiExplorer.meta.none') },
     ...(items !== undefined ? [{ key: 'items', label: t('apiExplorer.meta.items'), value: formatNumber(Number(items), locale) }] : []),
-    { key: 'lines', label: t('apiExplorer.meta.lines'), value: formatNumber(lines, locale) },
+    ...(result.binary ? [] : [{ key: 'lines', label: t('apiExplorer.meta.lines'), value: formatNumber(lines, locale) }]),
     { key: 'headers', label: t('apiExplorer.meta.headers'), value: formatNumber(result.headers.length, locale) },
     { key: 'received', label: t('apiExplorer.meta.received'), value: formatDateTime(result.receivedAt, locale), title: result.receivedAt },
     ...(requestId ? [{ key: 'request', label: t('apiExplorer.meta.requestId'), value: requestId }] : []),
@@ -88,11 +90,14 @@ export function ApiExplorerResponse({ result }: { result: ExecuteResult }): JSX.
           {entry.label}{entry.count !== undefined ? <span className="sa-api-response__count">{formatNumber(entry.count, locale)}</span> : null}
         </button>)}
       </div>
-      <CopyButton key={tab} value={tab === 'response' ? bodyText : headersText} label={tab === 'response' ? t('apiExplorer.copyResponse') : t('apiExplorer.copyHeaders')} />
+      {tab === 'response' && result.binary ? null : <CopyButton key={tab} value={tab === 'response' ? bodyText : headersText} label={tab === 'response' ? t('apiExplorer.copyResponse') : t('apiExplorer.copyHeaders')} />}
     </div>
     <div id={`api-response-panel-${tab}`} role="tabpanel" aria-labelledby={`api-response-tab-${tab}`}>
       {tab === 'response'
-        ? (bodyText.length > 0 ? <pre className="sa-json">{bodyText}</pre> : <p className="sa-heading-description">{t('apiExplorer.emptyBody')}</p>)
+        ? (result.binary
+          ? <div className="sa-api-response__binary"><p>{t('apiExplorer.binaryBody', { size: formatBytes(result.sizeBytes, locale), type: contentType ?? t('apiExplorer.meta.none') })}</p>
+              {result.blob && <button type="button" className="sa-btn" onClick={() => { if (result.blob) saveBlob(result.blob, result.filename ?? 'response.bin'); }}><Icon name="download" />{t('apiExplorer.downloadBody')}</button>}</div>
+          : bodyText.length > 0 ? <pre className="sa-json">{bodyText}</pre> : <p className="sa-heading-description">{t('apiExplorer.emptyBody')}</p>)
         : (result.headers.length > 0
           ? <table className="sa-api-response__headers"><thead><tr><th scope="col">{t('apiExplorer.headerName')}</th><th scope="col">{t('apiExplorer.headerValue')}</th></tr></thead>
               <tbody>{result.headers.map(header => <tr key={header.name}><th scope="row"><code>{header.name}</code></th><td><code>{header.value}</code></td></tr>)}</tbody></table>
