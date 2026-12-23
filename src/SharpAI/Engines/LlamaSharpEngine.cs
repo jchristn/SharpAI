@@ -486,6 +486,14 @@ namespace SharpAI.Engines
                     List<string> nativeErrors = SharpAI.Classes.Runtime.NativeErrorLog.Since(nativeErrorMarker);
                     string reason = nativeErrors.Count > 0 ? String.Join("; ", nativeErrors) : ex.Message;
                     SharpAI.Logging.JsonLog.Warn(_Logging, _Header + "model load failed for " + Path.GetFileName(modelPath) + ": " + reason + Environment.NewLine + ex.ToString());
+                    string architecture = SharpAI.Classes.Runtime.ModelArchitectureSupport.FindUnknownArchitecture(nativeErrors)
+                        ?? SharpAI.Classes.Runtime.ModelArchitectureSupport.FindUnknownArchitecture(new[] { ex.Message });
+                    if (architecture != null)
+                    {
+                        SharpAI.Classes.Runtime.ModelArchitectureSupport.RecordUnsupported(architecture);
+                        throw new SharpAI.Exceptions.UnsupportedModelArchitectureException(architecture,
+                            SharpAI.Classes.Runtime.ModelArchitectureSupport.UnsupportedMessage(architecture, Path.GetFileName(modelPath)), ex);
+                    }
                     throw new Exception("failed to initialize LlamaSharp: " + reason, ex);
                 }
             });

@@ -34,6 +34,10 @@ namespace SharpAI.Http
             {
                 return await WriteInferenceError(req, 429, "server_busy", ex.Message).ConfigureAwait(false);
             }
+            catch (SharpAI.Exceptions.UnsupportedModelArchitectureException ex)
+            {
+                return await WriteInferenceError(req, 400, "unsupported_model_architecture", ex.Message).ConfigureAwait(false);
+            }
             catch (SharpAI.Exceptions.ModelAdmissionException ex)
             {
                 return await WriteInferenceError(req, 429, "server_busy", ex.Message).ConfigureAwait(false);

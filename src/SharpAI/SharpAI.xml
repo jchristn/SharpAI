@@ -95,6 +95,48 @@
             <param name="token">Cancellation token.</param>
             <returns>String.</returns>
         </member>
+        <member name="T:SharpAI.Classes.Runtime.ModelArchitectureSupport">
+            <summary>
+            Answers whether the loaded native library (llama.cpp's <c>libllama</c>) supports a GGUF architecture, without
+            loading the model. llama.cpp compiles its architecture names into the library as NUL-terminated strings, so a
+            name absent from the library cannot load. Architectures that failed to load are also remembered. Thread safe.
+            </summary>
+        </member>
+        <member name="P:SharpAI.Classes.Runtime.ModelArchitectureSupport.LibraryPath">
+            <summary>
+            Path of the native <c>libllama</c> library in use, set when the backend is configured. Null before then.
+            Setting a different path clears cached answers.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.ModelArchitectureSupport.IsSupported(System.String)">
+            <summary>
+            Whether an architecture is supported: true or false when known, null when it cannot be determined (no
+            library configured or readable, or an empty name).
+            </summary>
+            <param name="architecture">GGUF <c>general.architecture</c> value.</param>
+            <returns>True, false, or null when unknown.</returns>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.ModelArchitectureSupport.RecordUnsupported(System.String)">
+            <summary>
+            Remember an architecture the native library rejected, so later checks answer false without scanning.
+            </summary>
+            <param name="architecture">Architecture name; ignored when empty.</param>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.ModelArchitectureSupport.FindUnknownArchitecture(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Find the architecture named in native load errors such as <c>unknown model architecture: 'qwen4exp'</c>.
+            </summary>
+            <param name="messages">Native error messages; null returns null.</param>
+            <returns>The architecture, or null when no message names one.</returns>
+        </member>
+        <member name="M:SharpAI.Classes.Runtime.ModelArchitectureSupport.UnsupportedMessage(System.String,System.String)">
+            <summary>
+            Message explaining that an architecture is not supported by this build, with what to do about it.
+            </summary>
+            <param name="architecture">Architecture name.</param>
+            <param name="modelName">Model name or file name; may be null.</param>
+            <returns>The message.</returns>
+        </member>
         <member name="T:SharpAI.Classes.Runtime.MtmdNativeLog">
             <summary>
             Routes the multimodal (mtmd) library's own log output, which LLamaSharp does not redirect, into the
@@ -2140,6 +2182,43 @@
             </summary>
             <param name="message">Message describing the condition.</param>
             <param name="innerException">Inner exception.</param>
+        </member>
+        <member name="T:SharpAI.Exceptions.UnsupportedModelArchitectureException">
+            <summary>
+            Thrown when a model's architecture is not supported by the native inference library (llama.cpp) bundled with
+            this build. Callers should surface this as a client error: the request names a model this build cannot run.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Exceptions.UnsupportedModelArchitectureException.#ctor">
+            <summary>
+            Instantiate.
+            </summary>
+        </member>
+        <member name="M:SharpAI.Exceptions.UnsupportedModelArchitectureException.#ctor(System.String)">
+            <summary>
+            Instantiate with a message.
+            </summary>
+            <param name="message">Message describing the condition.</param>
+        </member>
+        <member name="M:SharpAI.Exceptions.UnsupportedModelArchitectureException.#ctor(System.String,System.Exception)">
+            <summary>
+            Instantiate with a message and inner exception.
+            </summary>
+            <param name="message">Message describing the condition.</param>
+            <param name="innerException">Inner exception.</param>
+        </member>
+        <member name="M:SharpAI.Exceptions.UnsupportedModelArchitectureException.#ctor(System.String,System.String,System.Exception)">
+            <summary>
+            Instantiate with the architecture, a message, and an inner exception.
+            </summary>
+            <param name="architecture">GGUF architecture name (for example <c>qwen4exp</c>); null is treated as empty.</param>
+            <param name="message">Message describing the condition.</param>
+            <param name="innerException">Inner exception; may be null.</param>
+        </member>
+        <member name="P:SharpAI.Exceptions.UnsupportedModelArchitectureException.Architecture">
+            <summary>
+            GGUF architecture name the native library rejected. Never null; empty when unknown.
+            </summary>
         </member>
         <member name="T:SharpAI.Grammars.JsonGrammar">
             <summary>
@@ -11667,6 +11746,7 @@
             <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
             <exception cref="T:System.IO.FileNotFoundException">Thrown when the model file does not exist.</exception>
             <exception cref="T:SharpAI.Exceptions.ModelAdmissionException">Thrown when the model cannot be admitted within the memory budget.</exception>
+            <exception cref="T:SharpAI.Exceptions.UnsupportedModelArchitectureException">Thrown when the native library does not support the model's architecture.</exception>
         </member>
         <member name="M:SharpAI.Services.ModelEngineService.GetByModelFileAsync(System.String,System.Threading.CancellationToken)">
             <summary>
@@ -11680,6 +11760,7 @@
             <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
             <exception cref="T:System.IO.FileNotFoundException">Thrown when the model file does not exist.</exception>
             <exception cref="T:SharpAI.Exceptions.ModelAdmissionException">Thrown when the model cannot be admitted within the memory budget.</exception>
+            <exception cref="T:SharpAI.Exceptions.UnsupportedModelArchitectureException">Thrown when the native library does not support the model's architecture.</exception>
         </member>
         <member name="M:SharpAI.Services.ModelEngineService.GetExpiryUtc(System.String)">
             <summary>

@@ -133,6 +133,7 @@ namespace SharpAI.Services
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
         /// <exception cref="FileNotFoundException">Thrown when the model file does not exist.</exception>
         /// <exception cref="ModelAdmissionException">Thrown when the model cannot be admitted within the memory budget.</exception>
+        /// <exception cref="SharpAI.Exceptions.UnsupportedModelArchitectureException">Thrown when the native library does not support the model's architecture.</exception>
         public LlamaSharpEngine GetByModelFile(string filename)
         {
             return GetByModelFileAsync(filename).GetAwaiter().GetResult();
@@ -149,6 +150,7 @@ namespace SharpAI.Services
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="filename"/> is null or empty.</exception>
         /// <exception cref="FileNotFoundException">Thrown when the model file does not exist.</exception>
         /// <exception cref="ModelAdmissionException">Thrown when the model cannot be admitted within the memory budget.</exception>
+        /// <exception cref="SharpAI.Exceptions.UnsupportedModelArchitectureException">Thrown when the native library does not support the model's architecture.</exception>
         public async Task<LlamaSharpEngine> GetByModelFileAsync(string filename, CancellationToken token = default)
         {
             ObjectDisposedException.ThrowIf(_Disposed, this);
@@ -339,6 +341,9 @@ namespace SharpAI.Services
                 }
                 ModelInspection inspection = ModelInspector.Inspect(filename);
                 if (!inspection.Supported) throw new ModelAdmissionException("Model contains unsupported components.");
+                if (SharpAI.Classes.Runtime.ModelArchitectureSupport.IsSupported(inspection.Architecture) == false)
+                    throw new SharpAI.Exceptions.UnsupportedModelArchitectureException(inspection.Architecture,
+                        SharpAI.Classes.Runtime.ModelArchitectureSupport.UnsupportedMessage(inspection.Architecture, Path.GetFileName(filename)), null);
                 if ((_ModelMemoryBudgetBytes > 0 || _HostBudgetBytes > 0 || _DeviceBudgetBytes > 0) && !inspection.EstimateAvailable)
                     throw new ModelAdmissionException("Cannot admit model within a memory budget: " + inspection.Assumptions);
                 long newBytes = inspection.EstimateAvailable ? inspection.TotalBytes : inspection.WeightsBytes;

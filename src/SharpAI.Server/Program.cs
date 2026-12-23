@@ -1449,9 +1449,13 @@ namespace SharpAI.Server
                 if (!String.IsNullOrEmpty(architecture) && detected.ContextLength != null) modelInfo[architecture + ".context_length"] = detected.ContextLength.Value;
                 modelInfo["sharpai.trained_context_length"] = preflight.TrainedContext;
                 modelInfo["sharpai.effective_context_length"] = preflight.EffectiveContext;
+                bool? architectureSupported = SharpAI.Classes.Runtime.ModelArchitectureSupport.IsSupported(architecture);
+                if (architectureSupported != null) modelInfo["sharpai.architecture_supported"] = architectureSupported.Value;
+                string warning = architectureSupported == false ? SharpAI.Classes.Runtime.ModelArchitectureSupport.UnsupportedMessage(architecture, mf.Name) : null;
                 return new
                 {
                     model = mf.Name,
+                    warning = warning,
                     modelfile = "",
                     parameters = "",
                     template = detected.ChatTemplate ?? "",
@@ -1471,7 +1475,7 @@ namespace SharpAI.Server
                     created_at = (object)(mf.ModelCreationUtc ?? mf.CreatedUtc)
                 };
             }, api => Describe(api, "Ollama - Models", "Show model information")
-                .WithDescription("Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length and the sharpai.* context keys.")
+                .WithDescription("Returns metadata and capabilities for a local model, matching Ollama's /api/show. The model may be named by 'model' (preferred) or 'name'. capabilities is an Ollama string array (completion, embedding, tools, insert, vision, audio, thinking) derived from GGUF metadata, the chat template, and any mmproj projector beside the model. Also returns modelfile, parameters, template (the embedded chat template), details.families/parent_model, and model_info with general.architecture, general.parameter_count, <arch>.context_length, the sharpai.* context keys, and sharpai.architecture_supported (false when this build's llama.cpp cannot run the model's architecture, in which case a top-level warning explains why).")
                 .WithRequestBody(OpenApiRequestBodyMetadata.Json(OpenApiSchemaMetadata.Create("object"), "Show request", true))
                 .WithResponse(200, OpenApiResponseMetadata.Json("Model info", OpenApiSchemaMetadata.Create("object")))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));

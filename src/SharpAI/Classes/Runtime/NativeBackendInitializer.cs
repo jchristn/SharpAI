@@ -114,6 +114,7 @@ namespace SharpAI.Classes.Runtime
             if (!preserveConfiguration) NativeLibraryLoader.Configure(libraryPath, backend);
             long deviceCount = NativeApi.llama_max_devices();
             _SelectedBackend = backend;
+            ModelArchitectureSupport.LibraryPath = libraryPath;
             ConfigureNativeLogging(settings, logging);
             SharpAI.Logging.JsonLog.Info(logging, $"[NativeBackendInitializer] configured {backend} backend: {libraryPath}; native device capacity={deviceCount}");
         }

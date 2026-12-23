@@ -394,3 +394,6 @@ artifacts/tui/
 
 # Standalone serving NuGet artifacts
 artifacts/serve/
+
+# Claude Code agent worktrees
+.claude/worktrees/
